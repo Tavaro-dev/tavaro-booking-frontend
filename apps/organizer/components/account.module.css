@@ -1,0 +1,105 @@
+@layer theme, base, components, utilities;
+
+@layer components {
+
+/* The staff pass: brand maroon in both themes, torn along the line like a ticket. */
+.pass { --notch: 11px; display: grid; margin: 28px 0 20px; background: var(--brand-maroon); color: #f7f2e7; }
+
+.holder, .stub { padding: clamp(22px, 3vw, 34px); min-width: 0; }
+
+.holder { display: flex; flex-direction: column; justify-content: space-between; gap: 40px; }
+
+.logo { width: 74px; background: #c9a45a; }
+
+.holder h2 { font-family: var(--font-display); font-size: clamp(30px, 4vw, 44px); line-height: 1.1; color: inherit; overflow-wrap: anywhere; }
+
+.holder p { margin-top: 8px; font-size: 15px; color: #efe7d4; overflow-wrap: anywhere; }
+
+.stub { border-top: 2px dashed rgba(247, 242, 231, 0.4); }
+
+.stub h3 { font-family: var(--font-display); font-size: 22px; color: #e6cf9e; }
+
+.stub ul { list-style: none; display: grid; gap: 8px; margin: 14px 0 0; padding: 0; font-size: 15px; }
+
+.stub li[data-no] { color: rgb(247 242 231 / 0.7); text-decoration: line-through; }
+
+.stub p { margin-top: 16px; font-size: 14px; color: #efe7d4; }
+
+@media (min-width: 760px) {
+  .pass { grid-template-columns: minmax(0, 1fr) 340px; -webkit-mask: radial-gradient(circle var(--notch) at calc(100% - 340px) 0, transparent 98%, #000) top / 100% 51% no-repeat, radial-gradient(circle var(--notch) at calc(100% - 340px) 100%, transparent 98%, #000) bottom / 100% 51% no-repeat; mask: radial-gradient(circle var(--notch) at calc(100% - 340px) 0, transparent 98%, #000) top / 100% 51% no-repeat, radial-gradient(circle var(--notch) at calc(100% - 340px) 100%, transparent 98%, #000) bottom / 100% 51% no-repeat; }
+  .stub { border-top: 0; border-left: 2px dashed rgba(247, 242, 231, 0.4); }
+}
+
+/* On your own page the name fills the pass. */
+.page .pass { margin: 26px 0 0; }
+
+@media (min-width: 760px) { .page .holder { min-height: 300px; } }
+
+.page .holder h2 { font-size: clamp(40px, 6vw, 84px); line-height: 1; text-wrap: balance; }
+
+.page .holder p { margin-top: 14px; }
+
+/* ---------- Password ---------- */
+
+.form { display: grid; gap: 20px; }
+
+.form > * { min-width: 0; }
+
+@container (min-width: 600px) {
+  .form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .form > :not([data-field]) { grid-column: 1 / -1; }
+  .form > [data-field="next"] { grid-column: 1; }
+  .form .rules { display: flex; flex-wrap: wrap; gap: 8px 28px; }
+}
+
+/* ---------- Appearance ---------- */
+
+.looks { display: grid; gap: 22px; min-width: 0; margin: 0; padding: 0; border: 0; }
+
+@container (min-width: 600px) { .looks { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+.look { display: flex; align-items: center; gap: 16px; cursor: pointer; }
+
+.screens { position: relative; flex: none; width: 116px; aspect-ratio: 16 / 10; overflow: hidden; outline: 1px solid var(--surface-line); }
+
+@container (min-width: 600px) { .look { flex-direction: column; align-items: stretch; gap: 14px; } .screens { width: auto; } }
+
+.look:hover .screens { outline-color: var(--gold); }
+
+.look:has(:checked) .screens { outline: 2px solid var(--gold); outline-offset: 3px; }
+
+.look:has(:focus-visible) { outline: 2px solid var(--gold); outline-offset: 8px; }
+
+.screen { position: absolute; inset: 0; background: linear-gradient(90deg, #eee6d6 20%, #f7f2e7 0); color: #14110d; }
+
+.screen[data-dark] { background: linear-gradient(90deg, #1b1916 20%, #0a0908 0); color: #f7f2e7; }
+
+.screen + .screen { clip-path: polygon(62% 0, 100% 0, 100% 100%, 38% 100%); }
+
+.screen i { position: absolute; left: 28%; height: 5%; width: 46%; top: 66%; background: currentColor; opacity: 0.55; }
+
+.screen i:first-child { top: 14%; width: 64%; height: 38%; background: #671c33; opacity: 1; }
+
+.screen i:last-child { top: 79%; width: 30%; opacity: 0.3; }
+
+.name { display: flex; align-items: flex-start; gap: 10px; min-width: 0; font-size: 15px; line-height: 1.4; }
+
+.name input { flex: none; width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--gold); }
+
+.name small { display: block; font-size: 13px; color: var(--on-surface-muted); }
+
+.rules { list-style: none; display: grid; gap: 8px; margin: 0; padding: 0; font-size: 14px; color: var(--on-surface-muted); }
+
+.rules li { display: flex; align-items: center; gap: 10px; }
+
+.rules li::before { content: ""; flex: none; width: 9px; height: 9px; border: 1px solid currentColor; border-radius: 50%; }
+
+.rules li[data-ok] { color: var(--on-surface); }
+
+.rules li[data-ok]::before { background: var(--gold); border-color: var(--gold); }
+
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.wait { min-height: 220px; }
+
+}

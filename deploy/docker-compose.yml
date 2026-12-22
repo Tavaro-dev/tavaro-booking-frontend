@@ -10,6 +10,13 @@ name: tavaro-booking
 x-db: &db
   DATABASE_URL: postgres://tavaro:${POSTGRES_PASSWORD:?set it in deploy/.env}@db:5432/tavaro_booking
 
+# One staff sign in, on the organizer, for the organizer and the scanner.
+x-staff: &staff
+  <<: *db
+  COOKIE_DOMAIN: ${COOKIE_DOMAIN:-tavaro.in}
+  ORGANIZER_URL: ${ORGANIZER_URL:-https://organizer.tavaro.in}
+  SCANNER_URL: ${SCANNER_URL:-https://scan.tavaro.in}
+
 services:
   db: # not reachable from outside this project
     image: postgres:18
@@ -46,14 +53,14 @@ services:
   organizer:
     build: { context: .., target: organizer }
     restart: unless-stopped
-    environment: *db
+    environment: *staff
     ports: ["127.0.0.1:3102:3000"]
     depends_on: { migrate: { condition: service_completed_successfully } }
 
   scanner:
     build: { context: .., target: scanner }
     restart: unless-stopped
-    environment: *db
+    environment: *staff
     ports: ["127.0.0.1:3103:3000"]
     depends_on: { migrate: { condition: service_completed_successfully } }
 

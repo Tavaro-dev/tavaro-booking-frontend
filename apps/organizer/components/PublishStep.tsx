@@ -1,0 +1,208 @@
+"use client";
+
+import Link from "next/link";
+import { sure } from "@tavaro/ui/sure";
+import { useEffect, useRef, useState } from "react";
+import * as P from "@/lib/publish";
+import { loadSettings, saveSettings } from "@/lib/settings";
+import * as T from "@/lib/tickets";
+import type { Draft } from "./EventBuilder";
+import { Field, Icon, Moment, Part, Radios, Select, Switch } from "./TicketsStep";
+import { useStored } from "./useKept";
+import b from "./builder.module.css";
+import page from "./page.module.css";
+import tix from "./tickets.module.css";
+import styles from "./publish.module.css";
+
+const TYPES = ["Appearance or signing", "Camp, trip or retreat", "Class, training or workshop", "Concert or performance", "Conference", "Dinner or gala", "Festival or fair", "Game or competition", "Meeting or networking", "Party or social gathering", "Screening", "Seminar or talk", "Tour", "Tournament", "Other"];
+// The same groups as the Experiences page on the Tavaro site.
+const CATEGORIES = ["Social & Cultural", "Corporate", "Wellness", "The Golden Society"];
+const options = (list: string[]) => [["", "Choose"], ...list.map((x) => [x, x])];
+const jump = (id: string) => document.getElementById(id)?.scrollIntoView();
+const ACCESS = { public: "Anyone can find it", link: "Only people with the link", password: "Only people with the password" };
+
+export function PublishStep({ admin, d, tab, onChange, onGo, onFix, onPreview, onClear }: { admin: boolean; d: Draft; tab: string; onChange: (p: P.Publishing) => void; onGo: (step: P.Step) => void; onFix: (step: P.Step, at?: string) => void; onPreview: () => void; onClear: () => void }) {
+  const p = d.pub;
+  const [now, setNow] = useState(T.indiaNow);
+  const [settings] = useStored(loadSettings, saveSettings);
+  const [asked, setAsked] = useState(false);
+  const [box, setBox] = useState<"" | "confirm" | "done">("");
+  const [said, setSaid] = useState("");
+  const list = useRef<HTMLElement>(null);
+  const loaded = !!d.title; // the saved event arrives after the first draw and moves things down
+  useEffect(() => { if (tab === "refunds") jump("refunds"); }, [tab, loaded]);
+  const set = (part: Partial<P.Publishing>) => { onChange({ ...p, ...part }); setSaid(""); };
+  const stops = P.blockers(d, now);
+  const state = P.stateOf(p, now);
+  const draft = state === "draft";
+  const money = P.takesMoney(d);
+  const by = P.refundBy(d);
+  const price = P.fromPrice(d, now);
+  const people = `${T.capacity(d.setup).toLocaleString("en-IN")} people`;
+
+  /** Checks again at this moment, so a page left open can't publish with a time that has passed. */
+  const check = () => { const at = T.indiaNow(); setNow(at); return P.blockers(d, at).length ? "" : at; };
+  const ask = () => { setAsked(true); if (check()) setBox("confirm"); else requestAnimationFrame(() => { list.current?.focus({ preventScroll: true }); list.current?.scrollIntoView({ block: "center" }); }); };
+  const publish = () => { const at = check(); if (!at) return setBox(""); onChange({ ...p, liveAt: p.when === "later" ? p.at : at }); setBox("done"); };
+  const offSale = async () => {
+    if (state === "published" && !(await sure(`Take "${d.title}" off sale?\nNo one can book it until you publish it again. Nothing you wrote is lost.`, "Take off sale"))) return;
+    set({ liveAt: "" });
+    setSaid("Back to a draft. Nothing you wrote was lost.");
+  };
+
+  const tips: [text: string, step: P.Step, at?: string][] = [];
+  if (!d.overview.trim()) tips.push(["Tell people what to expect", "page", "about"]);
+  if (!d.faqs.length) tips.push(["Answer common questions before people ask", "page", "good"]);
+  if (!d.setup.promos.length) tips.push(["A promo code to share", "tickets", "promotions"]);
+  if (!d.setup.addons.length) tips.push(["Parking or food to go with the ticket", "tickets", "add-ons"]);
+
+  return (
+    <div className={b.main}>
+      <div className={b.topbar}>
+        <h1 className="display-3">{draft ? "Publish your event" : state === "scheduled" ? "Publishing is scheduled" : "Published"}</h1>
+        <div><button type="button" className="btn outline sm" onClick={onPreview}>Preview</button></div>
+      </div>
+
+      <p className={tix.said} role="status" data-on={said ? "" : undefined}>{said}</p>
+
+      <section className={styles.bill} aria-label="Your event at a glance">
+        <div className={styles.photo} style={d.cover ? { backgroundImage: `url(${d.cover})` } : undefined}>{!d.cover && <button type="button" className={tix.link} onClick={() => onFix("page", "cover")}>Add a cover photo</button>}</div>
+        <div className={styles.about}>
+          <h2>{d.title.trim() || "Untitled event"}</h2>
+          <p>{P.startOf(d) ? T.showTime(P.startOf(d)) : "Date not set"}<br />{d.where === "venue" ? d.place || "Place not set" : d.where === "online" ? "Online" : "Place to be announced"}</p>
+          <p className={styles.price}>{price}, {people}</p>
+          {!draft && (
+            <span className={tix.actions}>
+              <button type="button" className={tix.link} onClick={offSale}>{state === "scheduled" ? "Cancel publishing" : "Take off sale"}</button>
+              <button type="button" className={tix.link} onClick={async () => { if (await sure(`Clear "${d.title}" and start a new event?\nIt will be gone from this browser. This can't be undone.`, "Clear and start new", true)) onClear(); }}>Start a new event</button>
+            </span>
+          )}
+        </div>
+        <dl className={styles.terms}>
+          <div><dt>{state === "published" ? "Went live" : "Goes live"}</dt><dd>{draft ? (p.when === "now" ? "As soon as you publish" : p.at ? T.showTime(p.at) : "Time not set") : T.showTime(p.liveAt)}</dd></div>
+          <div><dt>Who can see it</dt><dd>{ACCESS[p.access]}</dd></div>
+          <div><dt>Refunds</dt><dd>{!money ? "Nothing to refund" : p.refunds === "no" ? "Not allowed" : by ? `Until ${T.showTime(by)}` : "Allowed"}</dd></div>
+        </dl>
+      </section>
+      {!draft && <p className={b.note}>This is a trial run in your browser. Guests can&apos;t see the event until the booking system is connected.</p>}
+
+      {stops.length > 0 && (
+        <section ref={list} tabIndex={-1} className={styles.stops} data-asked={asked || !draft ? "" : undefined} aria-label="To do before publishing">
+          <h2>{stops.length === 1 ? "One thing" : `${stops.length} things`} to do before you publish</h2>
+          <ul>{stops.map((s) => <li key={s.text}><span>{s.text}</span><button type="button" className={tix.link} aria-label={`Fix: ${s.text}`} onClick={() => (s.step === "publish" ? jump(s.at!) : onFix(s.step, s.at))}>Fix</button></li>)}</ul>
+        </section>
+      )}
+
+      <div>
+        <Part id="find" title="Getting found" text="The right words bring the right people.">
+          <div className={styles.pair}>
+            <Select label="Type" value={p.kind} set={(kind) => set({ kind })} options={options(TYPES)} />
+            <Select label="Category" value={p.category} set={(category) => set({ category })} options={options(CATEGORIES)} />
+          </div>
+          <Tags tags={p.tags} set={(tags) => set({ tags })} />
+          {p.access === "public" && <Switch label="Show it first on the Experiences page" on={p.pin} set={(pin) => set({ pin })} />}
+        </Part>
+
+        <Part id="access" title="Who can see it" text="You can change this at any time.">
+          <div className={styles.quiet}><Radios label="Who can see it" value={p.access} set={(access) => set({ access })} options={[["public", "Everyone", "On the Tavaro site and in search engines"], ["link", "People with the link", "Only the people you send it to"], ["password", "People with the password", "They need the link and a password"]]} /></div>
+          {p.access === "password" && <Field label="Event password" value={p.password} max={30} set={(password) => set({ password })} hint="Share it with guests. Don't reuse a password of your own." />}
+        </Part>
+
+        <Part id="refunds" title="Refunds" text={money ? "After the first paid booking, you can make these terms easier for guests, but not stricter." : "What guests can expect if plans change."}>
+          {money ? <div className={styles.quiet}><RefundRules p={p} set={set} by={by} /></div> : <p className={b.note}>Nothing on this event costs money, so no refund policy is needed.</p>}
+        </Part>
+
+        {draft && (
+          <Part id="time" title="When it goes live" text="All times are India time.">
+            <div className={styles.quiet}><Radios label="When it goes live" value={p.when} set={(when) => set({ when })} options={[["now", "Now", "As soon as you press publish"], ["later", "Later", "At a date and time you choose"]]} /></div>
+            {p.when === "later" && <Moment label="Publish on" value={p.at} set={(at) => set({ at })} hint="Ticket sales can't start before this." />}
+          </Part>
+        )}
+
+        {tips.length > 0 && draft && (
+          <Part id="tips" title="Worth adding" text="None of these stop you from publishing.">
+            <ul className={styles.tips}>{tips.map(([text, step, at]) => <li key={text}><span>{text}</span><button type="button" className={tix.link} aria-label={`Add: ${text}`} onClick={() => onFix(step, at)}>Add</button></li>)}</ul>
+          </Part>
+        )}
+
+        <div className={page.foot}>
+          {!draft ? <p><strong>{state === "scheduled" ? `Goes live ${T.showTime(p.liveAt)}` : "Your event is live"}</strong>Changes are saved as you make them.</p>
+          : stops.length ? <p><strong>{stops.length} {stops.length === 1 ? "thing" : "things"} left to do</strong>The list is at the top of this page.</p>
+          : <p><strong>Ready to publish</strong>{p.when === "later" ? `It goes live ${T.showTime(p.at)}.` : "It goes live as soon as you confirm."}</p>}
+          {draft ? <button type="button" className="btn solid sm" onClick={ask}>{p.when === "later" ? "Schedule event" : "Publish now"}</button>
+          : <button type="button" className="btn solid sm" onClick={() => onGo("dashboard")}>Go to dashboard</button>}
+        </div>
+      </div>
+
+      {box === "confirm" && (
+        <Box title={p.when === "later" ? "Schedule this event?" : "Publish this event?"} onClose={() => setBox("")}>
+          <dl className={b.pfacts}>
+            <div><dt>Event</dt><dd>{d.title}, {T.showTime(P.startOf(d))}</dd></div>
+            <div><dt>Goes live</dt><dd>{p.when === "later" ? T.showTime(p.at) : "Right away"}</dd></div>
+            <div><dt>Seen by</dt><dd>{ACCESS[p.access]}</dd></div>
+            <div><dt>Tickets</dt><dd>{price}, {people}</dd></div>
+            {money && <div><dt>Refunds</dt><dd>{p.refunds === "yes" ? `Until ${T.showTime(by)}` : "Not allowed"}</dd></div>}
+          </dl>
+          <button type="button" className="btn solid sm" onClick={publish}>{p.when === "later" ? "Schedule event" : "Publish now"}</button>
+        </Box>
+      )}
+      {box === "done" && (
+        <Box title={state === "scheduled" ? "Your event is scheduled" : "Your event is published"} mark onClose={() => setBox("")}>
+          <p>{state === "scheduled" && `It is set to go live ${T.showTime(p.liveAt)}. `}This is a trial run. Guests can see and book it once the booking system is connected.</p>
+          {money && settings && !settings.razorpay && (admin
+            ? <Link className={styles.paid} href="/settings?tab=payments"><span><strong>Connect Razorpay to take payments</strong><small>Guests can&apos;t pay for tickets until it is connected.</small></span><span aria-hidden="true">›</span></Link>
+            : <p>Ask an admin to connect Razorpay. Guests can&apos;t pay for tickets until then.</p>)}
+          <button type="button" className="btn solid sm" onClick={() => onGo("dashboard")}>Open event dashboard</button>
+        </Box>
+      )}
+    </div>
+  );
+}
+
+function Tags({ tags, set }: { tags: string[]; set: (t: string[]) => void }) {
+  const [typed, setTyped] = useState("");
+  const add = () => { set(P.addTags(tags, typed)); setTyped(""); };
+  const full = tags.length >= P.MAX_TAGS;
+  return (
+    <div className={styles.words}>
+      <h3>Tags</h3>
+      <p className={b.note}>Words people might search for: the music, the mood, the area.</p>
+      {tags.length > 0 && <ul className={styles.tags}>{tags.map((t) => <li key={t}>{t}<button type="button" aria-label={`Remove ${t}`} onClick={() => set(tags.filter((x) => x !== t))}><Icon of="close" /></button></li>)}</ul>}
+      <form className={styles.add} onSubmit={(e) => { e.preventDefault(); add(); }}>
+        <Field label="Add a tag" value={typed} set={setTyped} disabled={full} placeholder={full ? "That's all ten" : "live music"} hint={`${tags.length} of ${P.MAX_TAGS}. Separate several with commas.`} />
+        <button type="submit" className="btn outline sm" disabled={full || !typed.trim()}>Add</button>
+      </form>
+    </div>
+  );
+}
+
+/** The refund choices, for one event or for every new one. `by` is the last moment to ask, once there is a date. */
+export function RefundRules({ p, set, by = "" }: { p: Pick<P.Publishing, "refunds" | "refundDays" | "review">; set: (part: Partial<Pick<P.Publishing, "refunds" | "refundDays" | "review">>) => void; by?: string }) {
+  return (
+    <>
+      <Radios label="Refund policy" value={p.refunds} set={(refunds) => set({ refunds })} options={[["yes", "Allow refunds", "Guests book with more confidence"], ["no", "No refunds", "You still owe refunds if you cancel the event"]]} />
+      {p.refunds === "yes" && (
+        <>
+          <div>
+            <Field label="Days before the event" number value={p.refundDays} set={(refundDays) => set({ refundDays })} hint={by ? `Guests can ask until ${T.showTime(by)}.` : "Guests can ask until this many days before the start."} />
+            <div className={b.pills}>{["1", "7", "30"].map((n) => <button key={n} type="button" className={b.pill} data-on={p.refundDays === n ? "" : undefined} onClick={() => set({ refundDays: n })}>{n === "1" ? "1 day" : `${n} days`}</button>)}</div>
+          </div>
+          <Radios label="When a guest asks in time" value={p.review} set={(review) => set({ review })} options={[["manual", "I'll review each request", "You approve or decline"], ["auto", "Refund automatically", "No action needed from you"]]} />
+        </>
+      )}
+    </>
+  );
+}
+
+export function Box({ title, mark, onClose, children }: { title: string; mark?: boolean; onClose: () => void; children: React.ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => { ref.current?.showModal(); }, []);
+  return (
+    <dialog ref={ref} className={styles.box} onClose={onClose} aria-labelledby="box-title">
+      <button type="button" className={tix.close} aria-label="Close" onClick={() => ref.current?.close()}><Icon of="close" /></button>
+      {mark && <span className={styles.mark}><Icon of="free" /></span>}
+      <h2 id="box-title">{title}</h2>
+      {children}
+    </dialog>
+  );
+}

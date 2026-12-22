@@ -1,0 +1,157 @@
+@layer theme, base, components, utilities;
+
+/* Money reaching the bank: the next payout is a cheque, the rest are lines in a passbook. */
+@layer components {
+
+.alert { margin-top: 20px; }
+
+.alert:empty { display: none; }
+
+.desk { margin-top: 20px; }
+
+/* ---------- The cheque: brand maroon in both themes, with the fine wavy lines cheques are printed on ---------- */
+
+.cheque { container-type: inline-size; display: flex; flex-direction: column; justify-content: space-between; gap: 34px; min-width: 0; padding: clamp(22px, 3vw, 36px); background: repeating-radial-gradient(circle at 78% 130%, rgb(247 242 231 / 0.05) 0 1px, transparent 1px 9px) var(--brand-maroon); color: #f7f2e7; }
+
+.cheque header { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 16px 28px; }
+
+.cheque :is(h1, h2) { flex: 1 1 220px; font-family: var(--font-display); font-size: clamp(24px, 2.4vw, 30px); line-height: 1.2; color: inherit; text-wrap: balance; }
+
+/* One box for each figure, day then month then year. */
+.boxes { display: flex; gap: 7px; }
+
+.boxes span { display: flex; }
+
+.boxes i { display: grid; place-items: center; width: 23px; height: 29px; border: 1px solid rgb(227 201 143 / 0.6); font-size: 14px; font-style: normal; font-variant-numeric: tabular-nums; }
+
+.boxes i + i { border-left: 0; }
+
+.pay { display: grid; gap: 20px; }
+
+.pay p { min-height: 2lh; padding: 0 0 2px; background: repeating-linear-gradient(transparent 0 calc(1lh - 1px), rgb(227 201 143 / 0.5) calc(1lh - 1px) 1lh); font-family: var(--font-display); font-size: 21px; line-height: 38px; }
+
+.pay strong { justify-self: start; padding: 12px 18px; border: 1.5px solid #e3c98f; font-family: var(--font-display); font-size: clamp(32px, 3.4vw, 44px); font-weight: 600; line-height: 1; white-space: nowrap; }
+
+@container (min-width: 560px) {
+  .pay { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 30px; }
+}
+
+.foot { display: flex; flex-wrap: wrap; gap: 6px 26px; font-size: 14px; line-height: 1.5; color: #efe7d4; }
+
+.foot a { color: #f7f2e7; text-decoration: underline; text-decoration-color: #c9a45a; text-underline-offset: 4px; }
+
+.cheque a:focus-visible { outline: 2px solid #e3c98f; outline-offset: 3px; }
+
+/* ---------- Where the money went ---------- */
+
+.where { min-width: 0; padding: clamp(22px, 3vw, 34px); }
+
+.where h2 { font-size: 24px; line-height: 1.2; }
+
+.where p { margin-top: 4px; font-size: 14px; color: var(--on-surface-muted); }
+
+.split { display: flex; gap: 3px; height: 22px; margin: 22px 0 12px; }
+
+/* Fees are a sliver of the whole, but still have to be seen. */
+.split i { flex: 1 1 0; min-width: 5px; }
+
+.split [data-of="bank"], .key [data-of="bank"]::before { background: var(--gold); }
+
+.split [data-of="way"], .key [data-of="way"]::before { background: color-mix(in srgb, var(--gold) 45%, var(--surface-2)); }
+
+.split [data-of="back"], .key [data-of="back"]::before { border: 1.5px solid var(--gold); }
+
+.split [data-of="fees"], .key [data-of="fees"]::before { background: var(--on-surface); }
+
+.key { margin: 0; }
+
+.key div { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--surface-line); font-size: 15px; }
+
+.key div:last-child { border-bottom: 0; }
+
+.key div::before { content: ""; flex: none; width: 12px; height: 12px; }
+
+.key dd { flex: none; margin: 0 0 0 auto; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* ---------- The passbook ---------- */
+
+.month.month { margin-top: 30px; }
+
+.month > header { align-items: baseline; }
+
+.month.month > header strong { font-family: inherit; font-size: 16px; line-height: inherit; color: var(--on-surface); }
+
+.month.month li { position: relative; align-items: start; gap: 4px 16px; padding: 14px 0; grid-template-columns: 52px minmax(0, 1fr) auto; }
+
+.month li:hover { background: color-mix(in srgb, var(--gold) 6%, transparent); }
+
+.month li:hover h3 { color: var(--accent-ink); }
+
+/* The whole line opens it. */
+.month h3 a::after, .row a::after { content: ""; position: absolute; inset: 0; }
+
+.month .day { grid-row: 1 / span 2; align-self: start; }
+
+.month .day strong { display: block; font-family: var(--font-display); font-size: 30px; line-height: 1; color: var(--accent-ink); }
+
+.month .day p { font-size: 13px; }
+
+.month .from { grid-column: 2; }
+
+.month .state { grid-column: 2; }
+
+.month .state p { margin: 0; }
+
+.month li[data-way] .state { color: var(--accent-ink); }
+
+.month .sum { grid-column: 3; grid-row: 1; text-align: right; }
+
+.month .sum strong { font-size: 16px; font-variant-numeric: tabular-nums; }
+
+@container (min-width: 760px) {
+  .month.month li { align-items: center; gap: 20px; grid-template-columns: 92px minmax(0, 1.3fr) minmax(0, 1fr) 130px; }
+
+  .month.month li > * { grid-area: auto; margin-top: 0; }
+}
+
+@container (max-width: 759px) { .month .day span { display: none; } }
+
+@media (max-width: 639px) {
+  .tools.tools select { flex: 1 1 140px; }
+
+  .month.month > header { flex-wrap: nowrap; justify-content: space-between; }
+
+  .month.month > header p { width: auto; text-align: right; }
+}
+
+.how { max-width: 74ch; margin-top: 24px; }
+
+/* ---------- One payout ---------- */
+
+.alone { margin: 18px 0 34px; }
+
+.made { border-top: 0; padding-top: 0; }
+
+.made li > div { min-width: 0; }
+
+.made li > div + div { font-variant-numeric: tabular-nums; }
+
+.made .total { padding-top: 18px; border-top: 2px dashed var(--surface-line); font-size: 20px; font-weight: 600; }
+
+.made li:has(+ .total) { border-bottom: 0; }
+
+.row.row { position: relative; }
+
+.row:hover a { color: var(--accent-ink); }
+
+@media print {
+  .cheque { border: 1px solid #000; background: none; color: #000; }
+
+  .foot, .pay p { color: #000; }
+
+  .boxes i, .pay strong { border-color: #000; }
+
+  .boxes i + i { border-left: 0; }
+}
+
+}

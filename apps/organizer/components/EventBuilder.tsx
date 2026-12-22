@@ -1,0 +1,190 @@
+"use client";
+
+import Link from "next/link";
+import { sure } from "@tavaro/ui/sure";
+import { useSearchParams } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { Logo } from "./Settings";
+import { useStored } from "./useKept";
+import styles from "./builder.module.css";
+import set from "./settings.module.css";
+import tix from "./tickets.module.css";
+import { EventDashboard } from "./EventDashboard";
+import { GuestPages } from "./GuestPages";
+import { OrderForm } from "./OrderForm";
+import { PageStep, partsOf } from "./PageStep";
+import { Changes, Confirmation, Waitlist } from "./OrderOptions";
+import { OfflinePayments, TaxSettings } from "./MoneyOptions";
+import { OfflineBookings } from "./OfflineBookings";
+import { Payments } from "./Payments";
+import { PublishStep } from "./PublishStep";
+import { Reports } from "./Reports";
+import { TicketsStep } from "./TicketsStep";
+import { EventMenu } from "./EventMenu";
+import { EMPTY, KEY, loadDraft } from "@/lib/draft";
+import { loadSettings, newDraft, profileOf, saveSettings } from "@/lib/settings";
+import { totals, type Guests } from "@/lib/guests";
+import type { Options } from "@/lib/options";
+import { TEMPLATES } from "@/lib/templates";
+import * as P from "@/lib/publish";
+import { waysOn, withTax } from "@/lib/tax";
+import * as T from "@/lib/tickets";
+
+// FRONT END ONLY: nothing here is sent anywhere. The draft is kept in this browser until the backend is connected.
+export type Draft = {
+  title: string; summary: string; cover: string; type: "single" | "recurring";
+  startDate: string; startTime: string; endDate: string; endTime: string;
+  where: "venue" | "online" | "tba"; place: string; link: string;
+  overview: string; age: string; door: string; parking: string;
+  faqs: { q: string; a: string }[]; lineup: string[]; agenda: { time: string; title: string }[]; setup: T.Setup; pub: P.Publishing; options: Options; guests: Guests;
+};
+
+export function EventBuilder({ template, admin }: { template?: string; admin: boolean }) {
+  const [d, setD] = useState<Draft>({ ...EMPTY, ...(template ? TEMPLATES[template] : {}) });
+  const [saved, setSaved] = useState<"" | "yes" | "full">("");
+  const [other, setOther] = useState<string | null>(null); // a template must not write over a saved event until told to
+  const [now, setNow] = useState(T.indiaNow);
+  const query = useSearchParams();
+  const [preview, setPreview] = useState(query.has("preview")); // the Events page links straight to it
+  const tab = query.get("tab") ?? "";
+  const asked = query.get("step"); // in the address, so Back and refresh work
+  const step: P.Step = P.STEPS.find((x) => x === asked) ?? "page";
+  const latest = useRef(d);
+  const part = useRef("");
+  useEffect(() => { latest.current = d; }, [d]);
+
+  useEffect(() => {
+    // A template starts a fresh page. The saved draft and settings are only known after hydration.
+    const kept = loadDraft();
+    setD((!template && kept) || newDraft(loadSettings(), template ? TEMPLATES[template] : {})); // eslint-disable-line react-hooks/set-state-in-effect
+    setOther(template && kept ? kept.title.trim() || "Untitled event" : null);
+  }, [template]);
+
+  const missing = P.blockers(d, now).filter((x) => x.step === "page");
+  const ready = missing.every((x) => x.at === "cover");
+  const keep = (x: Draft) => {
+    try { localStorage.setItem(KEY, JSON.stringify(x)); } catch { setSaved("full"); return; } // the browser's storage is full or turned off
+    setSaved("yes");
+    if (query.has("template")) window.history.replaceState(null, "", "/events/build"); // a refresh opens what was saved, not the template again
+  };
+  /** Works on the newest draft, because a photo can finish loading after more was typed. */
+  const change = (part: Partial<Draft>) => { const x = { ...latest.current, ...part }; latest.current = x; setD(x); setNow(T.indiaNow()); if (other === null) keep(x); };
+  const replace = async () => { if (!(await sure(`Delete ${other} and keep this event instead?\nThis can't be undone.`, "Replace it", true))) return false; setOther(null); keep(latest.current); return true; };
+  // Turning on one ticket's waitlist replaces the list for the whole event.
+  const saveSetup = (setup: T.Setup) => {
+    const { waitlist: w, tax, offline } = d.options;
+    const kept = (ids: string[]) => ids.filter((x) => setup.tickets.some((t) => t.id === x)); // a deleted ticket must not count as chosen
+    change({ setup, options: { ...d.options, tax: { ...tax, to: kept(tax.to) }, offline: { ...offline, to: kept(offline.to) }, waitlist: w.event && setup.tickets.some((t) => t.waitlist) ? { ...w, event: false } : w } });
+  };
+  const options = { d, onChange: (o: Options) => change({ options: o }) };
+  const show = (to: P.Step, at = "") => { window.history.pushState(null, "", to === "page" ? "/events/build" : `?step=${to}${at && `&tab=${at}`}`); window.scrollTo(0, 0); };
+  const closePreview = () => { setPreview(false); if (query.has("preview")) window.history.replaceState(null, "", step === "page" ? "/events/build" : `?step=${step}`); };
+  const toTab = (at: string) => window.history.pushState(null, "", `?step=${step}&tab=${at}`); // tabs on the page itself keep the scroll position
+  const go = async (to: P.Step, at?: string) => { if (other === null) keep(d); else if (!(await replace())) return; show(to, at); };
+  /** Opens a step at the part that needs work. On the tickets step, `at` is a tab. */
+  const fix = (to: P.Step, at?: string) => { if (to === "page") part.current = at ?? ""; go(to, to === "page" ? undefined : at); };
+  useEffect(() => { if (step === "page" && part.current) { document.getElementById(part.current)?.scrollIntoView(); part.current = ""; } }, [step]);
+  const clear = () => { localStorage.removeItem(KEY); setD(newDraft(loadSettings())); setSaved(""); show("page"); };
+  const start = P.startOf(d);
+  const state = P.stateOf(d.pub, now);
+  const hasTickets = d.setup.tickets.length > 0;
+
+  return (
+    <div className={styles.wrap}>
+      <aside className={`${styles.rail} no-print`}>
+        <Link href="/" className={styles.back}>← All events</Link>
+        <div className={styles.summary}>
+          <h2>{d.title.trim() || "Untitled event"}</h2>
+          <p>{d.startDate ? T.showTime(start) : "Date not set"}</p>
+          <p><span className={styles.flag}>{state === "draft" ? "Draft" : state === "scheduled" ? "Scheduled" : "Published"}</span></p>
+        </div>
+        <EventMenu live={state !== "draft"} tickets={hasTickets} step={step} tab={tab} onGo={go} onPreview={() => setPreview(true)}>
+        <ol className={styles.steps} aria-label="Steps">
+          <li><button type="button" className={styles.step} aria-current={step === "page" ? "step" : undefined} data-done={ready ? "" : undefined} onClick={() => go("page")}><span className={styles.dot}>{ready ? "✓" : 1}</span><span>Build event page<small>Add the details people need to decide</small></span></button>
+            {step === "page" && <ul className={styles.parts}>{partsOf(d, missing).map((x) => <li key={x.id}><a href={`#${x.id}`} data-done={x.done ? "" : undefined}>{x.label}{x.done && <span aria-label="done">✓</span>}</a></li>)}</ul>}</li>
+          <li><button type="button" className={styles.step} aria-current={step === "tickets" && !tab ? "step" : undefined} data-done={hasTickets ? "" : undefined} disabled={!ready && !hasTickets} onClick={() => go("tickets")}><span className={styles.dot}>{hasTickets ? "✓" : 2}</span><span>Add tickets<small>{hasTickets ? `${d.setup.tickets.length} ${d.setup.tickets.length === 1 ? "type" : "types"}, ${T.capacity(d.setup)} people` : "Prices, quantities and discounts"}</small></span></button></li>
+          <li><button type="button" className={styles.step} aria-current={step === "publish" && !tab ? "step" : undefined} data-done={state !== "draft" ? "" : undefined} disabled={!hasTickets} onClick={() => go("publish")}><span className={styles.dot}>{state !== "draft" ? "✓" : 3}</span><span>Publish<small>Review it, then let people book</small></span></button></li>
+        </ol>
+        </EventMenu>
+      </aside>
+
+      {preview && <Preview d={d} start={start} onClose={closePreview} />}
+
+      {step === "tickets" ? <TicketsStep s={d.setup} start={start} live={state !== "draft"} sold={totals(d, now).sold} missing={P.blockers(d, now).filter((x) => x.step === "tickets").map((x) => x.text)} tab={tab} onTab={toTab} onChange={saveSetup} onNext={() => go(state === "draft" ? "publish" : "dashboard")} onPreview={() => setPreview(true)} />
+      : step === "dashboard" ? <EventDashboard admin={admin} d={d} onChange={(pub) => change({ pub })} onGo={go} />
+      : step === "guests" ? <GuestPages d={d} tab={tab} onChange={change} onGo={go} />
+      : step === "reports" ? <Reports d={d} tab={tab} onChange={change} onGo={go} />
+      : step === "payments" ? <Payments d={d} admin={admin} onGo={go} />
+      : step === "offline" && tab === "bookings" ? <OfflineBookings {...options} onGo={go} />
+      : step === "offline" ? <OfflinePayments {...options} onGo={go} />
+      : step === "tax" ? <TaxSettings {...options} />
+      : step === "form" ? <OrderForm {...options} tab={tab} onTab={toTab} />
+      : step === "confirmation" ? <Confirmation {...options} />
+      : step === "changes" ? <Changes {...options} />
+      : step === "waitlist" ? <Waitlist {...options} tab={tab} onTab={toTab} onSetup={(setup, o) => change({ setup, options: o })} />
+      : step === "publish" ? <PublishStep admin={admin} d={d} tab={tab} onChange={(pub) => change({ pub })} onGo={go} onFix={fix} onPreview={() => setPreview(true)} onClear={clear} />
+      : <PageStep d={d} missing={missing} saved={saved} other={other} onChange={change} onReplace={replace} onPreview={() => setPreview(true)} onNext={() => go("tickets")} />}
+    </div>
+  );
+}
+
+const fmtDate = (iso: string) => (iso ? new Date(iso + "T12:00:00Z").toLocaleDateString("en-IN", { weekday: "short", day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" }) : "");
+const fmtTime = (t: string) => { const [h, m] = t.split(":").map(Number); return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
+
+/** How the event page will look to guests, on a desktop or a phone. Built from what is typed so far. */
+function Preview({ d, start, onClose }: { d: Draft; start: string; onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const [phone, setPhone] = useState(false);
+  const [now] = useState(T.indiaNow);
+  const [settings] = useStored(loadSettings, saveSettings);
+  const by = settings && profileOf(settings, d.pub.organizer);
+  const links = by ? [by.website.replace(/^https?:\/\//, ""), by.instagram && `@${by.instagram}`, by.email].filter(Boolean) : [];
+  const shown = d.setup.tickets.filter((t) => !t.hidden);
+  const off = d.options.offline;
+  const offline = shown.some((t) => t.kind === "paid" && (off.all || off.to.includes(t.id))) ? waysOn(off) : [];
+  useEffect(() => { ref.current?.showModal(); }, []);
+  const where = d.where === "venue" ? d.place : d.where === "online" ? "Online" : "To be announced";
+  const missing = [!d.cover && "a cover photo", !d.title.trim() && "a title", !d.startDate && "a date", !d.overview.trim() && "an overview", !shown.length && "a ticket guests can see"].filter(Boolean);
+  return (
+    <dialog ref={ref} className={styles.dialog} onClose={onClose} onClick={(e) => { if (e.target === ref.current) ref.current?.close(); }} aria-label="Event page preview">
+      <div className={styles.pbar}>
+        <strong>Preview</strong>
+        <div className={styles.tabs} style={{ marginTop: 0 }} role="group" aria-label="Screen size">
+          <button type="button" className={styles.tab} aria-pressed={!phone} onClick={() => setPhone(false)}>Desktop</button>
+          <button type="button" className={styles.tab} aria-pressed={phone} onClick={() => setPhone(true)}>Phone</button>
+        </div>
+        <button type="button" className="btn solid sm" onClick={() => ref.current?.close()}>Close preview</button>
+      </div>
+      {missing.length > 0 && <p className={styles.pnote}>Still missing: {missing.join(", ")}.</p>}
+      <article className={styles.pframe} data-phone={phone ? "" : undefined}>
+        <div className={styles.pcover} style={d.cover ? { backgroundImage: `url(${d.cover})` } : undefined}>{!d.cover && <span>Cover photo</span>}</div>
+        <div className={styles.pbody}>
+          <h2>{d.title.trim() || "Event title"}</h2>
+          <p className={styles.plede}>{d.summary.trim() || "A short, clear sentence about your event."}</p>
+          <dl className={styles.pfacts}>
+            <div><dt>When</dt><dd>{d.startDate ? `${fmtDate(d.startDate)} · ${fmtTime(d.startTime)}${d.endTime ? ` to ${fmtTime(d.endTime)}` : ""}` : "Date not set"}</dd></div>
+            <div><dt>Where</dt><dd>{where || "Place not set"}</dd></div>
+            {d.age && <div><dt>Age</dt><dd>{d.age}</dd></div>}
+            {d.door && <div><dt>Doors</dt><dd>{d.door} minutes before start</dd></div>}
+            {d.parking && <div><dt>Parking</dt><dd>{d.parking}</dd></div>}
+          </dl>
+          {d.overview.trim() && <><h3>About this event</h3><p style={{ whiteSpace: "pre-line" }}>{d.overview}</p></>}
+          {d.lineup.length > 0 && <><h3>Lineup</h3><p>{d.lineup.join(" · ")}</p></>}
+          {d.agenda.length > 0 && <><h3>Agenda</h3><ul className={styles.plist}>{d.agenda.map((a, i) => <li key={i}><b>{fmtTime(a.time)}</b> {a.title}</li>)}</ul></>}
+          {d.faqs.length > 0 && <><h3>Questions</h3>{d.faqs.map((f, i) => <p key={i}><b>{f.q}</b><br />{f.a}</p>)}</>}
+          {shown.length > 0 && <><h3>Tickets</h3><ul className={tix.ptickets}>{shown.map((t) => {
+            const price = T.shownPrice(t, d.setup, start, now);
+            const tax = withTax(d.options.tax, t, price);
+            return <li key={t.id}><span>{t.name}{tax.gst > 0 && <small>{d.options.tax.mode === "add" ? `plus ${T.rupees(tax.gst)} GST` : "GST included"}</small>}{t.description && <small>{t.description}</small>}{d.setup.showLeft && <small>{Number(t.quantity) - T.heldOf(d.setup, t.id)} left</small>}</span><span>{t.kind === "paid" && price < Number(t.price) ? <><s>{T.priceLabel(t)}</s> {T.rupees(price)}</> : T.priceLabel(t)}</span></li>;
+          })}</ul>{offline.length > 0 && <p>You can also pay offline: {offline.map((w) => w.label.toLowerCase().replace("upi", "UPI")).join(", ")}.</p>}</>}
+          <span className="btn solid sm" aria-disabled="true">{d.setup.button}</span>
+          {d.pub.organizer.trim() && <><h3>Organized by</h3><div className={set.by}><Logo p={by ?? { name: d.pub.organizer, logo: "" }} /><div>
+            <strong>{d.pub.organizer}</strong>
+            {by?.bio && <p style={{ whiteSpace: "pre-line" }}>{by.bio}</p>}
+            {links.length > 0 && <p>{links.join(" · ")}</p>}
+          </div></div></>}
+        </div>
+      </article>
+    </dialog>
+  );
+}

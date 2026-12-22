@@ -1,0 +1,205 @@
+@layer theme, base, components, utilities;
+
+/* The pages of an event in the booking system. The frame, room and tickets are shared with the event builder. */
+@layer components {
+
+.rail nav { margin-top: 14px; }
+
+.rail ul { list-style: none; margin: 0; padding: 0; }
+
+.rail a { display: block; }
+
+@media (max-width: 1099px) {
+  /* Only five pages, so they are all in view and there is no menu to open. */
+  .rail nav { margin: 6px 0 -4px; }
+
+  .rail ul { display: flex; flex-wrap: wrap; gap: 0 20px; }
+
+  .rail li a { padding: 11px 0; border-left: 0; border-bottom: 2px solid transparent; white-space: nowrap; }
+
+  .rail li a[aria-current] { border-bottom-color: var(--gold); background: none; }
+}
+
+/* ---------- Bookings ---------- */
+
+.bar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 28px; margin-top: 18px; border-bottom: 1px solid var(--surface-line); }
+
+.tabs.tabs { margin-bottom: -1px; border-bottom: 0; }
+
+.tabs span { margin-left: 4px; opacity: 0.75; }
+
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding-bottom: 12px; }
+
+.tools input, .tools select { height: 40px; min-width: 0; padding: 0 12px; border: 1px solid var(--surface-line); background: transparent; color: inherit; font: inherit; font-size: 14px; }
+
+.tools input { width: 230px; }
+
+.tools select { appearance: none; padding-right: 36px; background: linear-gradient(45deg, transparent 50%, var(--accent-ink) 50%) right 20px center / 6px 6px no-repeat, linear-gradient(-45deg, transparent 50%, var(--accent-ink) 50%) right 14px center / 6px 6px no-repeat; }
+
+.tools option { background: var(--surface); }
+
+.night { container-type: inline-size; margin-top: 22px; }
+
+/* The day leads, as it does on the Events page. */
+.night > header, .dates header { display: flex; align-items: center; gap: 14px; }
+
+.night header strong, .dates header strong { font-family: var(--font-display); font-size: 52px; font-weight: 600; line-height: 0.9; color: var(--accent-ink); }
+
+.night h2, .dates h2 { font-size: 22px; line-height: 1.2; }
+
+.night h2 small, .dates h2 small { display: block; margin-top: 2px; font-family: var(--font-sans); font-size: 14px; font-weight: 400; color: var(--on-surface-muted); }
+
+.night > header p { margin-left: auto; font-size: 14px; color: var(--on-surface-muted); }
+
+.night ul { list-style: none; margin: 14px 0 0; padding: 0; border-top: 1px solid var(--gold); }
+
+.night li { display: grid; gap: 12px 24px; padding: 20px 0; border-bottom: 1px solid var(--surface-line); font-size: 15px; line-height: 1.45; grid-template-columns: minmax(0, 1fr) auto; }
+
+.night h3 { font-size: 20px; line-height: 1.2; overflow-wrap: anywhere; }
+
+.night li strong { font-weight: 600; }
+
+.night li p { margin-top: 3px; font-size: 14px; color: var(--on-surface-muted); overflow-wrap: anywhere; }
+
+.who a { text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 3px; }
+
+.who a:hover { text-decoration-color: var(--gold); }
+
+.who { grid-column: 1; grid-row: 1; }
+
+.paid { grid-column: 2; grid-row: 1; text-align: right; }
+
+.paid > span { display: table; margin: 6px 0 0 auto; }
+
+.act { text-align: right; align-self: end; }
+
+.came { grid-column: 1; }
+
+/* One dot for each person, filled in as they walk through the door. */
+.came span { display: flex; flex-wrap: wrap; gap: 5px; margin: 4px 0 7px; }
+
+.came i { width: 13px; height: 13px; border: 1.5px solid var(--gold); border-radius: 50%; }
+
+.came i[data-in] { background: var(--gold); }
+
+.night li[data-off] h3, .night li[data-off] strong { color: var(--on-surface-muted); }
+
+.act button, .dates footer button, .danger button { padding: 4px 0; color: var(--accent-ink); font-size: 14px; }
+
+.danger button { color: var(--danger); }
+
+.act form > div, .places > div, .danger form > div, .dates footer form > div { margin-top: 0; }
+
+.act form > div { justify-content: flex-end; }
+
+@container (min-width: 760px) {
+  .night li { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1.1fr) 112px 92px 100px; gap: 12px 20px; }
+
+  .who, .paid, .came { grid-area: auto; }
+
+  .paid { text-align: left; }
+
+  .paid > span { margin-left: 0; }
+
+  .act { align-self: start; }
+}
+
+.more { justify-self: center; margin-top: 10px; }
+
+/* ---------- Overview ---------- */
+
+.todo { padding: 20px 24px; border: 1px solid var(--gold); }
+
+.todo h2 { font-size: 22px; }
+
+.todo ul { list-style: none; margin: 12px 0 0; padding: 0; }
+
+.todo li { display: flex; justify-content: space-between; gap: 20px; padding: 11px 0; border-top: 1px solid var(--surface-line); font-size: 15px; }
+
+.pair { margin-top: 18px; }
+
+.last p { max-width: 62ch; font-size: 15px; line-height: 1.6; }
+
+.last section:last-child { border-bottom: 0; }
+
+.last form > div:last-child { margin-top: 0; }
+
+/* ---------- Dates ---------- */
+
+.dates { list-style: none; display: grid; gap: 16px; margin: 0; padding: 0; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); }
+
+.dates li { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 20px; padding: 24px clamp(18px, 3vw, 28px) 18px; }
+
+.dates li > p { font-size: 14px; text-align: center; color: var(--on-surface-muted); }
+
+.dates li[data-past] { opacity: 0.6; }
+
+.dates footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding-top: 14px; border-top: 1px solid var(--surface-line); }
+
+.dates footer > span { font-size: 13px; color: var(--on-surface-muted); }
+
+.places { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+
+.places label { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+
+.places input { width: 84px; padding: 8px 10px; border: 1px solid var(--surface-line); background: transparent; color: inherit; font: inherit; font-size: 15px; }
+
+/* ---------- Tickets ---------- */
+
+.edit { padding: 0 26px; border: 1px solid var(--surface-line); border-top: 0; }
+
+.edit summary { padding: 13px 0; font-size: 14px; color: var(--accent-ink); cursor: pointer; }
+
+.edit form { padding: 8px 0 20px; }
+
+.edit > p, .edit > div { padding-bottom: 18px; font-size: 14px; color: var(--on-surface-muted); }
+
+/* ---------- Forms: the shared fields, boxed and in sentence case like the event builder's ---------- */
+
+.form { display: grid; gap: 18px; grid-template-columns: minmax(0, 1fr); }
+
+.form :global(.field) { display: grid; align-content: start; gap: 6px; font-size: 14px; color: var(--on-surface-muted); }
+
+.form :global(.field) span { font-size: 14px; letter-spacing: 0; text-transform: none; }
+
+.form :global(.field) input + span, .form :global(.field) textarea + span { font-size: 13px; }
+
+.form :global(.field) input, .form :global(.field) textarea { width: 100%; padding: 12px 14px; border: 1px solid var(--surface-line); background: transparent; color: var(--on-surface); font: inherit; font-size: 15px; }
+
+.form :global(.field) textarea { min-height: 190px; line-height: 1.6; }
+
+.form input[type="file"]::file-selector-button { margin-right: 14px; padding: 8px 14px; border: 1px solid var(--gold); background: none; color: var(--accent-ink); font: inherit; font-size: 14px; }
+
+.form > div:last-child { margin-top: 0; }
+
+@media (min-width: 640px) {
+  .form:not(.details) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+  .form > div:last-child { grid-column: 1 / -1; }
+}
+
+.details { gap: 0; }
+
+.details img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+
+.details > div:last-child { position: sticky; bottom: 0; z-index: 2; justify-content: flex-end; flex-direction: row-reverse; padding: 14px 0; background: var(--surface); border-top: 1px solid var(--gold); }
+
+.details > div:last-child > p { flex: 1; }
+
+.page :is(input, textarea):focus { outline: 2px solid var(--gold); outline-offset: 1px; }
+
+.page :is(select, summary, a, button):focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+@media (max-width: 639px) {
+  .tools { width: 100%; }
+
+  .tools input { width: 100%; }
+
+  .tools select { flex: 1; }
+
+  .night > header { flex-wrap: wrap; }
+
+  .night > header p { width: 100%; margin: 0; }
+}
+
+}

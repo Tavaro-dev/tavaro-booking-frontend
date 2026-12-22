@@ -1,0 +1,101 @@
+@layer theme, base, components, utilities;
+
+@layer components {
+
+/* What will go out, at a glance. The three terms change as you choose below. */
+.bill { display: grid; background: var(--surface-2); }
+
+.photo { display: grid; place-items: center; min-height: 190px; background: color-mix(in srgb, var(--gold) 16%, var(--surface-2)) center / cover no-repeat; }
+
+.about { padding: clamp(22px, 3vw, 34px); }
+
+.about h2 { font-size: clamp(30px, 3.4vw, 42px); line-height: 1.12; overflow-wrap: anywhere; }
+
+.about p { margin-top: 12px; font-size: 16px; line-height: 1.6; color: var(--on-surface-muted); }
+
+.about .price { font-size: 18px; color: var(--on-surface); }
+
+.about > span { margin-top: 16px; }
+
+.terms { display: grid; gap: 14px 24px; margin: 0; padding: 20px clamp(22px, 3vw, 34px); border-top: 1px solid var(--surface-line); }
+
+.terms dt { font-size: 14px; color: var(--on-surface-muted); }
+
+.terms dd { margin: 3px 0 0; font-size: 16px; }
+
+.pair { display: grid; gap: 16px; }
+
+@media (min-width: 720px) {
+  .bill { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+
+  .terms { grid-column: 1 / -1; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+  .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.words h3 { font-size: 18px; }
+
+.words h3 + p { margin: 4px 0 14px; }
+
+/* The heading beside it already asks the question; the legend stays for screen readers. */
+.quiet { display: grid; gap: 26px; }
+
+.quiet > fieldset:first-child legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+.tips { list-style: none; margin: -11px 0 0; padding: 0; }
+
+.tips li { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; padding: 11px 0; border-bottom: 1px solid var(--surface-line); font-size: 15px; }
+
+.tips li:last-child { border-bottom: 0; }
+
+.tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; padding: 0; list-style: none; }
+
+.tags li { display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px 2px 14px; border: 1px solid var(--surface-line); border-radius: 99px; font-size: 14px; }
+
+.tags button { display: grid; place-items: center; width: 30px; height: 30px; border: 0; background: none; }
+
+.tags svg { width: 16px; height: 16px; }
+
+.add { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: start; }
+
+.add button { margin-top: 32px; }
+
+.stops { padding: 20px 24px; border: 1px solid var(--gold); outline-offset: 3px; }
+
+.stops[data-asked] { border-color: var(--danger); }
+
+.stops h2 { font-family: var(--font-display); font-size: 22px; }
+
+.stops ul { margin: 10px 0 0; padding: 0; list-style: none; }
+
+.stops li { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; padding: 8px 0; border-top: 1px solid var(--surface-line); font-size: 15px; }
+
+.box { position: fixed; width: min(520px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); margin: auto; padding: 32px clamp(20px, 5vw, 36px); border: 1px solid var(--gold); background: var(--surface); color: var(--on-surface); overflow-y: auto; }
+
+.box::backdrop { background: rgb(0 0 0 / 0.6); }
+
+.box > h2 { margin-bottom: 14px; padding-right: 40px; font-family: var(--font-display); font-size: 28px; line-height: 1.15; }
+
+.box > button:first-child { position: absolute; top: 16px; right: 20px; }
+
+.box > p { font-size: 15px; color: var(--on-surface-muted); }
+
+.box > :global(.btn) { margin-top: 18px; }
+
+.mark { display: inline-block; margin-bottom: 8px; }
+
+.mark svg { width: 48px; height: 48px; }
+
+.paid { width: 100%; background: none; color: inherit; text-align: left; display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-top: 20px; padding: 18px 20px; border: 1px solid var(--surface-line); font-size: 22px; }
+
+.paid:hover { border-color: var(--gold); }
+
+.paid span { white-space: normal; }
+
+.paid strong { display: block; font-size: 16px; }
+
+.paid small { display: block; margin-top: 4px; font-size: 14px; color: var(--on-surface-muted); }
+
+.bill :focus-visible, .words :focus-visible, .tips :focus-visible, .box :focus-visible, .stops :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+}

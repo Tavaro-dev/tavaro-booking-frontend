@@ -1,0 +1,207 @@
+@layer theme, base, components, utilities;
+
+@layer components {
+
+.wrap { display: grid; gap: 28px; grid-template-columns: minmax(0, 1fr); }
+
+@media (min-width: 1100px) { .wrap { grid-template-columns: 280px minmax(0, 1fr); gap: 40px; align-items: start; } }
+
+.rail { border: 1px solid var(--surface-line); padding: 20px; }
+
+@media (min-width: 1100px) { .rail { position: sticky; top: 24px; } }
+
+.back { font-size: 14px; color: var(--accent-ink); }
+
+.summary { margin-top: 16px; padding-bottom: 18px; border-bottom: 1px solid var(--surface-line); }
+
+.summary h2 { font-family: var(--font-display); font-size: 24px; line-height: 1.15; overflow-wrap: anywhere; }
+
+.summary p { margin-top: 8px; font-size: 13px; color: var(--on-surface-muted); }
+
+.steps { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 4px; }
+
+.step { display: flex; gap: 12px; width: 100%; padding: 12px; border: 1px solid transparent; background: none; color: inherit; font-size: 14px; text-align: left; }
+
+/* The shared button style forces one line, so the text inside wraps itself. */
+.step span, .choice small { white-space: normal; }
+
+button.step:hover:not(:disabled) { border-color: var(--gold); }
+
+.step:disabled { opacity: 0.55; }
+
+.step[aria-current="step"] { border-color: var(--surface-line); background: color-mix(in srgb, var(--gold) 8%, transparent); }
+
+.step small { display: block; margin-top: 2px; font-size: 12px; color: var(--on-surface-muted); }
+
+.dot { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border: 1px solid var(--on-surface-muted); border-radius: 50%; font-size: 11px; }
+
+.step[aria-current="step"] .dot { border-color: var(--gold); background: var(--gold); color: var(--black); }
+
+.step[data-done]:not([aria-current]) .dot { border-color: var(--gold); color: var(--accent-ink); }
+
+/* The parts of the page, under the first step. */
+.parts.parts { list-style: none; margin: 4px 0 8px; padding: 0 0 0 46px; }
+
+.parts a { display: flex; justify-content: space-between; gap: 10px; padding: 6px 12px 6px 0; font-size: 14px; color: var(--on-surface-muted); }
+
+.parts a:hover, .parts a[data-done] { color: var(--on-surface); }
+
+.parts span { color: var(--accent-ink); }
+
+@media (max-width: 1099px) {
+  .parts.parts { display: none; }
+
+  /* The page has its own heading, so the box stays short. */
+  .rail { padding: 14px; }
+
+  .summary { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 8px; padding-bottom: 12px; }
+
+  .summary h2 { font-size: 20px; }
+
+  .summary p { margin-top: 0; }
+
+  .summary h2 + p { display: none; }
+
+  .steps { margin-top: 10px; }
+
+  .menu:not([data-live]) .steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+  .menu:not([data-live]) .step { flex-direction: column; gap: 6px; height: 100%; padding: 8px; font-size: 13px; line-height: 1.3; }
+
+  .menu:not([data-live]) .step small { display: none; }
+}
+
+/* The menu for one event, under the steps. */
+.menu nav { display: grid; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--surface-line); }
+
+.menu ul { list-style: none; margin: 0; padding: 0; }
+
+.menu summary { display: flex; align-items: center; justify-content: space-between; padding: 11px 12px; border-left: 2px solid transparent; font-size: 14px; cursor: pointer; list-style: none; }
+
+.menu summary::-webkit-details-marker { display: none; }
+
+.menu summary::after { content: ""; width: 7px; height: 7px; margin-right: 3px; border: solid var(--accent-ink); border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); }
+
+.menu details[open] summary::after { transform: translateY(2px) rotate(225deg); }
+
+.menu summary:hover { color: var(--accent-ink); }
+
+.menu details ul { margin: 0 0 10px 13px; border-left: 1px solid var(--surface-line); }
+
+.item { width: 100%; padding: 9px 12px; border: 0; border-left: 2px solid transparent; background: none; color: inherit; font-size: 14px; text-align: left; }
+
+.item:hover { color: var(--accent-ink); }
+
+.item[aria-current] { border-left-color: var(--gold); background: color-mix(in srgb, var(--gold) 12%, transparent); font-weight: 600; }
+
+.item:focus-visible, .menu summary:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
+
+/* Published: the steps are done, so they take less room. */
+.menu[data-live] .step { align-items: center; padding: 7px 12px; }
+
+.menu[data-live] .step small { display: none; }
+
+.fold { margin-top: 16px; }
+
+@media (max-width: 1099px) { .menu[data-live]:not([data-open]), .menu:not([data-open]) nav { display: none; } }
+
+@media (min-width: 1100px) { .rail { max-height: calc(100vh - 48px); overflow-y: auto; } .fold.fold { display: none; } }
+
+.main { display: grid; gap: 16px; min-width: 0; }
+
+.topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+
+.topbar > div { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+
+.card { position: relative; padding: clamp(18px, 3vw, 30px); border: 1px solid var(--surface-line); transition: border-color 0.3s; }
+
+.card[data-open] { border-color: var(--gold); }
+
+.card > h2 { font-family: var(--font-display); font-size: clamp(22px, 2.4vw, 28px); line-height: 1.15; padding-right: 48px; }
+
+.card .hint { margin-top: 8px; }
+
+.upload { display: inline-flex; flex-direction: column; align-items: center; gap: 6px; padding: 16px 22px; border: 1px solid var(--surface-line); background: var(--surface); font-size: 13px; color: var(--accent-ink); cursor: pointer; text-align: center; }
+
+.upload input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+
+.upload:focus-within { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+.field { display: grid; gap: 6px; font-size: 14px; color: var(--on-surface-muted); }
+
+.field input, .field select, .field textarea, .text { width: 100%; padding: 12px 14px; border: 1px solid var(--surface-line); background: transparent; color: var(--on-surface); font: inherit; font-size: 15px; }
+
+/* The browser's own arrow sits hard against the edge. */
+.field select { appearance: none; padding-right: 36px; background: linear-gradient(45deg, transparent 50%, var(--accent-ink) 50%) right 20px center / 6px 6px no-repeat, linear-gradient(-45deg, transparent 50%, var(--accent-ink) 50%) right 14px center / 6px 6px no-repeat; }
+
+.field input:focus, .field select:focus, .field textarea:focus, .text:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
+
+.choices { display: grid; gap: 12px; margin-top: 16px; grid-template-columns: minmax(0, 1fr); }
+
+@media (min-width: 640px) { .choices { grid-template-columns: repeat(2, minmax(0, 1fr)); } .choices[data-three] { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+.choice { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; border: 1px solid var(--surface-line); background: none; color: inherit; text-align: left; font-size: 15px; transition: border-color 0.3s; }
+
+.choice small { font-size: 12px; color: var(--on-surface-muted); }
+
+.choice:hover { border-color: var(--gold); }
+
+.choice[aria-pressed="true"] { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); }
+
+.tabs { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-top: 18px; padding: 4px; border: 1px solid var(--surface-line); }
+
+.tab { padding: 9px 16px; border: 0; background: none; color: inherit; font-size: 14px; }
+
+.tab[aria-pressed="true"] { background: var(--gold); color: var(--black); }
+
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border: 1px solid var(--surface-line); border-radius: 99px; background: none; color: inherit; font-size: 13px; }
+
+.pill:hover { border-color: var(--gold); }
+
+.pill[data-on] { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 14%, transparent); }
+
+.pills { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+
+.foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; padding: 18px 0; border-top: 1px solid var(--surface-line); }
+
+.note { font-size: 13px; color: var(--on-surface-muted); }
+
+.flag { display: inline-block; padding: 3px 9px; border: 1px dashed var(--surface-line); font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--on-surface-muted); }
+
+.dialog { width: min(1080px, 96vw); max-height: 94vh; margin: auto; padding: 20px clamp(16px, 3vw, 32px) 28px; border: 1px solid var(--gold); background: var(--surface); color: var(--on-surface); overflow-y: auto; }
+
+.dialog::backdrop { background: rgb(0 0 0 / 0.6); }
+
+.pbar { position: sticky; top: -20px; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 0 14px; background: var(--surface); }
+
+.pnote { margin: 0 0 14px; padding: 10px 14px; border: 1px dashed var(--gold); font-size: 13px; }
+
+.pframe { margin-inline: auto; border: 1px solid var(--surface-line); background: var(--surface); transition: max-width 0.3s; }
+
+.pframe[data-phone] { max-width: 390px; }
+
+.pcover { display: grid; place-items: center; aspect-ratio: 16 / 7; background: color-mix(in srgb, var(--gold) 8%, transparent) center / cover no-repeat; color: var(--on-surface-muted); font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; }
+
+.pbody { display: grid; gap: 12px; padding: clamp(18px, 4vw, 40px); }
+
+.pbody h2 { font-family: var(--font-display); font-size: clamp(28px, 4vw, 44px); line-height: 1.1; overflow-wrap: anywhere; }
+
+.pbody h3 { margin-top: 10px; font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent-ink); }
+
+.pbody p { margin: 0; line-height: 1.7; }
+
+.plede { color: var(--on-surface-muted); font-size: 18px; }
+
+.pfacts { display: grid; gap: 10px; margin: 8px 0; padding: 16px 0; border-block: 1px solid var(--surface-line); }
+
+.pfacts div { display: flex; gap: 16px; }
+
+.pfacts dt { flex: 0 0 72px; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--on-surface-muted); padding-top: 3px; }
+
+.pfacts dd { margin: 0; }
+
+.plist { margin: 0; padding-left: 18px; line-height: 1.8; }
+
+.pbody .btn { justify-self: start; margin-top: 10px; }
+
+}

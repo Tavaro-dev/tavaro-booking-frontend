@@ -1,0 +1,178 @@
+@layer theme, base, components, utilities;
+
+/* Every booking, under the day it came in. The tabs, tools and day headings are shared with an event's own bookings page. */
+@layer components {
+
+/* ---------- The time, and what it brought in ---------- */
+
+.when { min-width: 0; padding: 26px clamp(20px, 3vw, 34px) 22px; }
+
+.when header { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 20px; }
+
+.when header > div + div { width: auto; padding: 0; }
+
+.when h2 { font-size: 24px; line-height: 1.2; }
+
+.when header p { margin-top: 4px; font-size: 14px; color: var(--on-surface-muted); }
+
+.bars { display: flex; align-items: stretch; height: 132px; margin-top: 18px; border-bottom: 1px solid var(--gold); }
+
+.bars button { flex: 1; display: flex; align-items: flex-end; min-width: 0; padding: 0 clamp(1px, 8%, 6px); border: 0; background: none; cursor: pointer; }
+
+.bars button:disabled { cursor: default; }
+
+.bars i { display: block; width: 100%; min-height: 3px; background: var(--gold); transition: height 0.3s, opacity 0.2s; }
+
+.bars button:disabled i { min-height: 0; }
+
+.bars button:hover:not(:disabled) i { background: var(--fresh); }
+
+.bars[data-one] button[aria-pressed="false"] i { opacity: 0.35; }
+
+.ends { display: flex; justify-content: space-between; margin-top: 8px; font-size: 13px; color: var(--on-surface-muted); }
+
+/* Added up like a till receipt: the lines first, the total last. */
+.sum dl { display: flex; flex-direction: column; margin: 0; padding: 26px clamp(20px, 3vw, 34px) 22px; border-top: 1px solid var(--surface-line); }
+
+@media (min-width: 1280px) { .sum dl { border-top: 0; } }
+
+.sum dl div { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 9px 0; font-size: 15px; }
+
+.sum dt { color: var(--on-surface-muted); }
+
+.sum dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.sum dl div:last-child { margin-top: auto; padding-top: 18px; border-top: 2px dashed var(--surface-line); }
+
+.sum dl div:last-child dt { font-size: 15px; color: var(--on-surface); }
+
+.sum dl div:last-child dd { font-family: var(--font-display); font-size: 38px; line-height: 1; color: var(--accent-ink); }
+
+/* ---------- The list ---------- */
+
+.day.day li { position: relative; gap: 4px 14px; align-items: start; padding: 16px 0; grid-template-columns: 20px minmax(0, 1fr) auto; }
+
+.day li input { position: relative; z-index: 1; width: 18px; height: 18px; margin: 3px 0 0; accent-color: var(--gold); cursor: pointer; }
+
+.day li input:disabled { visibility: hidden; }
+
+.day li[data-on] { background: color-mix(in srgb, var(--gold) 9%, transparent); }
+
+.who { grid-column: 2; grid-row: 1; min-width: 0; }
+
+.who p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.for { grid-column: 2; grid-row: 2; min-width: 0; margin-top: 6px; }
+
+.ref { grid-column: 2; grid-row: 3; }
+
+.ref p { display: inline; }
+
+.ref p + p { margin-left: 12px; }
+
+.paid { grid-column: 3; grid-row: 1; text-align: right; }
+
+.day li[data-off] .paid strong { text-decoration: line-through; }
+
+.day li p[data-owed] { color: var(--danger); }
+
+.open { grid-column: 3; grid-row: 3; justify-self: end; padding: 0; border: 0; background: none; color: var(--accent-ink); font-size: 14px; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+
+/* The whole row opens the booking; the tick box sits above it. */
+.open::after { content: ""; position: absolute; inset: 0; }
+
+.day li:has(.open:hover) h3 { color: var(--accent-ink); }
+
+@container (min-width: 760px) {
+  .day.day li { gap: 12px 20px; grid-template-columns: 20px minmax(0, 1.2fr) minmax(0, 1.4fr) 96px 110px 44px; }
+
+  .day.day > ul > li > :is(.who, .for, .ref, .paid, .open) { grid-area: auto; margin-top: 0; }
+
+  .ref p { display: block; }
+
+  .ref p + p { margin-left: 0; }
+}
+
+.clear { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin-top: 18px; font-size: 14px; color: var(--on-surface-muted); }
+
+/* Follows along at the bottom, so a choice made far up the list can still be acted on. */
+.chosen { position: sticky; bottom: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; margin-top: 20px; padding: 14px 18px; border-top: 2px solid var(--gold); background: var(--surface-2); font-size: 15px; }
+
+.chosen p { flex: 1 1 200px; }
+
+@media (max-width: 600px) {
+  .chosen { padding: 12px 16px; }
+
+  /* Two lines: the count with Clear, then what to do about it. */
+  .chosen p { flex-basis: calc(100% - 80px); }
+
+  .chosen button:nth-last-child(2) { order: 1; }
+
+  .chosen button:not(:nth-last-child(2)) { order: 2; }
+
+  .chosen > :last-child { margin-left: auto; }
+}
+
+/* ---------- One booking, as a ticket torn along the dashes ---------- */
+
+.ticket { --hole: transparent 96%, #000; width: min(500px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); margin: auto; padding: 0; border: 0; background: none; color: var(--on-surface); overflow-y: auto; transition: opacity 0.18s, translate 0.18s; }
+
+.ticket::backdrop { background: rgb(0 0 0 / 0.65); }
+
+@starting-style {
+  .ticket[open] { opacity: 0; translate: 0 10px; }
+}
+
+.ticket header { position: relative; padding: 26px clamp(22px, 5vw, 32px) 24px; background: var(--brand-maroon); color: #f7f2e7; mask: radial-gradient(circle 10px at 0 100%, var(--hole)) left / 51% 100% no-repeat, radial-gradient(circle 10px at 100% 100%, var(--hole)) right / 51% 100% no-repeat; }
+
+.ticket header > button { position: absolute; top: 12px; right: 20px; }
+
+.ticket header svg { color: #f7f2e7; stroke: currentColor; }
+
+.ticket header p { font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; }
+
+.ticket header p:first-of-type { padding-right: 44px; color: #e3c98f; }
+
+.ticket h2 { margin: 6px 0; font-family: var(--font-display); font-size: 34px; line-height: 1.1; color: inherit; overflow-wrap: anywhere; }
+
+.ticket header div { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-top: 22px; }
+
+.ticket header strong { font-family: var(--font-display); font-size: 34px; line-height: 1; }
+
+.ticket header span { font-size: 14px; line-height: 1.5; text-align: right; }
+
+.under { padding: 14px clamp(22px, 5vw, 32px) 22px; border-top: 2px dashed var(--gold); background: var(--surface-2); mask: radial-gradient(circle 10px at 0 0, var(--hole)) left / 51% 100% no-repeat, radial-gradient(circle 10px at 100% 0, var(--hole)) right / 51% 100% no-repeat; }
+
+.under dl { margin: 0; }
+
+.under dl div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--surface-line); font-size: 15px; line-height: 1.45; }
+
+.under dt { color: var(--on-surface-muted); overflow-wrap: anywhere; }
+
+.under dd { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0; min-width: 0; overflow-wrap: anywhere; }
+
+.under dd a { min-width: 0; text-decoration: underline; text-decoration-color: var(--gold); text-underline-offset: 3px; }
+
+.under p { margin-top: 12px; }
+
+.todo { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 16px; }
+
+.todo > * { display: inline-flex; align-items: center; min-height: 34px; }
+
+.undo.undo { color: var(--danger); }
+
+.dots { display: flex; flex-wrap: wrap; gap: 5px; }
+
+.dots i { width: 13px; height: 13px; border: 1.5px solid var(--gold); border-radius: 50%; }
+
+.dots i[data-in] { background: var(--gold); }
+
+.ticket :focus-visible, .chosen :focus-visible, .clear :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+.bars button:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ticket, .bars i { transition: none; }
+}
+
+}

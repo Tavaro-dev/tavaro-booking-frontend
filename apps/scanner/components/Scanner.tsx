@@ -80,6 +80,7 @@ function Camera({ paused, onCode }: { paused: boolean; onCode: (code: string) =>
     const canvas = document.createElement("canvas");
     const context = canvas.getContext("2d", { willReadFrequently: true })!;
     const timer = setInterval(() => {
+      if (document.querySelector("dialog[open]")) return; // the menu covers the result, so a scan now would go unseen
       const v = video.current;
       if (!v || v.readyState < 2 || !v.videoWidth) return;
       // The middle square, as shown on screen, small enough for any phone to read several times a second.

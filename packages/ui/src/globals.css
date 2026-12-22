@@ -46,6 +46,7 @@ html {
   --gold: #c9a45a;
   --gold-light: #e6cf9e;
   --gold-dark: #9c7c3e;
+  --accent-ink: var(--gold-dark); /* gold text that reads on the page: darker on light, plain gold on dark */
   --muted-on-dark: #b9b2a2;
   --muted-on-light: #6c6353;
   --danger: #f0a39b;
@@ -1857,6 +1858,7 @@ button,
 }
 
 .field {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -2532,7 +2534,7 @@ button,
   }
 
 .form-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
 .field.full {
@@ -3234,3 +3236,5 @@ img[data-nimg="fill"]:not(.tw\:object-contain):not([src*=".png"]) {
   .site-header, footer, .no-print { display: none !important; }
   body, .section { background: #fff !important; color: #000 !important; padding: 0 !important; }
 }
+
+:root[data-theme="dark"] { --accent-ink: var(--gold); }

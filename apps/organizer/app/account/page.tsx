@@ -1,25 +1,37 @@
 import { MIN_PASSWORD } from "@tavaro/core/auth";
-import { ActionForm, Field } from "@tavaro/ui/ActionForm";
-import styles from "@tavaro/ui/admin.module.css";
+import { Appearance, PasswordForm } from "@/components/Account";
+import styles from "@/components/account.module.css";
+import { Part } from "@/components/Settings";
+import { CAN, ROLES } from "@/lib/roles";
 import { requireStaff } from "@/lib/session";
-import { changePasswordAction } from "../actions";
+import { signOutAction } from "../actions";
+
+export const metadata = { title: "Your account | Tavaro Organizer" };
 
 export default async function AccountPage() {
   const me = await requireStaff();
-  const next = { type: "password", autoComplete: "new-password", required: true, minLength: MIN_PASSWORD, full: true };
   return (
-    <div className={styles.narrow}>
+    <div className={styles.page}>
       <h1 className="display-3">Your account</h1>
-      <p className={styles.muted}>{me.name} · {me.email} · {me.role}</p>
-      <div className={styles.panel}>
-        <ActionForm action={changePasswordAction} submit="Change Password">
-          <div className="form-grid">
-            <Field label="Current password" name="current" type="password" autoComplete="current-password" required full />
-            <Field label="New password" name="next" hint={`At least ${MIN_PASSWORD} characters. You'll sign in again after changing it.`} {...next} />
-            <Field label="New password again" name="again" {...next} />
+      <section className={styles.pass} aria-label="Your details">
+        <div className={styles.holder}>
+          <span className={`logo-art ${styles.logo}`} aria-hidden="true" />
+          <div>
+            <h2>{me.name}</h2>
+            <p>{me.email}</p>
           </div>
-        </ActionForm>
-      </div>
+        </div>
+        <div className={styles.stub}>
+          <h3>{ROLES[me.role]} pass</h3>
+          <ul>{CAN.map((c) => c.roles.includes(me.role) ? <li key={c.part}>{c.part}</li> : <li key={c.part} data-no=""><span className={styles.sr}>Can&apos;t open: </span>{c.part}</li>)}</ul>
+        </div>
+      </section>
+
+      <Part title="Password" text="Changing it signs you out on every device. You then sign in again with the new one."><PasswordForm min={MIN_PASSWORD} /></Part>
+      <Part title="Appearance" text="Only changes how Tavaro looks in this browser."><Appearance /></Part>
+      <Part title="Sign out" text="Do this when you finish on a shared computer.">
+        <form action={signOutAction}><button type="submit" className="btn outline sm">Sign out of this device</button></form>
+      </Part>
     </div>
   );
 }

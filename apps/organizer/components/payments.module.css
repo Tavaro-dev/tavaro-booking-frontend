@@ -1,0 +1,55 @@
+@layer theme, base, components, utilities;
+
+@layer components {
+
+.alert { margin: 0 0 16px; padding: 12px 14px; border: 1px solid var(--danger); font-size: 14px; }
+
+.moves + button { text-align: left; white-space: normal; }
+
+.total { margin: 14px 0 16px; }
+
+.total > div { display: flex; justify-content: space-between; gap: 6px 24px; padding: 12px 0; border-bottom: 1px solid var(--surface-line); }
+
+.total dt { color: var(--on-surface-muted); }
+
+.total dd { flex: none; margin: 0; font-variant-numeric: tabular-nums; }
+
+.total > div:last-child { border-bottom: 0; border-top: 1px solid var(--gold); font-size: 20px; font-weight: 600; }
+
+.total > div:last-child dt { color: inherit; }
+
+.facts { display: grid; gap: 16px 28px; margin: 18px 0 0; grid-template-columns: minmax(0, 1fr); font-size: 15px; }
+
+@media (min-width: 560px) { .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.facts dt { font-size: 13px; color: var(--on-surface-muted); }
+
+.facts dd { margin: 2px 0 0; }
+
+.gst { gap: 20px; max-width: 420px; }
+
+.sums { list-style: none; display: grid; margin: 12px 0 0; padding: 0; }
+
+.sums li { display: flex; align-items: center; justify-content: space-between; gap: 6px 20px; padding: 14px 0; border-bottom: 1px solid var(--surface-line); }
+
+.sums li > span { min-width: 0; overflow-wrap: anywhere; }
+
+.sums strong { font-size: 18px; font-variant-numeric: tabular-nums; }
+
+.sums small, .guest small { display: block; margin-top: 2px; font-size: 13px; color: var(--on-surface-muted); }
+
+.way { display: grid; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--surface-line); grid-template-columns: minmax(0, 1fr); }
+
+.way:last-child { padding-bottom: 0; border-bottom: 0; }
+
+.guest { list-style: none; display: grid; gap: 8px; margin: 12px 0 0; padding: 0; }
+
+.guest li { padding: 10px 12px; border: 1px solid var(--surface-line); overflow-wrap: anywhere; }
+
+.guest small { white-space: pre-line; }
+
+.know { display: grid; gap: 8px; margin: 14px 0 0; padding-left: 18px; list-style: disc; font-size: 14px; color: var(--on-surface-muted); }
+
+.moves { display: grid; gap: 8px; margin: 12px 0 14px; padding-left: 18px; list-style: decimal; color: var(--on-surface-muted); }
+
+}

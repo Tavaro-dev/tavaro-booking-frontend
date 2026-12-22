@@ -2,12 +2,12 @@
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { changePassword, signIn, signOut } from "@tavaro/core/auth";
+import { changePassword, getStaff, signIn, signOut } from "@tavaro/core/auth";
 import { OrderError } from "@tavaro/core/orders";
 import * as org from "@tavaro/core/organizer";
 import type { Result } from "@tavaro/ui/ActionForm";
 import { run } from "@/lib/run";
-import { COOKIE } from "@/lib/session";
+import { COOKIE, COOKIE_SCOPE, SCANNER_URL } from "@/lib/session";
 
 const text = (form: FormData, name: string) => String(form.get(name) ?? "");
 const id = (form: FormData) => text(form, "id");
@@ -19,20 +19,22 @@ async function photo(form: FormData): Promise<org.Photo> {
   return { bytes: new Uint8Array(await file.arrayBuffer()) };
 }
 
+/** The one sign in for all staff. Door staff go to the scanner, and so does anyone who came from it. */
 export async function signInAction(_: Result, form: FormData): Promise<Result> {
   const session = await signIn(text(form, "email"), text(form, "password"));
   if (!session) return { error: "That email and password don't match. After five wrong tries, wait 15 minutes." };
-  (await cookies()).set(COOKIE, session.token, {
-    httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", expires: session.expires,
+  (await cookies()).set({
+    ...COOKIE_SCOPE, value: session.token, httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", expires: session.expires,
   });
-  redirect("/");
+  const staff = await getStaff(session.token);
+  redirect(staff?.role === "gate" || text(form, "to") === "scanner" ? SCANNER_URL : "/dashboard");
 }
 
 export async function signOutAction() {
   const jar = await cookies();
   const token = jar.get(COOKIE)?.value;
   if (token) await signOut(token);
-  jar.delete(COOKIE);
+  jar.delete(COOKIE_SCOPE);
   redirect("/login");
 }
 

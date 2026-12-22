@@ -1,0 +1,85 @@
+@layer theme, base, components, utilities;
+
+@layer components {
+
+/* Every icon, and the initials on the pass, share one centre line 24px in from the content edge. */
+.bar { width: 232px; display: flex; flex-direction: column; padding: 22px 14px 16px; border: 0; border-right: 1px solid var(--surface-line); background: var(--surface-2, var(--surface)); overflow: hidden; transition: width 0.3s var(--ease, ease); }
+
+.bar[data-collapsed] { width: 68px; }
+
+.top { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 0 20px 12px; border-bottom: 1px solid var(--surface-line); }
+
+.brand { color: var(--logo-ink); }
+
+.fold { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border: 0; background: none; color: var(--on-surface-muted); transition: color 0.25s; }
+
+.fold:hover { color: var(--accent-ink); }
+
+.fold svg { transition: transform 0.3s; }
+
+.item svg, .fold svg { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+
+/* On short screens only the links scroll; the logo and the account area stay in view. */
+.bar > nav { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 18px; padding: 20px 0 6px; overflow-y: auto; }
+
+.group { flex: none; display: grid; gap: 2px; }
+
+.group:last-child { margin-top: auto; }
+
+.item { width: 100%; display: flex; align-items: center; gap: 16px; min-height: 42px; padding: 0 12px; border: 0; border-left: 2px solid transparent; background: none; color: var(--on-surface); font-family: var(--font-display); font-size: 17px; line-height: 1; letter-spacing: 0.01em; text-align: left; white-space: nowrap; transition: background 0.25s, color 0.25s; }
+
+/* The heading font sits high in its line; this lines the words up with their icons. */
+.text { padding-top: 3px; }
+
+.item:hover { background: color-mix(in srgb, var(--gold) 10%, transparent); }
+
+.item[aria-current="page"] { border-left-color: var(--gold); background: color-mix(in srgb, var(--gold) 14%, transparent); color: var(--accent-ink); }
+
+.item:focus-visible, .fold:focus-visible, .brand:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
+
+.foot { flex: none; display: grid; gap: 8px; padding-top: 8px; }
+
+/* A small copy of the pass on the Account page, which it opens: brand maroon in both themes, torn along the dashes. */
+.pass { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: stretch; min-height: 60px; background: var(--brand-maroon); color: #f7f2e7; -webkit-mask: radial-gradient(circle 5px at 49px 0, transparent 96%, #000) top / 100% 51% no-repeat, radial-gradient(circle 5px at 49px 100%, transparent 96%, #000) bottom / 100% 51% no-repeat; mask: radial-gradient(circle 5px at 49px 0, transparent 96%, #000) top / 100% 51% no-repeat, radial-gradient(circle 5px at 49px 100%, transparent 96%, #000) bottom / 100% 51% no-repeat; transition: background 0.25s; }
+
+.pass:hover { background: color-mix(in srgb, var(--brand-maroon) 86%, #fff); }
+
+.pass:focus-visible { outline: 2px solid #e6cf9e; outline-offset: -4px; }
+
+.stub { display: grid; place-items: center; font-family: var(--font-display); font-size: 17px; color: #e6cf9e; }
+
+.who { min-width: 0; align-self: stretch; display: grid; align-content: center; gap: 5px; padding: 8px 12px; border-left: 2px dashed rgba(247, 242, 231, 0.4); line-height: 1.15; }
+
+.who strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 600; }
+
+.who span { font-size: 13px; color: #efe7d4; }
+
+.pass[aria-current] .who strong { color: #e6cf9e; }
+
+.tools { display: flex; align-items: center; gap: 8px; }
+
+.tools form { flex: 1; min-width: 0; }
+
+.foot .theme { flex: none; color: var(--on-surface-muted); border-color: var(--surface-line); }
+
+.foot .theme:hover { color: var(--accent-ink); border-color: var(--gold); }
+
+.bar[data-collapsed] .top { flex-direction: column; gap: 10px; padding: 0 0 10px; }
+
+.bar[data-collapsed] .brand > span { width: 48px; }
+
+.bar[data-collapsed] .fold svg { transform: rotate(180deg); }
+
+.bar[data-collapsed] .item { justify-content: center; padding: 0 2px 0 0; }
+
+.bar[data-collapsed] .text, .bar[data-collapsed] .who { display: none; }
+
+.bar[data-collapsed] .pass { grid-template-columns: 1fr; min-height: 44px; -webkit-mask: none; mask: none; }
+
+.bar[data-collapsed] .tools { flex-direction: column; }
+
+.bar[data-collapsed] .tools form { width: 100%; }
+
+@media (prefers-reduced-motion: reduce) { .bar, .fold svg { transition: none; } }
+
+}

@@ -3,6 +3,8 @@ import "@tavaro/ui/globals.css";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Shell } from "@tavaro/ui/Shell";
+import { NavLink } from "@tavaro/ui/NavLink";
+import { PhoneMenu } from "@tavaro/ui/PhoneMenu";
 import { ThemeToggle } from "@tavaro/ui/ThemeToggle";
 import styles from "@tavaro/ui/admin.module.css";
 import { maybeStaff } from "@/lib/session";
@@ -18,18 +20,19 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <Link href="/" className="logo" aria-label="Tavaro Gate home">
           <span className="logo-art" aria-hidden="true" />
         </Link>
-        <nav className={styles.nav}>
-          {staff && (
-            <>
-              <Link href="/">Dates</Link>
-              <Link href="/account">Account</Link>
+        {staff ? (
+          <>
+            <nav className={`${styles.nav} ${styles.wide}`}>
+              <NavLink href="/" also={["/scan"]}>Dates</NavLink>
+              <NavLink href="/account">Account</NavLink>
               <form action={signOutAction}>
                 <button type="submit" className={styles.link}>Sign out</button>
               </form>
-            </>
-          )}
-          <ThemeToggle />
-        </nav>
+              <ThemeToggle />
+            </nav>
+            <PhoneMenu links={[{ href: "/", label: "Dates", also: ["/scan"] }]} signOut={signOutAction} />
+          </>
+        ) : <ThemeToggle />}
       </header>
       <main className={`section on-dark ${styles.page}`}>
         <div className="container">{children}</div>

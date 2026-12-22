@@ -1,0 +1,188 @@
+@layer theme, base, components, utilities;
+
+@layer components {
+
+.tabs a { flex: none; padding: 12px 0; border-bottom: 2px solid transparent; color: var(--on-surface-muted); font-size: 15px; }
+
+.tabs a[aria-current] { border-color: var(--gold); color: var(--on-surface); }
+
+.page { margin-top: 12px; }
+
+/* ---------- One subject on a page ---------- */
+
+.part { container-type: inline-size; display: grid; gap: 24px; padding: 38px 0; border-bottom: 1px solid var(--surface-line); }
+
+.part:last-of-type { border-bottom: 0; }
+
+.part > * { min-width: 0; }
+
+.part > header h2 { font-size: 26px; line-height: 1.15; }
+
+.part > header p { max-width: 52ch; margin-top: 10px; font-size: 14px; line-height: 1.55; color: var(--on-surface-muted); }
+
+@media (min-width: 1200px) { .part { gap: 56px; grid-template-columns: 270px minmax(0, 1fr); } }
+
+.part > div { container-type: inline-size; }
+
+.both { display: grid; gap: 28px 44px; align-items: start; }
+
+@container (min-width: 640px) { .both { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); } }
+
+.small { font-size: 14px; line-height: 1.5; color: var(--on-surface-muted); }
+
+/* ---------- What a choice leads to: brand maroon in both themes ---------- */
+
+.shown { padding: clamp(22px, 3vw, 32px); background: var(--brand-maroon); color: #f7f2e7; }
+
+.shown h3 { font-size: 18px; line-height: 1.2; color: #e3c98f; }
+
+.shown p { margin-top: 18px; font-size: 14px; line-height: 1.5; color: #efe7d4; }
+
+.shown .words { margin-top: 10px; font-family: var(--font-display); font-size: 26px; line-height: 1.3; color: inherit; text-wrap: pretty; }
+
+.shown dl { margin: 12px 0 0; }
+
+.shown dl div { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 10px 0; font-size: 15px; }
+
+.shown dd { flex: none; margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.shown dl div:last-child { margin-top: 8px; padding: 18px 0 0; border-top: 2px dashed rgb(247 242 231 / 0.4); }
+
+.shown dl div:last-child dd { font-family: var(--font-display); font-size: 38px; line-height: 1; color: #e3c98f; }
+
+.line { display: flex; gap: 3px; margin-top: 24px; font-size: 13px; }
+
+.line span { min-width: max-content; padding: 8px 10px; transition: flex-basis 0.3s; white-space: nowrap; }
+
+.line span:first-child { background: #e3c98f; color: #3a0f1c; }
+
+.line span:last-child { padding-inline: 8px; border: 1.5px solid #e3c98f; text-align: right; }
+
+.shown .ends { display: flex; justify-content: space-between; margin-top: 6px; font-size: 13px; }
+
+.plan { max-width: 560px; }
+
+.plan .words { margin-top: 0; font-size: 38px; line-height: 1.1; }
+
+.plan ul { list-style: none; display: grid; gap: 9px; margin: 18px 0 0; padding: 18px 0 0; border-top: 2px dashed rgb(247 242 231 / 0.4); font-size: 15px; }
+
+@media (prefers-reduced-motion: reduce) { .line span { transition: none; } }
+
+/* ---------- Profiles, as guests see them, torn from what you can do with them ---------- */
+
+.passes { list-style: none; display: grid; gap: 20px; margin: 0; padding: 0; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); }
+
+.pass { --hole: transparent 96%, #000; display: flex; flex-direction: column; min-width: 0; }
+
+.pass > div:first-child { flex: 1; padding: 24px 26px; background: var(--brand-maroon); color: #f7f2e7; mask: radial-gradient(circle 10px at 0 100%, var(--hole)) left / 51% 100% no-repeat, radial-gradient(circle 10px at 100% 100%, var(--hole)) right / 51% 100% no-repeat; }
+
+.pass p { font-size: 14px; line-height: 1.55; color: #efe7d4; white-space: pre-line; overflow-wrap: anywhere; }
+
+.pass .name { display: flex; align-items: center; gap: 16px; margin: 12px 0 14px; }
+
+.pass h3 { min-width: 0; font-size: 30px; line-height: 1.1; overflow-wrap: anywhere; }
+
+.pass .logo { border-color: #c9a45a; background-color: rgb(247 242 231 / 0.08); color: #e3c98f; }
+
+.pass ul { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 14px 0 0; padding: 0; font-size: 14px; color: #e3c98f; overflow-wrap: anywhere; }
+
+.pass > div:last-child { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; min-height: 58px; padding: 12px 26px; border-top: 2px dashed var(--gold); background: var(--surface-2); font-size: 14px; mask: radial-gradient(circle 10px at 0 0, var(--hole)) left / 51% 100% no-repeat, radial-gradient(circle 10px at 100% 0, var(--hole)) right / 51% 100% no-repeat; }
+
+.pass > div:last-child span { color: var(--on-surface-muted); }
+
+/* ---------- Team ---------- */
+
+/* A staff pass: initials on the stub. A closed account is only an outline. */
+.staff { display: grid; grid-template-columns: 72px minmax(0, 1fr); background: var(--brand-maroon); color: #f7f2e7; }
+
+.staff > span { display: grid; place-items: center; border-right: 2px dashed rgb(247 242 231 / 0.4); font-family: var(--font-display); font-size: 24px; color: #e3c98f; }
+
+.staff > div { min-width: 0; padding: 18px 20px; }
+
+.staff h3 { font-size: 22px; line-height: 1.2; overflow-wrap: anywhere; }
+
+.staff p { margin-top: 4px; font-size: 14px; line-height: 1.45; color: #efe7d4; overflow-wrap: anywhere; }
+
+.staff form { margin-top: 10px; }
+
+.staff form button { color: #f7f2e7; }
+
+.staff[data-closed] { background: none; outline: 1px solid var(--surface-line); outline-offset: -1px; color: var(--on-surface-muted); }
+
+.staff[data-closed] > span { border-color: var(--surface-line); color: inherit; }
+
+.staff[data-closed] p { color: inherit; }
+
+.staff[data-closed] form button { color: var(--accent-ink); }
+
+.roles { grid-column: 1 / -1; display: grid; gap: 12px; min-width: 0; margin: 0; padding: 0; border: 0; }
+
+.roles legend { margin-bottom: 8px; padding: 0; font-size: 14px; color: var(--on-surface-muted); }
+
+@container (min-width: 700px) { .roles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+.role { display: block; padding: 18px 20px 20px; border: 1px solid var(--surface-line); cursor: pointer; }
+
+.role:hover { border-color: var(--gold); }
+
+.role:has(:checked) { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 9%, transparent); }
+
+.role:has(:focus-visible) { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+.role > span { display: flex; align-items: center; gap: 10px; font-family: var(--font-display); font-size: 20px; line-height: 1.2; color: var(--on-surface); }
+
+.role input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--gold); }
+
+.role ul { list-style: none; display: grid; gap: 7px; margin: 14px 0 0; padding: 0; font-size: 14px; line-height: 1.4; color: var(--on-surface); }
+
+.role li[data-no] { color: var(--on-surface-muted); text-decoration: line-through; }
+
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ---------- Logo, forms and steps ---------- */
+
+.logo { flex: none; display: grid; place-items: center; width: 56px; height: 56px; border: 1px solid var(--surface-line); border-radius: 50%; background: var(--surface-2) center / cover no-repeat; font-family: var(--font-display); font-size: 24px; color: var(--accent-ink); }
+
+.pick { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 18px; }
+
+.form { display: grid; gap: 18px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+
+@media (min-width: 760px) { .form { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.steps { list-style: none; counter-reset: step; display: grid; margin: 0; padding: 0; border-top: 1px solid var(--gold); }
+
+.steps li { counter-increment: step; display: grid; grid-template-columns: 44px minmax(0, 1fr); padding: 18px 0; border-bottom: 1px solid var(--surface-line); }
+
+.steps li::before { content: counter(step); grid-row: 1 / span 3; font-family: var(--font-display); font-size: 32px; line-height: 1; color: var(--accent-ink); }
+
+.steps li > * { grid-column: 2; }
+
+.steps strong { font-size: 16px; font-weight: 600; }
+
+.steps span { max-width: 68ch; margin-top: 3px; font-size: 14px; line-height: 1.5; color: var(--on-surface-muted); }
+
+.steps code { justify-self: start; margin-top: 10px; padding: 10px 12px; background: var(--surface-2); font: inherit; font-size: 14px; overflow-wrap: anywhere; user-select: all; }
+
+.links { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin: 24px 0 16px; }
+
+.links:first-child { margin-top: 0; }
+
+.rules { display: grid; gap: 22px; }
+
+.start { justify-self: start; }
+
+/* Stays in view, so changes on any tab can be saved from there. */
+.bar { position: sticky; bottom: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px 14px; padding: 14px 18px; border: 1px solid var(--gold); background: var(--surface); }
+
+.bar p { flex: 1 1 260px; font-size: 14px; }
+
+.tabs :focus-visible, .part :is(a, button):focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+/* The organizer on the event page preview. */
+.by { display: flex; align-items: flex-start; gap: 16px; }
+
+.by > div { min-width: 0; overflow-wrap: anywhere; }
+
+.by p { margin-top: 4px; }
+
+}

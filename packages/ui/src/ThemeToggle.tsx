@@ -6,6 +6,9 @@ import styles from "./layout.module.css";
 
 const emptySubscribe = () => () => {};
 
+/** Shared with the other tavaro.in sites; elsewhere (localhost) the browser ignores the domain and drops it. "system" forgets the choice. */
+export const shareTheme = (theme: string) => { document.cookie = `theme=${theme}; domain=tavaro.in; path=/; max-age=${theme === "system" ? 0 : 31536000}; samesite=lax`; };
+
 export function ThemeToggle({ className }: { className?: string }) {
   const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
   const { resolvedTheme, setTheme } = useTheme();
@@ -18,8 +21,7 @@ export function ThemeToggle({ className }: { className?: string }) {
   const toggle = () => {
     const next = resolvedTheme === "dark" ? "light" : "dark";
     setTheme(next);
-    // Shared with the other tavaro.in sites; elsewhere (localhost) the browser ignores the domain and drops it.
-    document.cookie = `theme=${next}; domain=tavaro.in; path=/; max-age=31536000; samesite=lax`;
+    shareTheme(next);
   };
 
   return (

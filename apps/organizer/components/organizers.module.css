@@ -1,0 +1,82 @@
+@layer theme, base, components, utilities;
+
+@layer components {
+
+.intro { max-width: 68ch; margin: 14px 0 26px; font-size: 15px; line-height: 1.55; color: var(--on-surface-muted); }
+
+/* ---------- The list: the whole ticket opens it ---------- */
+
+.card { position: relative; }
+
+.card h2 { min-width: 0; font-family: var(--font-display); font-size: 30px; line-height: 1.1; overflow-wrap: anywhere; }
+
+.card h2 a { color: inherit; }
+
+.card h2 a::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+
+.card h2 a:focus-visible { outline: 0; }
+
+.card:has(a:focus-visible) { outline: 2px solid var(--gold); outline-offset: 3px; }
+
+.card:hover h2 { text-decoration: underline; text-decoration-color: #c9a45a; text-decoration-thickness: 1px; text-underline-offset: 6px; }
+
+.card p { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+
+.card > div:last-child { justify-content: space-between; }
+
+/* ---------- One organizer ---------- */
+
+.name { display: flex; align-items: center; gap: 20px; }
+
+.name > :first-child { width: 76px; height: 76px; border-color: #c9a45a; background-color: rgb(247 242 231 / 0.08); font-size: 34px; color: #e3c98f; }
+
+.name h1 { min-width: 0; }
+
+.bio.bio { max-width: 60ch; margin-top: 20px; line-height: 1.55; white-space: pre-line; }
+
+.acts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; }
+
+.acts + div { margin-top: 26px; }
+
+/* The message after saving sits close to what it is about, not on it. */
+.intro + [data-on] { margin-bottom: 20px; }
+
+[data-on] + .acts { margin-top: 20px; }
+
+.none { max-width: 48ch; margin-top: 14px; font-size: 14px; line-height: 1.55; color: var(--on-surface-muted); }
+
+.facts { margin: 10px 0 0; }
+
+.facts div { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--surface-line); font-size: 15px; line-height: 1.45; }
+
+.facts div:last-child { border-bottom: 0; }
+
+.facts dt { color: var(--on-surface-muted); }
+
+.facts dd { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+
+.facts a { text-decoration: underline; text-decoration-color: var(--gold); text-underline-offset: 4px; }
+
+@media (max-width: 599px) {
+  .name { flex-direction: column; align-items: flex-start; gap: 14px; }
+
+  .name > :first-child { width: 60px; height: 60px; font-size: 26px; }
+
+  .facts div { grid-template-columns: 122px minmax(0, 1fr); }
+}
+
+/* ---------- The form, and choosing one for an event ---------- */
+
+.group { font-family: var(--font-display); font-size: 21px; line-height: 1.2; }
+
+.group small { display: block; margin-top: 4px; font-family: var(--font-sans); font-size: 14px; font-weight: 400; color: var(--on-surface-muted); }
+
+div + .group { margin-top: 10px; padding-top: 24px; border-top: 1px solid var(--surface-line); }
+
+.choose { display: grid; gap: 20px; }
+
+.choose p { font-size: 14px; line-height: 1.5; color: var(--on-surface-muted); }
+
+.facts a:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+}

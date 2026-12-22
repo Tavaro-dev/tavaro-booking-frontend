@@ -1,0 +1,140 @@
+@layer theme, base, components, utilities;
+
+@layer components {
+
+.page.page { gap: 0; }
+
+.other { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 28px; margin-top: 20px; padding: 18px 20px; border: 1px solid var(--danger); font-size: 14px; }
+
+.other p { flex: 1 1 320px; }
+
+.other strong { display: block; margin-bottom: 4px; font-size: 16px; }
+
+.other div { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
+
+/* The top of the event page, written in place. */
+.sheet { margin-top: 24px; background: var(--surface-2); }
+
+.cover { scroll-margin-top: 100px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; align-content: center; gap: 10px 18px; min-height: 150px; padding: 20px; background: color-mix(in srgb, var(--gold) 16%, var(--surface-2)) center / cover no-repeat; text-align: center; transition: background-color 0.25s; }
+
+.cover[data-on] { justify-content: flex-end; align-content: flex-end; gap: 10px; aspect-ratio: 16 / 7; }
+
+.cover[data-over] { outline: 2px solid var(--gold); outline-offset: -8px; }
+
+.cover p { flex-basis: 100%; font-size: 14px; color: var(--on-surface-muted); }
+
+@media (hover: none) { .cover p span { display: none; } }
+
+.upload { padding: 11px 18px; border: 1px solid var(--gold); background: var(--surface); color: var(--on-surface); font-size: 14px; font-weight: 600; cursor: pointer; }
+
+.upload:hover { background: var(--gold); color: var(--black); }
+
+.upload input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+
+.upload:focus-within, .upload:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+
+.pad { padding: 10px clamp(20px, 4vw, 40px) 0; }
+
+.words { scroll-margin-top: 100px; display: grid; gap: 22px; padding: clamp(22px, 4vw, 40px); }
+
+.words label { display: grid; gap: 4px; font-size: 14px; color: var(--on-surface-muted); }
+
+.words textarea { width: 100%; padding: 4px 0 10px; border: 0; border-bottom: 1px solid var(--surface-line); border-radius: 0; background: none; color: var(--on-surface); resize: none; field-sizing: content; transition: border-color 0.25s; }
+
+.words textarea:hover { border-color: var(--gold); }
+
+.words textarea:focus { outline: 0; border-color: var(--gold); box-shadow: 0 1px 0 var(--gold); }
+
+.words .title { font-family: var(--font-display); font-size: clamp(32px, 4.6vw, 52px); font-weight: 600; line-height: 1.12; }
+
+.words .lede { font: inherit; font-size: 18px; line-height: 1.5; }
+
+.words p { margin-top: -14px; }
+
+/* Each part: what it is on the left, its boxes on the right. */
+.part { scroll-margin-top: 80px; padding: 40px 0; border-bottom: 1px solid var(--surface-line); }
+
+.part:has(+ .foot) { border-bottom: 0; }
+
+.part > header p { max-width: 30ch; margin-top: 6px; font-size: 14px; line-height: 1.5; color: var(--on-surface-muted); }
+
+.part h2 { font-size: 24px; line-height: 1.2; }
+
+.part > div { display: grid; gap: 22px; margin-top: 22px; min-width: 0; grid-template-columns: minmax(0, 1fr); }
+
+@media (min-width: 720px) {
+  .part { display: grid; gap: 0 40px; grid-template-columns: 190px minmax(0, 1fr); }
+
+  .part > div { margin-top: 0; }
+}
+
+.pick > span { display: block; margin-bottom: 8px; font-size: 14px; color: var(--on-surface-muted); }
+
+.pick > div { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.pick button { padding: 10px 16px; border: 1px solid var(--surface-line); background: none; color: inherit; font-size: 14px; text-align: left; white-space: normal; transition: border-color 0.25s; }
+
+.pick button:hover { border-color: var(--gold); }
+
+.pick button[aria-pressed="true"] { border-color: var(--gold); background: var(--gold); color: var(--black); }
+
+.pick button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+.times { display: grid; gap: 14px; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+
+.times label { grid-template-columns: minmax(0, 1fr); }
+
+.read { padding-left: 14px; border-left: 2px solid var(--gold); font-size: 16px; }
+
+.short { max-width: 300px; }
+
+.long { resize: vertical; line-height: 1.6; }
+
+.adder h3 { font-size: 18px; }
+
+.adder ul { list-style: none; margin: 10px 0 0; padding: 0; }
+
+.adder li { display: flex; align-items: baseline; justify-content: space-between; gap: 18px; padding: 11px 0; border-bottom: 1px solid var(--surface-line); font-size: 15px; }
+
+.adder li span { min-width: 0; overflow-wrap: anywhere; }
+
+.adder li strong { display: block; font-weight: 600; }
+
+.adder form { display: grid; gap: 12px; margin-top: 14px; }
+
+.adder form button { justify-self: start; }
+
+@media (min-width: 720px) {
+  .adder form:not(:has(label + label)) { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+
+  .adder form[data-time] { grid-template-columns: 130px minmax(0, 1fr) auto; align-items: end; }
+}
+
+/* Always in reach: what is missing, and the way on. */
+.foot { position: sticky; bottom: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 16px 0; background: var(--surface); border-top: 1px solid var(--gold); margin-top: -1px; }
+
+.foot p { flex: 1 1 260px; font-size: 14px; line-height: 1.5; color: var(--on-surface-muted); }
+
+.foot strong { display: block; font-size: 15px; font-weight: 600; color: var(--on-surface); }
+
+@media (max-width: 639px) {
+  .times { gap: 14px 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+  .times input { padding-inline: 10px; }
+
+  /* The shared touch rule makes every box 16px. */
+  .words .title { font-size: 32px !important; }
+
+  .words .lede { font-size: 18px !important; }
+
+  .foot { flex-wrap: nowrap; gap: 14px; padding: 12px 0; }
+
+  .foot p { flex: 1; font-size: 0; line-height: 0; }
+
+  .foot strong { font-size: 14px; line-height: 1.35; }
+}
+
+/* No fixed header above the page from here up. */
+@media (min-width: 960px) { .part { scroll-margin-top: 0; } }
+
+}

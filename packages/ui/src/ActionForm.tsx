@@ -2,6 +2,7 @@
 
 import { startTransition, useActionState, useRef } from "react";
 import styles from "./admin.module.css";
+import { sure } from "./sure";
 
 export type Result = { ok?: string; error?: string };
 
@@ -12,20 +13,26 @@ export function ActionForm({
   submit,
   children,
   confirm,
+  yes = submit,
+  danger,
   className,
   small,
   plain,
   clear,
+  disabled,
 }: {
   action: (state: Result, form: FormData) => Promise<Result>;
   id?: string;
   submit: string;
   children?: React.ReactNode;
-  confirm?: string; // asked before a change that can't be undone
+  confirm?: string; // asked first: the question, then a line break and what it means
+  yes?: string; // the button that agrees, when `submit` is too short to stand alone
+  danger?: boolean; // agreeing can't be undone
   className?: string;
   small?: boolean;
   plain?: boolean;
   clear?: boolean; // empty the fields after success
+  disabled?: boolean; // not ready to send yet
 }) {
   const ref = useRef<HTMLFormElement>(null);
   const [state, dispatch, busy] = useActionState(async (previous: Result, form: FormData) => {
@@ -43,17 +50,17 @@ export function ActionForm({
     <form
       ref={ref}
       className={className}
-      onSubmit={(e) => {
+      onSubmit={async (e) => {
         e.preventDefault(); // `action=` would empty the fields even when the change is refused
-        if (confirm && !window.confirm(confirm)) return;
         const form = new FormData(e.currentTarget);
+        if (confirm && !(await sure(confirm, yes, danger))) return;
         startTransition(() => dispatch(form));
       }}
     >
       {id !== undefined && <input type="hidden" name="id" value={id} />}
       {children}
       <div className={styles.submit}>
-        <button type="submit" className={plain ? styles.link : `btn solid${small ? " sm" : ""}`} disabled={busy}>
+        <button type="submit" className={plain ? styles.link : `btn solid${small ? " sm" : ""}`} disabled={busy || disabled}>
           {busy ? "Working..." : submit}
         </button>
         {state.error && <p role="alert" className={styles.error}>{state.error}</p>}

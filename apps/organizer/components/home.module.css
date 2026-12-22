@@ -1,0 +1,167 @@
+@layer theme, base, components, utilities;
+
+@layer components {
+
+.home { display: grid; gap: 28px; grid-template-columns: minmax(0, 1fr); }
+
+.hello { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; }
+
+/* The next event as a ticket. The days to go sit on the stub, torn along the dashes. */
+.ticket { display: grid; background: var(--surface-2); }
+
+.photo { min-height: 170px; background: center / cover no-repeat; }
+
+.body { display: grid; gap: 34px; align-content: space-between; min-width: 0; padding: clamp(22px, 3vw, 36px); }
+
+.body h2 { font-size: clamp(30px, 4vw, 48px); line-height: 1.08; overflow-wrap: anywhere; }
+
+.body h2 + p { margin-top: 10px; font-size: 16px; color: var(--on-surface-muted); }
+
+.seats p { font-size: 15px; color: var(--on-surface-muted); }
+
+.seats strong { font-weight: 600; color: var(--on-surface); }
+
+.seats > span { display: block; height: 6px; margin-top: 12px; background: color-mix(in srgb, var(--gold) 24%, transparent); }
+
+.seats i { display: block; height: 100%; min-width: 3px; background: var(--gold); }
+
+.stub { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 18px; padding: clamp(20px, 2.4vw, 30px); border-top: 2px dashed var(--surface-line); }
+
+.stub p { font-size: 15px; color: var(--on-surface-muted); }
+
+.stub strong { display: block; font-family: var(--font-display); font-size: clamp(56px, 6.5vw, 88px); font-weight: 600; line-height: 0.95; color: var(--accent-ink); }
+
+@media (min-width: 760px) {
+  .ticket { --cut: calc(100% - 239px); grid-template-columns: minmax(0, 1fr) 240px; min-height: 250px; -webkit-mask: radial-gradient(circle 11px at var(--cut) 0, transparent 96%, #000) top / 100% 51% no-repeat, radial-gradient(circle 11px at var(--cut) 100%, transparent 96%, #000) bottom / 100% 51% no-repeat; mask: radial-gradient(circle 11px at var(--cut) 0, transparent 96%, #000) top / 100% 51% no-repeat, radial-gradient(circle 11px at var(--cut) 100%, transparent 96%, #000) bottom / 100% 51% no-repeat; }
+
+  .ticket:has(.photo) { grid-template-columns: minmax(150px, 26%) minmax(0, 1fr) 240px; }
+
+  .stub { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; border-top: 0; border-left: 2px dashed var(--surface-line); }
+}
+
+.none { padding: clamp(24px, 4vw, 44px); background: var(--surface-2); }
+
+.none h2 { font-size: clamp(26px, 3vw, 36px); }
+
+.none p { max-width: 56ch; margin-top: 10px; font-size: 15px; color: var(--on-surface-muted); }
+
+/* What happens next: down the side on phones, left to right on wide screens. */
+.line { list-style: none; display: grid; margin: 26px 0 0; padding: 0; }
+
+.line li { position: relative; padding: 0 0 22px 24px; border-left: 1px solid var(--surface-line); }
+
+.line li:last-child { padding-bottom: 0; }
+
+.line li::before { content: ""; position: absolute; left: -6px; top: 4px; width: 11px; height: 11px; border: 1px solid var(--gold); border-radius: 50%; background: var(--surface); }
+
+.line li[data-big]::before, .line li[aria-current]::before { background: var(--gold); }
+
+.line time { font-size: 14px; color: var(--accent-ink); }
+
+.line h3 { margin-top: 4px; font-size: 17px; }
+
+.line p { max-width: 34ch; margin-top: 4px; font-size: 14px; line-height: 1.5; color: var(--on-surface-muted); }
+
+@media (min-width: 760px) {
+  .line { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+
+  .line li { padding: 18px 20px 0 0; border-left: 0; border-top: 1px solid var(--surface-line); }
+
+  .line li::before { left: 0; top: -6px; }
+}
+
+.numbers { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; margin: 0; padding: 0; border: 1px solid var(--surface-line); background: var(--surface-line); }
+
+@media (min-width: 760px) { .numbers { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+.numbers a { display: block; height: 100%; padding: 18px 20px; background: var(--surface); font-size: 14px; color: var(--on-surface-muted); transition: background 0.25s; }
+
+.numbers a:hover { background: var(--surface-2); }
+
+.numbers strong { display: block; margin-top: 6px; font-family: var(--font-display); font-size: clamp(24px, 2.6vw, 32px); font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--on-surface); }
+
+.columns { display: grid; gap: 28px; grid-template-columns: minmax(0, 1fr); }
+
+.columns > div { display: grid; gap: 28px; align-content: start; grid-template-columns: minmax(0, 1fr); }
+
+@media (min-width: 1100px) { .columns { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); } }
+
+/* Phones put what is left to set up before the reports. */
+@media (max-width: 1099px) { .columns > div { display: contents; } .setup { order: -1; } }
+
+.card { padding: clamp(20px, 2.4vw, 28px); border: 1px solid var(--surface-line); }
+
+.card h2 { font-size: 22px; line-height: 1.2; }
+
+.note { margin-top: 6px; font-size: 14px; color: var(--on-surface-muted); }
+
+.note strong { font-weight: 600; color: var(--on-surface); }
+
+/* This week in full gold, the week before it faded, so the two compare at a glance. */
+.bars { list-style: none; display: flex; align-items: stretch; height: 170px; margin: 40px 0 0; padding: 0; border-bottom: 1px solid var(--surface-line); }
+
+.bars li { position: relative; flex: 1; display: flex; align-items: flex-end; padding: 0 3px; }
+
+.bars i { width: 100%; min-height: 3px; background: color-mix(in srgb, var(--gold) 38%, var(--surface)); }
+
+.bars li:nth-last-child(-n + 7) i { background: var(--gold); }
+
+.bars li > span { position: absolute; bottom: 100%; left: 50%; z-index: 1; transform: translateX(-50%); padding: 6px 10px; border: 1px solid var(--gold); background: var(--surface); font-size: 12px; line-height: 1.35; white-space: nowrap; opacity: 0; pointer-events: none; }
+
+.bars li:nth-child(-n + 2) > span { left: 0; transform: none; }
+
+.bars li:nth-last-child(-n + 2) > span { left: auto; right: 0; transform: none; }
+
+.bars li > span strong { display: block; font-weight: 600; }
+
+.bars li:hover > span, .bars li:focus-visible > span { opacity: 1; }
+
+.bars li:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+.axis { display: flex; justify-content: space-between; margin-top: 8px; font-size: 13px; color: var(--on-surface-muted); }
+
+.feed { list-style: none; margin: 12px 0 0; padding: 0; }
+
+.feed li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 20px; padding: 13px 0; border-top: 1px solid var(--surface-line); font-size: 15px; }
+
+@media (min-width: 640px) { .feed li { flex-wrap: nowrap; } }
+
+.feed li:first-child { border-top: 0; }
+
+.feed li:last-child { padding-bottom: 0; }
+
+.feed a { font-weight: 600; text-decoration: underline; text-decoration-color: var(--surface-line); text-underline-offset: 4px; }
+
+.feed a:hover { text-decoration-color: var(--gold); }
+
+.feed time { flex: none; font-size: 13px; line-height: 1.8; color: var(--on-surface-muted); }
+
+.todo { list-style: none; display: grid; gap: 4px; margin: 14px 0 0; padding: 0; }
+
+.todo li { display: flex; align-items: flex-start; gap: 14px; padding: 9px 0; font-size: 15px; }
+
+.todo a { flex: 1; }
+
+.todo a:hover { color: var(--accent-ink); }
+
+.todo small { display: block; margin-top: 3px; font-size: 13px; color: var(--on-surface-muted); }
+
+.todo li[data-done] { color: var(--on-surface-muted); }
+
+.tick { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border: 1px solid var(--on-surface-muted); border-radius: 50%; font-size: 12px; }
+
+.todo li[data-done] .tick { background: var(--gold); border-color: var(--gold); color: var(--black); }
+
+.got { margin-top: 18px; }
+
+.templates { list-style: none; margin: 12px 0 0; padding: 0; }
+
+.templates a { display: block; padding: 12px 0; border-top: 1px solid var(--surface-line); font-family: var(--font-display); font-size: 17px; transition: color 0.25s; }
+
+.templates li:last-child a { padding-bottom: 0; }
+
+.templates a:hover { color: var(--accent-ink); }
+
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+}

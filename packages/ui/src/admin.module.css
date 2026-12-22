@@ -12,7 +12,7 @@
 
 .stats { display: flex; flex-wrap: wrap; gap: 1px; background: var(--surface-line); border: 1px solid var(--surface-line); }
 
-.stat { flex: 1 1 170px; padding: 20px 22px; background: var(--surface); }
+.stat { flex: 1 1 140px; padding: 20px 22px; background: var(--surface); }
 
 .stat strong { display: block; margin-top: 6px; font-family: var(--font-display); font-size: 30px; font-variant-numeric: tabular-nums; }
 
@@ -66,5 +66,115 @@
 :global([data-theme="dark"]) .page { --error: #ffb4ab; }
 
 .nav { display: flex; align-items: center; gap: 12px clamp(14px, 2.4vw, 30px); flex-wrap: wrap; justify-content: flex-end; font-size: 13px; }
+
+
+/* Header links, as on the Tavaro site: small spaced capitals. The current page is gold with a bar; Sign out is an outlined button. */
+.navlink { position: relative; padding-block: 12px; font-size: 11.5px; letter-spacing: 0.16em; text-transform: uppercase; transition: color 0.3s; }
+
+.navlink:hover { color: var(--accent-ink); }
+
+.navlink[aria-current="page"] { color: var(--accent-ink); }
+
+.navlink[aria-current="page"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: 4px; height: 2px; background: var(--gold); }
+
+.nav .link { padding: 8px 14px; border: 1px solid var(--surface-line); font-size: 11.5px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--on-surface); text-decoration: none; transition: border-color 0.3s, color 0.3s; }
+
+.nav .link:hover { border-color: var(--gold); color: var(--accent-ink); }
+
+/* CRM frame: sidebar beside the content on wide screens; on phones a full-screen menu stands in for it. */
+.frame { display: block; }
+
+.side { display: none; }
+
+.content { min-width: 0; }
+
+/* Phones and tablets: a slim fixed bar with the menu button, in place of the full navigation. */
+@media (max-width: 959px) {
+  .page { padding-top: 88px; }
+
+  .wide { display: none; }
+}
+
+@media (min-width: 960px) {
+  /* The sidebar is fixed to the left edge, full height, and holds the logo, theme and sign out, so there is no top bar here. */
+  .side { display: block; position: fixed; left: 0; top: 0; bottom: 0; z-index: 900; background: var(--surface-2); }
+
+  :global(body):has(.side) :global(.site-header) { display: none; }
+
+  .page:has(.side) { padding-top: 36px; }
+
+  .page:has(.side) .head { margin-bottom: 24px; }
+
+  .side > * { height: 100%; }
+
+  .content { margin-left: 232px; transition: margin-left 0.3s; }
+
+  .content > :global(.container) { padding-inline: clamp(24px, 3vw, 48px); }
+
+  .frame:has([data-collapsed]) .content { margin-left: 68px; }
+}
+
+@media (max-width: 959px) {
+  .nav { overflow-x: auto; scrollbar-width: none; }
+}
+
+/* Dashboard and customers (dummy data for now). */
+.sample { display: inline-block; margin-left: 10px; padding: 2px 8px; border: 1px dashed var(--surface-line); font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--on-surface-muted); vertical-align: middle; }
+
+.tags { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+
+.facts { display: grid; grid-template-columns: auto 1fr; gap: 10px 20px; margin: 0; font-size: 14px; }
+
+.facts dt { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--on-surface-muted); padding-top: 2px; }
+
+.facts dd { margin: 0; overflow-wrap: anywhere; }
+
+.notes { width: 100%; min-height: 110px; padding: 12px; border: 1px solid var(--surface-line); background: transparent; color: inherit; font: inherit; font-size: 14px; resize: vertical; }
+
+/* Lists: filter chips, search and sort. */
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+
+.search { min-width: 0; padding: 9px 12px; border: 1px solid var(--surface-line); background: transparent; color: inherit; font-size: 13px; }
+
+.filled { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-variant-numeric: tabular-nums; }
+
+.link:disabled { opacity: 0.4; cursor: default; }
+
+
+/* Booked-of-capacity bar under an event's name: one glance at how full it is. */
+.fill { display: block; width: 100%; max-width: 200px; height: 3px; margin-top: 8px; background: var(--surface-line); }
+
+.fill > i { display: block; height: 100%; background: var(--gold); }
+
+/* Phones: tables with .stack become one card per row, each cell labelled by its data-label. */
+@media (max-width: 640px) {
+  .head { margin-bottom: 24px; }
+
+  .stat { padding: 16px 16px; }
+
+  .stat strong { font-size: 24px; }
+
+  .panel:has(.stack) { padding: 0; border: 0; }
+
+  .stack, .stack thead, .stack tbody, .stack tr, .stack td { display: block; }
+
+  .stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+  .stack tr { margin-bottom: 14px; padding: 16px 18px; border: 1px solid var(--surface-line); }
+
+  .stack td { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 7px 0; border: 0; text-align: right; font-size: 13px; }
+
+  .stack td::before { white-space: nowrap; content: attr(data-label); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--on-surface-muted); text-align: left; }
+
+  .stack td:first-child { display: block; padding: 0 0 10px; margin-bottom: 4px; border-bottom: 1px solid var(--surface-line); text-align: left; font-family: var(--font-display); font-size: 20px; }
+
+  .stack td:first-child::before { display: none; }
+
+  .stack td:has(.fill) { flex-wrap: wrap; }
+
+  .stack td .fill { flex: 1 0 100%; max-width: none; margin-top: 2px; }
+
+  .filled { justify-content: flex-end; }
+}
 
 }

@@ -10,7 +10,7 @@
     "staff:add": "npm run staff:add -w @tavaro/core --",
     "dev": "npm run dev -w @tavaro/customer",
     "build": "npm run build --workspaces --if-present",
-    "test": "npm test -w @tavaro/core",
+    "test": "npm test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "npm run lint --workspaces --if-present",
     "dev:organizer": "npm run dev -w @tavaro/organizer",
