@@ -1,0 +1,22 @@
+{
+  "name": "tavaro-booking",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "db": "bash scripts/db.sh",
+    "staff:add": "npm run staff:add -w @tavaro/core --",
+    "dev": "npm run dev -w @tavaro/customer",
+    "build": "npm run build --workspaces --if-present",
+    "test": "npm test -w @tavaro/core",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "dev:organizer": "npm run dev -w @tavaro/organizer",
+    "dev:scanner": "npm run dev -w @tavaro/scanner"
+  },
+  "overrides": {
+    "braces": "^3.0.3"
+  }
+}

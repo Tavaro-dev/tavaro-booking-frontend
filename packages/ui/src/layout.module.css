@@ -1,0 +1,52 @@
+@layer theme, base, components, utilities;
+
+@layer components {
+
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--line-dark);
+  border-radius: 50%;
+  background: none;
+  color: var(--cream);
+  transition: border-color 0.3s, color 0.3s;
+}
+
+.theme-toggle:hover {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.theme-toggle svg {
+  width: 16px;
+  height: 16px;
+}
+
+[data-scrolled] :global(.site-header) .theme-toggle,
+:where(html):not([data-scrolled]) :global(.site-header):global(.no-hero) .theme-toggle {
+  color: var(--on-surface);
+  border-color: var(--surface-line);
+}
+
+.nav { display: flex; align-items: center; gap: clamp(16px, 3vw, 36px); }
+
+.site-footer {
+  background: var(--surface-2);
+  color: var(--on-surface);
+  border-top: 1px solid var(--surface-line);
+  padding: 30px 0;
+}
+
+.footer-row {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px 28px;
+  font-size: 12px;
+  color: var(--on-surface-muted);
+}
+
+}

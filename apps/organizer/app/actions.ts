@@ -1,0 +1,103 @@
+"use server";
+
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { changePassword, signIn, signOut } from "@tavaro/core/auth";
+import { OrderError } from "@tavaro/core/orders";
+import * as org from "@tavaro/core/organizer";
+import type { Result } from "@tavaro/ui/ActionForm";
+import { run } from "@/lib/run";
+import { COOKIE } from "@/lib/session";
+
+const text = (form: FormData, name: string) => String(form.get(name) ?? "");
+const id = (form: FormData) => text(form, "id");
+
+async function photo(form: FormData): Promise<org.Photo> {
+  const file = form.get("photo");
+  if (!(file instanceof File) || file.size === 0) return null;
+  if (file.size > org.MAX_PHOTO) throw new OrderError("The photo must be smaller than 5 MB.");
+  return { bytes: new Uint8Array(await file.arrayBuffer()) };
+}
+
+export async function signInAction(_: Result, form: FormData): Promise<Result> {
+  const session = await signIn(text(form, "email"), text(form, "password"));
+  if (!session) return { error: "That email and password don't match. After five wrong tries, wait 15 minutes." };
+  (await cookies()).set(COOKIE, session.token, {
+    httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", expires: session.expires,
+  });
+  redirect("/");
+}
+
+export async function signOutAction() {
+  const jar = await cookies();
+  const token = jar.get(COOKIE)?.value;
+  if (token) await signOut(token);
+  jar.delete(COOKIE);
+  redirect("/login");
+}
+
+export async function changePasswordAction(_: Result, form: FormData): Promise<Result> {
+  return run(async (me) => {
+    if (text(form, "next") !== text(form, "again")) throw new OrderError("The two new passwords don't match.");
+    await changePassword(me.id, text(form, "current"), text(form, "next"));
+    redirect("/login");
+  });
+}
+
+export async function saveEventAction(_: Result, form: FormData): Promise<Result> {
+  return run(async (me) => {
+    const input = Object.fromEntries(form);
+    if (id(form)) {
+      await org.updateEvent(me.id, id(form), input, await photo(form));
+      return "Saved.";
+    }
+    redirect(`/events/${await org.createEvent(me.id, input, await photo(form))}`);
+  });
+}
+
+export async function publishAction(_: Result, form: FormData) {
+  return run(async (me) => (await org.publishEvent(me.id, id(form)), "On sale."));
+}
+export async function unpublishAction(_: Result, form: FormData) {
+  return run(async (me) => (await org.unpublishEvent(me.id, id(form)), "Off sale."));
+}
+export async function cancelEventAction(_: Result, form: FormData) {
+  return run(async (me) => (await org.cancelEvent(me.id, id(form)), "Event cancelled."));
+}
+
+export async function addSlotAction(_: Result, form: FormData) {
+  return run(async (me) => (await org.addSlot(me.id, id(form), Object.fromEntries(form)), "Date added."));
+}
+export async function setCapacityAction(_: Result, form: FormData) {
+  return run(async (me) => (await org.setCapacity(me.id, id(form), Object.fromEntries(form)), "Saved."));
+}
+export async function deleteSlotAction(_: Result, form: FormData) {
+  return run(async (me) => (await org.deleteSlot(me.id, id(form)), "Deleted."));
+}
+
+export async function addTicketTypeAction(_: Result, form: FormData) {
+  return run(async (me) => (await org.addTicketType(me.id, id(form), Object.fromEntries(form)), "Ticket added."));
+}
+export async function updateTicketTypeAction(_: Result, form: FormData) {
+  return run(async (me) => (await org.updateTicketType(me.id, id(form), Object.fromEntries(form)), "Saved."));
+}
+export async function deleteTicketTypeAction(_: Result, form: FormData) {
+  return run(async (me) => (await org.deleteTicketType(me.id, id(form)), "Deleted."));
+}
+
+export async function cancelBookingAction(_: Result, form: FormData) {
+  return run(async (me) => (await org.cancelBooking(me.id, id(form)), "Cancelled."));
+}
+export async function markRefundedAction(_: Result, form: FormData) {
+  return run(async (me) => (await org.markRefunded(me.id, id(form)), "Marked as refunded."));
+}
+
+export async function addStaffAction(_: Result, form: FormData) {
+  return run(async (me) => {
+    const password = await org.addStaff(me.id, Object.fromEntries(form));
+    return `Added. Their first password is ${password} — copy it now, it won't be shown again. Ask them to change it.`;
+  }, "admin");
+}
+export async function setStaffActiveAction(_: Result, form: FormData) {
+  return run(async (me) => (await org.setStaffActive(me.id, id(form), text(form, "active") === "yes"), "Saved."), "admin");
+}

@@ -1,0 +1,61 @@
+# Everything ticketing needs on the VPS, separate from the landing site and the Tavaro backend:
+#   cd deploy && cp .env.example .env   (fill it in)   && docker compose up -d --build
+# From the server's web proxy (HTTPS), point tickets.tavaro.in at 127.0.0.1:3101, organizer.tavaro.in at
+# 127.0.0.1:3102 and scan.tavaro.in at 127.0.0.1:3103 (phones only allow the camera over HTTPS). The organizer needs uploads of 6 MB allowed (nginx: client_max_body_size 6m).
+# Then add the first admin:
+#   docker compose run --rm migrate node packages/core/scripts/add-staff.ts "Name" name@tavaro.in admin
+# and set BOOKING_URL=https://tickets.tavaro.in on the landing site.
+name: tavaro-booking
+
+x-db: &db
+  DATABASE_URL: postgres://tavaro:${POSTGRES_PASSWORD:?set it in deploy/.env}@db:5432/tavaro_booking
+
+services:
+  db: # not reachable from outside this project
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: tavaro
+      POSTGRES_DB: tavaro_booking
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes: ["db:/var/lib/postgresql"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tavaro -d tavaro_booking"]
+      interval: 5s
+      retries: 20
+
+  migrate:
+    build: { context: .., target: migrate }
+    environment: *db
+    depends_on: { db: { condition: service_healthy } }
+
+  customer:
+    build:
+      context: ..
+      target: customer
+      args: { NEXT_PUBLIC_SITE_URL: "${SITE_URL:-https://tavaro.in}" }
+    restart: unless-stopped
+    environment:
+      <<: *db
+      RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}
+      RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
+      RAZORPAY_WEBHOOK_SECRET: ${RAZORPAY_WEBHOOK_SECRET:-}
+    ports: ["127.0.0.1:3101:3000"]
+    depends_on: { migrate: { condition: service_completed_successfully } }
+
+  organizer:
+    build: { context: .., target: organizer }
+    restart: unless-stopped
+    environment: *db
+    ports: ["127.0.0.1:3102:3000"]
+    depends_on: { migrate: { condition: service_completed_successfully } }
+
+  scanner:
+    build: { context: .., target: scanner }
+    restart: unless-stopped
+    environment: *db
+    ports: ["127.0.0.1:3103:3000"]
+    depends_on: { migrate: { condition: service_completed_successfully } }
+
+volumes:
+  db:

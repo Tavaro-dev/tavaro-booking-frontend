@@ -1,0 +1,93 @@
+@layer theme, base, components, utilities;
+
+@layer components {
+
+.checkout-demo-notice {
+  margin: 30px 0;
+  padding: 16px 18px;
+  border: 1px solid var(--surface-line);
+  font-size: 12.5px;
+  color: var(--on-surface-muted);
+  line-height: 1.6;
+}
+
+.ticket-confirm { padding: 20px 0 40px; }
+
+.order-summary-title { font-size: 22px; }
+
+.order-summary-when { margin-top: 8px; }
+
+.booking-ref { color: var(--gold); }
+
+.ticket-tabs { margin-bottom: 24px; }
+
+.ticket-line-controls { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+
+.ticket-receipt { max-width: 560px; margin: 0 auto; position: static; }
+
+.ticket-receipt-actions { margin-top: 36px; }
+
+.ticket-receipt-notice { max-width: 560px; margin: 36px auto 0; }
+
+.terms-check { display: flex; gap: 12px; align-items: flex-start; margin-top: 30px; font-size: 13.5px; }
+
+.terms-check input { margin-top: 4px; }
+
+.pay-method { cursor: pointer; }
+
+.pay-method :global(.enhance-item-name),
+.pay-method :global(.enhance-item-desc) { display: block; }
+
+.pay-method input { accent-color: var(--gold); width: 18px; height: 18px; flex-shrink: 0; }
+
+.events-tabs {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 40px;
+  flex-wrap: wrap;
+}
+
+.events-tab {
+  padding: 10px 22px;
+  border: 1px solid var(--surface-line);
+  background: transparent;
+  color: var(--on-surface-muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: border-color 0.3s, background 0.3s, color 0.3s;
+}
+
+.events-tab:hover:not(:global(.active)) {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.events-tab:global(.active) {
+  background: var(--on-surface);
+  border-color: var(--on-surface);
+  color: var(--surface);
+}
+
+.events-tab:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.event-photo { position: relative; aspect-ratio: 16 / 9; margin-bottom: 22px; overflow: hidden; }
+
+.event-photo img { object-fit: cover; }
+
+.event-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 40px; margin-top: 48px; }
+
+.ticket-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 24px; margin: 48px 0; }
+
+.ticket { padding: 22px; border: 1px solid var(--surface-line); text-align: center; break-inside: avoid; }
+
+/* A QR needs dark squares on white with a clear edge, whatever the theme. */
+.ticket img { width: 100%; max-width: 220px; margin: 14px auto; padding: 10px; background: #fff; }
+
+.ticket-code { font-size: 13px; letter-spacing: 0.08em; font-variant-numeric: tabular-nums; }
+
+.hold { font-variant-numeric: tabular-nums; }
+
+}

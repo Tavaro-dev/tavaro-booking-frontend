@@ -1,0 +1,92 @@
+@layer theme, base, components, utilities;
+
+@layer components {
+
+.checkout-stepper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 60px;
+  flex-wrap: wrap;
+}
+
+.checkout-step {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.checkout-step-circle {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--surface-line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--on-surface-muted);
+  flex-shrink: 0;
+}
+
+.checkout-step-circle:global(.active) {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: var(--black);
+}
+
+.checkout-step-label {
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--on-surface-muted);
+}
+
+.checkout-step-label:global(.active) {
+  color: var(--on-surface);
+}
+
+.checkout-step-line {
+  width: 50px;
+  height: 1px;
+  background: var(--surface-line);
+  margin: 0 4px;
+}
+
+@media (max-width: 860px) {
+.checkout-stepper {
+    gap: 8px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    justify-content: flex-start;
+    padding-bottom: 12px;
+    /* Hide scrollbar for a cleaner look while allowing horizontal scroll if needed */
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+.checkout-stepper::-webkit-scrollbar {
+    display: none;
+  }
+
+.checkout-step:not([aria-current]) .checkout-step-label {
+    display: none;
+  }
+
+.checkout-step-line {
+    width: 20px;
+    flex-shrink: 0;
+  }
+}
+
+/* Phones: all five steps and the current one's name fit without scrolling. */
+@media (max-width: 480px) {
+.checkout-stepper,
+.checkout-step { gap: 5px; }
+
+.checkout-step-line { width: 6px; margin: 0; }
+}
+
+}

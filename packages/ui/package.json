@@ -1,0 +1,13 @@
+{
+  "name": "@tavaro/ui",
+  "version": "0.1.0",
+  "private": true,
+  "exports": {
+    "./globals.css": "./src/globals.css",
+    "./admin.module.css": "./src/admin.module.css",
+    "./layout.module.css": "./src/layout.module.css",
+    "./format": "./src/format.ts",
+    "./*": "./src/*.tsx"
+  },
+  "peerDependencies": { "next": "*", "next-themes": "*", "react": "*" }
+}

@@ -1,0 +1,97 @@
+/** Booking rules shared by the browser and the server. Nothing here may import server code. */
+import { z } from "zod";
+
+export const MAX_TICKETS = 10; // per order
+export const HOLD_MINUTES = 10;
+
+/** `pattern` attributes for the form; the schema below repeats the check on the server. */
+export const TEXT_PATTERN = ".*\\S.*";
+export const PHONE_PATTERN = "\\s*\\+?[0-9 \\(\\)\\.\\-]{7,20}\\s*";
+export const POSTAL_PATTERN = "\\s*[1-9][0-9]{5}\\s*";
+
+const text = (label: string, max: number) => z.string().trim().min(1, `${label} is required`).max(max);
+
+export const BuyerSchema = z.strictObject({
+  name: text("Name", 100),
+  email: z.string().trim().max(100).regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, "Please enter a valid email"),
+  phone: z.string().trim().max(50).refine((v) => {
+    const digits = v.replace(/\D/g, "").length;
+    return /^\+?[\d\s().-]+$/.test(v) && digits >= 7 && digits <= 15;
+  }, "Please enter a valid phone number"),
+  address: text("Address", 300),
+  city: text("City", 100),
+  state: text("State", 100),
+  postal: z.string().trim().regex(/^[1-9][0-9]{5}$/, "Please enter a 6-digit PIN code"),
+});
+export type Buyer = z.infer<typeof BuyerSchema>;
+
+export const OrderRequestSchema = z.strictObject({
+  slotId: z.uuid(),
+  items: z
+    .array(z.strictObject({ ticketTypeId: z.uuid(), count: z.number().int().min(1).max(MAX_TICKETS) }))
+    .min(1)
+    .refine((items) => new Set(items.map((i) => i.ticketTypeId)).size === items.length, "Duplicate ticket type")
+    .refine((items) => items.reduce((n, i) => n + i.count, 0) <= MAX_TICKETS, `At most ${MAX_TICKETS} tickets per booking`),
+  buyer: BuyerSchema,
+});
+export type OrderRequest = z.infer<typeof OrderRequestSchema>;
+
+export type TicketType = { id: string; name: string; description: string; price: number; admits: number; quantity: number | null };
+/** `left` is in people; `sold` is tickets sold or held, by ticket type. */
+export type Slot = { id: string; startsAt: string; left: number; sold: Record<string, number> };
+export type EventInfo = {
+  id: string;
+  title: string;
+  description: string;
+  category: string;
+  venue: string;
+  duration: string | null;
+  imageSrc: string; // a path on the booking site
+  imageAlt: string;
+  slots: Slot[];
+  ticketTypes: TicketType[];
+};
+
+/** How many of `type` can be in the cart, given the rest of it (`counts`: tickets by type). */
+export function maxCount(type: TicketType, types: readonly TicketType[], slot: Slot, counts: Record<string, number>): number {
+  const others = types.filter((t) => t.id !== type.id);
+  const tickets = others.reduce((n, t) => n + (counts[t.id] ?? 0), 0);
+  const people = others.reduce((n, t) => n + (counts[t.id] ?? 0) * t.admits, 0);
+  const ofType = type.quantity === null ? Infinity : type.quantity - (slot.sold[type.id] ?? 0);
+  return Math.max(0, Math.min(MAX_TICKETS - tickets, ofType, Math.floor((slot.left - people) / type.admits)));
+}
+
+export type Role = "admin" | "organizer" | "gate";
+
+/** What the organizer types in. Form values arrive as text. */
+const whole = (label: string, min: number, max: number) =>
+  z.string().trim().regex(/^\d+$/, `${label} must be a whole number`).transform(Number).refine((n) => n >= min && n <= max, `${label} must be from ${min} to ${max}`);
+
+export const EventInputSchema = z.object({
+  title: text("Title", 120),
+  category: text("Category", 60),
+  venue: text("Venue", 120),
+  duration: z.string().trim().max(60),
+  description: text("Short description", 300),
+  about: text("About", 5000),
+  imageAlt: text("Photo description", 200),
+});
+
+export const SlotInputSchema = z.object({
+  startsAt: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, "Choose a date and time").transform((v) => new Date(`${v}:00+05:30`)).refine((d) => d.getTime() > Date.now(), "Choose a date and time still to come"),
+  capacity: whole("Capacity", 1, 100_000),
+});
+
+export const TicketTypeInputSchema = z.object({
+  name: text("Name", 80),
+  description: z.string().trim().max(200),
+  price: z.string().trim().regex(/^\d{1,7}(\.\d{1,2})?$/, "Enter the price in rupees, e.g. 800").transform((v) => Math.round(Number(v) * 100)).refine((n) => n >= 100, "The price must be at least ₹1"),
+  admits: whole("People per ticket", 1, 20),
+  quantity: z.string().trim().transform((v) => v || null).pipe(whole("Quantity", 0, 100_000).nullable()),
+});
+
+export const StaffInputSchema = z.object({
+  name: text("Name", 100),
+  email: z.string().trim().toLowerCase().max(100).regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, "Please enter a valid email"),
+  role: z.enum(["admin", "organizer", "gate"]),
+});
