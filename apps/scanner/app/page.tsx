@@ -14,7 +14,7 @@ function Dates({ title, slots }: { title: string; slots: GateSlot[] }) {
         <Link key={s.id} href={`/scan/${s.id}`} className={gate.date}>
           <strong>{s.title}</strong>
           <span>{formatWhen(s.startsAt.toISOString())}</span>
-          <span className={styles.muted}>{s.arrived} of {s.sold} arrived</span>
+          <span className={styles.muted}>{s.arrived} of {s.sold} arrived{s.listed > 0 && `, and ${s.listArrived} of ${s.listed} from guest lists`}</span>
         </Link>
       ))}
     </section>

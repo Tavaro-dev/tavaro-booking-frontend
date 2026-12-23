@@ -1,6 +1,6 @@
 /** What an event offers besides its dates and prices, and what a booking comes to. The pages and the server share the sums, so they always agree. */
 import { z } from "zod";
-import { BuiltTicketSchema, EventInputSchema, HOLD_MINUTES, MAX_TICKETS } from "./rules.ts";
+import { BuiltTicketSchema, EventInputSchema, GuestListSchema, HOLD_MINUTES, MAX_TICKETS } from "./rules.ts";
 
 const key = z.string().min(1).max(40);
 const at = z.string().regex(/^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})?$/); // India time, compared as text; empty = no limit
@@ -135,5 +135,6 @@ export const BuiltEventSchema = z.object({
   tickets: z.array(z.object({ id: z.uuid().nullable(), input: BuiltTicketSchema, rules: TicketRulesSchema })).max(50),
   settings: SettingsSchema,
   liveAt: at, // empty = now
+  lists: z.array(GuestListSchema).max(50).default([]), // guest lists, taken the first time only
 });
 export type BuiltEvent = z.input<typeof BuiltEventSchema>;

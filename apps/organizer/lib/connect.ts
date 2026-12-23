@@ -69,6 +69,7 @@ export function toSite(d: Draft): BuiltEvent {
     startsAt: datesOf(d).map((day) => startAt(d, day)),
     liveAt: p.when === "later" ? p.at : "",
     settings: settingsOf(d),
+    lists: listsOf(d),
     tickets: forSale(d).map((t) => {
       const section = s.sections.find((x) => x.id === t.section);
       return {
@@ -82,6 +83,9 @@ export function toSite(d: Draft): BuiltEvent {
     }),
   };
 }
+
+/** Lists made while trying the event out. The booking system takes them the first time only. */
+const listsOf = (d: Draft) => d.guests.lists.map((l) => ({ name: l.name, most: l.limit.trim() ? Number(l.limit) : null, guests: l.guests.map(({ name, email, plus }) => ({ name, email, plus })) }));
 
 /** What guests were last sent, small enough to keep, so a later change can be noticed. */
 export function markOf(d: Draft): string {

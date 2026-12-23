@@ -112,6 +112,18 @@ export const BuiltTicketSchema = TicketTypeInputSchema.extend({
 });
 
 
+const listed = z.object({ name: text("Name", 100), email: z.string().trim().max(100).regex(/^([^\s@]+@[^\s@]+\.[^\s@]+)?$/, "The email isn't complete"), plus: z.number().int().min(0).max(20) });
+const listInfo = { name: text("Name of the list", 60), most: z.number().int().min(1).max(99_999).nullable() };
+export const GuestListSchema = z.object({ ...listInfo, guests: z.array(listed).max(2000) });
+/** One change to an event's guest lists. `id` is the list's, empty for a new one. */
+export const ListChangeSchema = z.discriminatedUnion("do", [
+  z.object({ do: z.literal("save"), id: z.string(), ...listInfo }),
+  z.object({ do: z.literal("delete"), id: z.string() }),
+  z.object({ do: z.literal("add"), id: z.string(), guests: z.array(listed).min(1).max(2000) }),
+  z.object({ do: z.literal("remove"), id: z.string(), guest: z.string() }),
+]);
+export type ListChange = z.input<typeof ListChangeSchema>;
+
 export const StaffInputSchema = z.object({
   name: text("Name", 100),
   email: z.string().trim().toLowerCase().max(100).regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, "Please enter a valid email"),

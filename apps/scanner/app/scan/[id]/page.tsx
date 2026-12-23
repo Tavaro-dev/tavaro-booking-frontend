@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { listGateSlots } from "@tavaro/core/gate";
 import { formatWhen } from "@tavaro/ui/format";
 import gate from "@/components/gate.module.css";
-import { Count, Scanner } from "@/components/Scanner";
+import { Gate } from "@/components/Gate";
+import { Count } from "@/components/Scanner";
 import { requireStaff } from "@/lib/session";
 
 export default async function ScanPage(props: PageProps<"/scan/[id]">) {
@@ -18,10 +19,10 @@ export default async function ScanPage(props: PageProps<"/scan/[id]">) {
           <h1 className="display-3">{slot.title}</h1>
           <p>{formatWhen(slot.startsAt.toISOString())}</p>
         </div>
-        <Count slotId={slot.id} arrived={slot.arrived} sold={slot.sold} />
+        <Count slotId={slot.id} arrived={slot.arrived} sold={slot.sold} listArrived={slot.listArrived} listed={slot.listed} />
       </div>
       {!slot.today && <p role="note" className={gate.note}>This date isn&apos;t today. Tickets you scan will be used up.</p>}
-      <Scanner slotId={slot.id} />
+      <Gate slotId={slot.id} />
     </div>
   );
 }

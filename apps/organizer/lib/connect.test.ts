@@ -32,6 +32,12 @@ test("GST added on top is part of the price guests pay", () => {
   assert.equal(C.toSite(event({ options: { ...EMPTY.options, tax } })).tickets[0].input.price, "1180");
 });
 
+test("guest lists made in a trial go across, and changing them later is not a change to send", () => {
+  const guests = { ...EMPTY.guests, lists: [{ id: "l", name: "Press", limit: "5", guests: [{ id: "g", name: "Asha", email: "", plus: 1 }] }, { id: "m", name: "Friends", limit: "", guests: [] }] };
+  assert.deepEqual(C.toSite(event({ guests })).lists, [{ name: "Press", most: 5, guests: [{ name: "Asha", email: "", plus: 1 }] }, { name: "Friends", most: null, guests: [] }]);
+  assert.equal(C.markOf(event({ guests })), C.markOf(event()));
+});
+
 test("how long it lasts", () => {
   assert.equal(C.lasts(event({ startTime: "22:30", endTime: "00:00" })), "1 hour 30 minutes");
   assert.equal(C.lasts(event({ type: "days", endDate: "2027-02-02" })), "3 days");

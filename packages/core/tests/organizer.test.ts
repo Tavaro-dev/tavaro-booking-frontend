@@ -4,7 +4,7 @@ import { changePassword, getStaff, signIn } from "../src/auth.ts";
 import { db } from "../src/db.ts";
 import { getEvents, getImage, getPublicEvents } from "../src/events.ts";
 import { confirmPayment, getOrder, OrderError, placeOrder, setProviderOrder } from "../src/orders.ts";
-import { checkIn, listGateSlots } from "../src/gate.ts";
+import { checkIn, findGuests, listGateSlots, setArrived } from "../src/gate.ts";
 import * as org from "../src/organizer.ts";
 
 assert.match(process.env.DATABASE_URL ?? "", /_test$/, "Tests wipe the database: use one whose name ends in _test");
@@ -178,7 +178,9 @@ test("a ticket lets one person in, once, however many gates scan it", async () =
   assert.equal(results.filter((r) => r.outcome === "used").length, 7);
   const again = await checkIn(me, e.slot, first);
   assert.ok(again.outcome === "used" && again.by === "Me" && again.secondsAgo < 60);
-  assert.deepEqual(await checkIn(me, e.slot, ` ${second.toLowerCase().match(/.{4}/g)!.join(" ")} `), { outcome: "enter", guest: "Test Guest", ticket: "Single", position: 2, of: 2 });
+  const { id, ...entered } = (await checkIn(me, e.slot, ` ${second.toLowerCase().match(/.{4}/g)!.join(" ")} `)) as { id: string };
+  assert.ok(id);
+  assert.deepEqual(entered, { outcome: "enter", guest: "Test Guest", ticket: "Single", position: 2, of: 2, section: "", extras: [], others: [] });
 });
 
 test("only a paid ticket for this date gets in, and a refusal doesn't use it up", async () => {
@@ -194,6 +196,98 @@ test("only a paid ticket for this date gets in, and a refusal doesn't use it up"
   const [late] = await sql<{ code: string }[]>`select code from tickets`;
   await org.cancelBooking(me, order.id);
   assert.equal((await checkIn(me, e.slot, late.code)).outcome, "cancelled");
+});
+
+test("an event that began this evening is still today's after midnight", async () => {
+  const e = await published();
+  await sql`update event_slots set starts_at = now() - interval '7 hours' where id = ${e.slot}`;
+  assert.equal((await listGateSlots(e.slot))[0].today, true);
+});
+
+test("the rest of a group goes in together, once, and a mistake can be undone", async () => {
+  const e = await published("20");
+  const order = await e.book(3);
+  const [first] = await codes(order);
+  const entered = await checkIn(me, e.slot, first);
+  assert.ok(entered.outcome === "enter" && entered.others.length === 2);
+  const gates = await Promise.all(Array.from({ length: 6 }, () => setArrived(me, e.slot, entered.others, true)));
+  assert.equal(gates.flat().length, 2); // however many gates tap it
+  assert.equal((await listGateSlots(e.slot))[0].arrived, 3);
+  assert.deepEqual(await setArrived(me, e.slot, [entered.id], false), [entered.id]);
+  assert.deepEqual(await setArrived(me, e.slot, [entered.id], false), []);
+  const log = await sql`select staff_id, target, detail from audit_log where action = 'ticket.undo'`;
+  assert.deepEqual([...log], [{ staff_id: me, target: order.id, detail: { tickets: 1 } }]);
+  assert.equal((await checkIn(me, e.slot, first)).outcome, "enter");
+});
+
+test("only paid tickets for this date can be let in by hand", async () => {
+  const e = await published("20");
+  await org.addSlot(me, e.id, { startsAt: local(2), capacity: "5" });
+  const other = (await getEvents(e.id))[0].slots.find((s) => s.id !== e.slot)!.id;
+  const order = await e.book();
+  const [{ id }] = await sql<{ id: string }[]>`select id from tickets`;
+  assert.deepEqual(await setArrived(me, other, [id], true), []);
+  assert.deepEqual(await setArrived(me, e.slot, ["nonsense"], true), []);
+  await org.cancelBooking(me, order.id);
+  assert.deepEqual(await setArrived(me, e.slot, [id], true), []);
+  assert.equal((await findGuests(e.slot, "")).guests.length, 0);
+});
+
+test("a guest is found by name, email, phone or booking, without showing the gate their contacts", async () => {
+  const e = await published("20");
+  const order = await e.book(2);
+  for (const q of ["", "test g", " GUEST@example", "90000 00000", "+90000", order.code.toLowerCase()]) assert.equal((await findGuests(e.slot, q)).guests.length, 1, q);
+  for (const q of ["%", "nobody", "()"]) assert.equal((await findGuests(e.slot, q)).guests.length, 0, q);
+  const { guests: [g], more } = await findGuests(e.slot, "");
+  assert.deepEqual([g.name, g.code, g.tickets.map((t) => [t.name, t.position, t.at]), more], ["Test Guest", order.code, [["Single", 1, null], ["Single", 2, null]], false]);
+  assert.doesNotMatch(JSON.stringify(g), /example\.test|9000000000/);
+});
+
+test("people on a guest list come in at the gate, once each, on any date", async () => {
+  const e = await published();
+  await org.addSlot(me, e.id, { startsAt: local(2), capacity: "5" });
+  const other = (await getEvents(e.id))[0].slots.find((s) => s.id !== e.slot)!.id;
+  const edit = (x: object) => org.changeGuestLists(me, e.id, x);
+  await edit({ do: "save", id: "", name: "Press", most: 4 });
+  const [{ id }] = await org.listGuestLists(e.id);
+  await edit({ do: "add", id, guests: [{ name: "Asha Rao", email: "asha@example.test", plus: 2 }] });
+  await assert.rejects(edit({ do: "add", id, guests: [{ name: "Ravi", email: "", plus: 1 }] }), /takes 4/);
+  await assert.rejects(edit({ do: "save", id, name: "Press", most: 2 }), /takes 2/);
+  await assert.rejects(edit({ do: "save", id: "", name: "PRESS", most: null }), /already exists/);
+  await assert.rejects(edit({ do: "add", id, guests: [{ name: "asha rao", email: "ASHA@example.test", plus: 0 }] }), /already exists/);
+
+  for (const q of ["asha", "press", "asha@example"]) assert.equal((await findGuests(e.slot, q)).guests.length, 1, q);
+  const { guests: [g] } = await findGuests(e.slot, "");
+  assert.deepEqual([g.list, g.tickets.map((t) => [t.name, t.at])], ["Press", [["Guest", null], ["Extra person", null], ["Extra person", null]]]);
+  assert.doesNotMatch(JSON.stringify(g), /example/);
+
+  const ids = g.tickets.map((t) => t.id);
+  const gates = await Promise.all(Array.from({ length: 6 }, () => setArrived(me, e.slot, ids, true)));
+  assert.equal(gates.flat().length, 3);
+  assert.deepEqual(await setArrived(me, e.slot, [ids[0].replace(/1$/, "9"), "list:x:1"], true), []);
+  const [slot] = await listGateSlots(e.slot);
+  assert.deepEqual([slot.arrived, slot.sold, slot.listArrived, slot.listed], [0, 0, 3, 3]);
+  assert.equal((await setArrived(me, other, ids, true)).length, 3); // ticked off on each date
+
+  const guest = (await org.listGuestLists(e.id))[0].guests[0];
+  assert.equal(guest.arrived, 6);
+  await assert.rejects(edit({ do: "remove", id, guest: guest.id }), /already arrived/);
+  await assert.rejects(edit({ do: "delete", id }), /already arrived/);
+  for (const at of [e.slot, other]) assert.equal((await setArrived(me, at, ids, false)).length, 3);
+  assert.equal((await setArrived(me, e.slot, ids, false)).length, 0);
+  await edit({ do: "remove", id, guest: guest.id });
+  await edit({ do: "delete", id });
+  assert.equal((await org.listGuestLists(e.id)).length, 0);
+});
+
+test("a list can only be changed through its own event", async () => {
+  const [a, b] = [await published(), await published()];
+  await org.changeGuestLists(me, a.id, { do: "save", id: "", name: "Press", most: null });
+  const [{ id }] = await org.listGuestLists(a.id);
+  await assert.rejects(org.changeGuestLists(me, b.id, { do: "delete", id }), OrderError);
+  await assert.rejects(org.changeGuestLists(me, a.id, { do: "delete", id: "nonsense" }), OrderError);
+  const [{ id: other }] = await sql<{ id: string }[]>`insert into list_guests (list_id, name) values (${id}, 'Asha') returning id`;
+  assert.deepEqual(await setArrived(me, b.slot, [`list:${other}:1`], true), []);
 });
 
 test("attendance counts paid tickets only, the same at the gate and on the dashboard", async () => {

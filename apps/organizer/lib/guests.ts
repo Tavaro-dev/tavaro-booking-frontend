@@ -1,3 +1,4 @@
+import type { ListChange } from "@tavaro/core/rules";
 import type { Draft } from "../components/EventBuilder.tsx";
 import { comingDates, datesOf, dayName, endAt, repeats, startAt } from "./dates.ts";
 import { CASH_LIMIT, offlineBookings } from "./offline.ts";
@@ -156,12 +157,22 @@ export function readGuests(text: string, l: GuestList): { guests: Listed[]; skip
     const name = parts.find((x) => x !== email && x !== plus) ?? "";
     const n = Number(plus);
     const same = (g: Listed) => g.name.toLowerCase() === name.toLowerCase() && g.email.toLowerCase() === email.toLowerCase();
-    const why = !name ? "no name" : email && !okEmail(email) ? "the email isn't complete" : n > MAX_PLUS ? `more than ${MAX_PLUS} extra people` : [...l.guests, ...guests].some(same) ? "already on the list" : 1 + n > room ? "the list is full" : "";
+    const why = !name ? "no name" : name.length > 100 ? "the name is too long" : email && !okEmail(email) ? "the email isn't complete" : n > MAX_PLUS ? `more than ${MAX_PLUS} extra people` : [...l.guests, ...guests].some(same) ? "already on the list" : 1 + n > room ? "the list is full" : "";
     if (why) return skipped.push(`Line ${i + 1}: ${why}`);
     room -= 1 + n;
     guests.push({ id: newId(), name, email, plus: n });
   });
   return { guests, skipped };
+}
+
+/** One change to the lists kept in this browser. The booking system does the same for a real event. */
+export function changeLists(lists: GuestList[], x: ListChange): GuestList[] {
+  if (x.do === "delete") return lists.filter((l) => l.id !== x.id);
+  if (x.do === "save") {
+    const next = { name: x.name, limit: x.most === null ? "" : String(x.most) };
+    return x.id ? lists.map((l) => (l.id === x.id ? { ...l, ...next } : l)) : [...lists, { id: newId(), ...next, guests: [] }];
+  }
+  return lists.map((l) => (l.id !== x.id ? l : { ...l, guests: x.do === "add" ? [...l.guests, ...x.guests.map((g) => ({ ...g, id: newId() }))] : l.guests.filter((g) => g.id !== x.guest) }));
 }
 
 /* ---------- The door ---------- */

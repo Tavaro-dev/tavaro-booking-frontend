@@ -9,7 +9,7 @@ export async function GET(_request: Request, ctx: RouteContext<"/api/gate/[id]">
   if (!(await maybeStaff())) return new Response(null, { status: 401 });
   const [slot] = await listGateSlots((await ctx.params).id);
   if (!slot) return new Response(null, { status: 404 });
-  return Response.json({ arrived: slot.arrived, sold: slot.sold }, { headers });
+  return Response.json({ arrived: slot.arrived, sold: slot.sold, listArrived: slot.listArrived, listed: slot.listed }, { headers });
 }
 
 /** Checks a ticket in. Only this site's pages can send JSON here, so no other site can use a ticket up. */

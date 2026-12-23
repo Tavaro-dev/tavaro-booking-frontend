@@ -5,6 +5,7 @@ import { db } from "../src/db.ts";
 import { getEvents, getPublicEvents, useCode } from "../src/events.ts";
 import { indiaNow, type BuiltEvent } from "../src/offer.ts";
 import { answerQuestions, confirmPayment, getOrder, placeOrder, setProviderOrder } from "../src/orders.ts";
+import { checkIn, findGuests } from "../src/gate.ts";
 import * as org from "../src/organizer.ts";
 
 assert.match(process.env.DATABASE_URL ?? "", /_test$/, "Tests wipe the database: use one whose name ends in _test");
@@ -139,6 +140,29 @@ test("questions are asked before or after booking, and answers are checked", asy
   await assert.rejects(answerQuestions(o.token, size), /already sent/);
   assert.deepEqual((await org.listBookings(e.id))[0].answers.map((a) => a.value), ["Veg", "Jain", "Veg", "Veg"]);
   assert.equal((await getEvents(e.id))[0].settings.link, "");
+});
+
+test("the gate sees the section, add-ons and answers, but not donations", async () => {
+  const addon = { id: "park", name: "Parking", description: "", note: "", price: 0, quantity: 5, min: 1, max: 5, needs: "", from: "", to: "" };
+  const gift = { id: "gift", name: "Trees", description: "", amount: 100, fixed: true, from: "", to: "" };
+  const question = { id: "diet", text: "Allergies?", kind: "short" as const, choices: [], required: false, when: "before" as const, to: null };
+  const e = await make([ticket("table", "0", { section: "Balcony", places: 10 }, { admits: "2" })], { addons: [addon], donations: [gift], questions: [question] });
+  const o = await book(e, [[0, 1]], { extras: [{ id: "park", count: 2 }, { id: "gift", count: 1 }], answers: [{ id: "diet", n: 0, value: "Peanuts" }] });
+  await setProviderOrder(o.id, "po");
+  await confirmPayment({ provider: "test", providerOrderId: "po", paymentId: "pay", amount: o.total });
+  const entered = await checkIn(me, e.slot, (await getOrder(o.token))!.tickets[0].code);
+  assert.ok(entered.outcome === "enter");
+  assert.deepEqual([entered.section, entered.extras, entered.others.length], ["Balcony", [{ name: "Parking", count: 2 }], 1]);
+  const { guests: [g] } = await findGuests(e.slot, "");
+  assert.deepEqual([g.tickets[0].section, g.extras, g.answers], ["Balcony", entered.extras, [{ question: "Allergies?", value: "Peanuts" }]]);
+});
+
+test("guest lists go across the first time an event is published, and only then", async () => {
+  const lists = [{ name: "Press", most: 5, guests: [{ name: "Asha", email: "", plus: 1 }] }, { name: "Artists", most: null, guests: [] }];
+  const e = await make([ticket("free", "0")], {}, { lists });
+  assert.deepEqual((await org.listGuestLists(e.id)).map((l) => [l.name, l.most, l.guests.map((g) => [g.name, g.plus])]), [["Press", 5, [["Asha", 1]]], ["Artists", null, []]]);
+  await make([ticket("free", "0")], {}, { id: e.id, lists });
+  assert.equal((await org.listGuestLists(e.id)).length, 2);
 });
 
 test("the clock is India's", () => assert.match(indiaNow(), /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/));

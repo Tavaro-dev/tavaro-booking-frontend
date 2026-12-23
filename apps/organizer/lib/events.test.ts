@@ -24,8 +24,8 @@ test("how far away it is", () => {
 });
 test("the menu lists only what works for each event", () => {
   const names = (x: E.Shortcut[]) => x.map(([label]) => label);
-  assert.deepEqual(names(E.siteMenu("1", "published")), ["Bookings and attendees", "Dates", "Tickets", "Event details"]);
-  assert.deepEqual(names(E.siteMenu("1", "draft")), ["Dates", "Tickets", "Event details"]);
+  assert.deepEqual(names(E.siteMenu("1", "published")), ["Bookings and attendees", "Guest lists", "Dates", "Tickets", "Event details"]);
+  assert.deepEqual(names(E.siteMenu("1", "draft")), ["Guest lists", "Dates", "Tickets", "Event details"]);
   assert.deepEqual(names(E.siteMenu("1", "cancelled")), ["Bookings and attendees", "Dates", "Tickets"]);
   const bare = { ...EMPTY, title: "Gala" };
   assert.deepEqual(names(E.ofDraft(bare, NOW)!.menu), ["Edit event page", "Preview event page"]);

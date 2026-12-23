@@ -1,7 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import type { GuestList as Saved } from "@tavaro/core/organizer";
+import type { ListChange } from "@tavaro/core/rules";
 import { sure } from "@tavaro/ui/sure";
+import { guestListsAction } from "@/app/actions";
 import * as G from "@/lib/guests";
 import type { Page } from "./GuestPages";
 import { Head, Problem, Said } from "./GuestPages";
@@ -12,32 +15,61 @@ import b from "./builder.module.css";
 import tix from "./tickets.module.css";
 import styles from "./guests.module.css";
 
+type Change = (x: ListChange) => Promise<string>; // what went wrong, or nothing
+
+/** The lists of an event still being tried out, kept in this browser. */
 export function GuestLists({ d, onChange, onGo }: Page) {
-  const lists = d.guests.lists;
+  const change: Change = async (x) => { onChange({ guests: { ...d.guests, lists: G.changeLists(d.guests.lists, x) } }); return ""; };
+  return (
+    <Lists lists={d.guests.lists} came={(g) => !!d.guests.arrived[`list/${g.id}`]} onChange={change} door="Your door team finds them under Check-in.">
+      <button type="button" className={tix.link} onClick={() => onGo("guests", "checkin")}>Go to check-in</button>
+    </Lists>
+  );
+}
+
+/** The lists of an event in the booking system, which the gate scanner uses. */
+export function SiteGuestLists({ event, lists, dates }: { event: string; lists: Saved[]; dates: number }) {
+  const change: Change = async (x) => guestListsAction(event, x).then((r) => r.error ?? "", () => "Couldn't reach the booking system. Check your connection and try again.");
+  const inside = new Set(lists.flatMap((l) => l.guests).filter((g) => g.arrived).map((g) => g.id));
+  return (
+    <Lists lists={lists.map((l) => ({ ...l, limit: l.most === null ? "" : String(l.most) }))} came={(g) => inside.has(g.id)} onChange={change} door="Gate staff find them by name in the scanner, under Guests.">
+      {dates > 1 && "They can come on every date."}
+    </Lists>
+  );
+}
+
+function Lists({ lists, came, door, children, onChange }: { lists: G.GuestList[]; came: (g: G.Listed) => boolean; door: string; children: ReactNode; onChange: Change }) {
   const [edit, setEdit] = useState<{ id: string; name: string; limit: string } | null>(null);
   const [said, setSaid] = useState("");
-  const save = (next: G.GuestList[], text: string) => { onChange({ guests: { ...d.guests, lists: next } }); setSaid(text); };
-  const came = (l: G.GuestList) => l.guests.filter((g) => d.guests.arrived[`list/${g.id}`]);
+  const [busy, setBusy] = useState(false);
+  /** Makes one change and says how it went. Returns whether it worked. */
+  const save = async (x: ListChange, text: string) => {
+    setBusy(true);
+    const wrong = await onChange(x);
+    setBusy(false);
+    setSaid(wrong || text);
+    return !wrong;
+  };
   const remove = async (l: G.GuestList) => {
-    if (came(l).length) return setSaid(`Someone on ${l.name} has already arrived, so the list can't be deleted.`);
-    if (await sure(`Delete ${l.name}${l.guests.length ? ` and its ${l.guests.length} ${l.guests.length === 1 ? "guest" : "guests"}` : ""}?\nThis can't be undone.`, "Delete list", true)) save(lists.filter((x) => x.id !== l.id), `${l.name} deleted.`);
+    if (l.guests.some(came)) return setSaid(`Someone on ${l.name} has already arrived, so the list can't be deleted.`);
+    if (await sure(`Delete ${l.name}${l.guests.length ? ` and its ${l.guests.length} ${l.guests.length === 1 ? "guest" : "guests"}` : ""}?\nThis can't be undone.`, "Delete list", true)) await save({ do: "delete", id: l.id }, `${l.name} deleted.`);
   };
   const problem = edit ? G.checkList(edit.name, edit.limit, lists, edit.id) : "";
   const start = () => setEdit({ id: "", name: "", limit: "" });
   return (
     <div className={b.main}>
-      <Head title="Guest lists" text="For press, artists, sponsors and friends. They come in free and don't use up tickets on sale.">{lists.length > 0 && <button type="button" className="btn solid sm" disabled={lists.length >= G.MAX_LISTS} onClick={start}>New list</button>}</Head>
+      <Head title="Guest lists" text="For press, artists, sponsors and friends. They come in free and don't use up tickets on sale.">{lists.length > 0 && <button type="button" className="btn solid sm" disabled={busy || lists.length >= G.MAX_LISTS} onClick={start}>New list</button>}</Head>
       <Said text={said} />
-      {!lists.length && <section className={tix.blank}><Icon of="quantity" /><h2>No guest lists yet</h2><p>Make one for each group, then add their names. Your door team finds them under Check-in.</p><button type="button" className="btn solid sm" onClick={start}>Create a guest list</button></section>}
-      {lists.map((l) => <List key={l.id} l={l} arrived={d.guests.arrived} onEdit={() => setEdit({ id: l.id, name: l.name, limit: l.limit })} onDelete={() => remove(l)} onSave={(guests, text) => save(lists.map((x) => (x.id === l.id ? { ...l, guests } : x)), text)} />)}
-      {lists.length > 0 && <p className={b.note}>{lists.reduce((n, l) => n + G.listPeople(l), 0)} people on guest lists. They come on top of your ticket numbers, so check the venue has room. <button type="button" className={tix.link} onClick={() => onGo("guests", "checkin")}>Go to check-in</button></p>}
+      {!lists.length && <section className={tix.blank}><Icon of="quantity" /><h2>No guest lists yet</h2><p>Make one for each group, then add their names. {door}</p><button type="button" className="btn solid sm" onClick={start}>Create a guest list</button></section>}
+      {lists.map((l) => <List key={l.id} l={l} came={came} busy={busy} onEdit={() => setEdit({ id: l.id, name: l.name, limit: l.limit })} onDelete={() => remove(l)} onSave={save} />)}
+      {lists.length > 0 && <p className={b.note}>{lists.reduce((n, l) => n + G.listPeople(l), 0)} people on guest lists. They come on top of your ticket numbers, so check the venue has room. {door} {children}</p>}
       {edit && (
         <Box title={edit.id ? "Edit guest list" : "New guest list"} onClose={() => setEdit(null)}>
           <form className={styles.form} noValidate onSubmit={(e) => {
             e.preventDefault();
-            if (problem) return;
-            const x = { name: edit.name.trim(), limit: edit.limit.trim() };
-            save(edit.id ? lists.map((l) => (l.id === edit.id ? { ...l, ...x } : l)) : [...lists, { id: G.newId(), ...x, guests: [] }], `${x.name} ${edit.id ? "saved" : "created. Now add its guests"}.`);
+            if (problem || busy) return;
+            const name = edit.name.trim();
+            void save({ do: "save", id: edit.id, name, most: edit.limit.trim() ? Number(edit.limit) : null }, `${name} ${edit.id ? "saved" : "created. Now add its guests"}.`);
             setEdit(null);
           }}>
             <Field label="Name of the list" value={edit.name} max={60} set={(name) => setEdit({ ...edit, name })} placeholder="Press" />
@@ -51,13 +83,14 @@ export function GuestLists({ d, onChange, onGo }: Page) {
   );
 }
 
-function List({ l, arrived, onEdit, onDelete, onSave }: { l: G.GuestList; arrived: G.Guests["arrived"]; onEdit: () => void; onDelete: () => void; onSave: (guests: G.Listed[], text: string) => void }) {
+function List({ l, came, busy, onEdit, onDelete, onSave }: { l: G.GuestList; came: (g: G.Listed) => boolean; busy: boolean; onEdit: () => void; onDelete: () => void; onSave: (x: ListChange, text: string) => Promise<boolean> }) {
   const [f, setF] = useState({ name: "", email: "", plus: "" });
   const [bad, setBad] = useState("");
   const [paste, setPaste] = useState<string | null>(null);
   const [skipped, setSkipped] = useState<string[]>([]);
   const n = G.listPeople(l);
-  const add = () => {
+  const add = async () => {
+    if (busy) return;
     // The same reader as pasting, so both follow one set of rules. A comma in a name would split it.
     const extra = f.plus.trim() || "0";
     if (!/^\d+$/.test(extra)) return setBad("Enter how many extra people as a number.");
@@ -65,13 +98,13 @@ function List({ l, arrived, onEdit, onDelete, onSave }: { l: G.GuestList; arrive
     const { guests, skipped: no } = G.readGuests([f.name.replace(/[,;\t]/g, " "), f.email, extra].join(","), l);
     if (!guests.length) return setBad(no[0] ? `Not added: ${no[0].replace("Line 1: ", "")}.` : "Enter a name.");
     setBad("");
-    setF({ name: "", email: "", plus: "" });
-    onSave([...l.guests, ...guests], `${guests[0].name} is on ${l.name}.`);
+    if (await onSave({ do: "add", id: l.id, guests }, `${guests[0].name} is on ${l.name}.`)) setF({ name: "", email: "", plus: "" });
   };
-  const addMany = () => {
+  const addMany = async () => {
+    if (busy) return;
     const { guests, skipped: no } = G.readGuests(paste ?? "", l);
     setSkipped(no);
-    if (guests.length) onSave([...l.guests, ...guests], `${guests.length} added to ${l.name}.${no.length ? ` ${no.length} left out.` : ""}`);
+    if (guests.length && !(await onSave({ do: "add", id: l.id, guests }, `${guests.length} added to ${l.name}.${no.length ? ` ${no.length} left out.` : ""}`))) return setSkipped(["Nothing was added. Close this to see why, then try again."]);
     if (!no.length) setPaste(null);
     else setPaste((paste ?? "").split(/\r?\n/).filter((_, i) => no.some((x) => x.startsWith(`Line ${i + 1}:`))).join("\n")); // only what still needs fixing
   };
@@ -82,7 +115,7 @@ function List({ l, arrived, onEdit, onDelete, onSave }: { l: G.GuestList; arrive
       {l.guests.length > 0 && (
         <Paged className={styles.names}>{l.guests.map((g) => (
           <li key={g.id}><span><strong>{g.name}{g.plus > 0 && ` + ${g.plus}`}</strong>{g.email && <small>{g.email}</small>}</span>
-            {arrived[`list/${g.id}`] ? <span className={b.note}>Arrived</span> : <button type="button" className={tix.link} aria-label={`Remove ${g.name}`} onClick={() => onSave(l.guests.filter((x) => x.id !== g.id), `${g.name} is off ${l.name}.`)}>Remove</button>}</li>
+            {came(g) ? <span className={b.note}>Arrived</span> : <button type="button" className={tix.link} aria-label={`Remove ${g.name}`} disabled={busy} onClick={() => onSave({ do: "remove", id: l.id, guest: g.id }, `${g.name} is off ${l.name}.`)}>Remove</button>}</li>
         ))}</Paged>
       )}
       <form className={styles.addrow} noValidate autoComplete="off" onSubmit={(e) => { e.preventDefault(); add(); }}>

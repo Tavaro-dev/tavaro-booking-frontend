@@ -30,7 +30,7 @@ export function EventMenu({ live, site, tickets, step, tab, onGo, onPreview, chi
         {tickets && (
           <nav aria-label="Event pages">
             {live && !site && <ul>{item(["Dashboard", "dashboard", ""])}</ul>}
-            {site && <ul>{[["Dashboard", ""], ["Bookings", "/bookings"]].map(([label, at]) => <li key={label}><Link className={`${styles.item} ${styles.out}`} href={`/events/${site}${at}`}>{label}</Link></li>)}</ul>}
+            {site && <ul>{[["Dashboard", ""], ["Bookings", "/bookings"], ["Guest lists", "/guest-lists"]].map(([label, at]) => <li key={label}><Link className={`${styles.item} ${styles.out}`} href={`/events/${site}${at}`}>{label}</Link></li>)}</ul>}
             {group("Tickets", TICKETS)}
             {group("Order options", ORDERS)}
             {group("Money", MONEY)}

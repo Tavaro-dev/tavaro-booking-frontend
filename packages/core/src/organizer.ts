@@ -7,7 +7,7 @@ import { db } from "./db.ts";
 import { usage } from "./events.ts";
 import { OrderError } from "./orders.ts";
 import { BuiltEventSchema, SettingsSchema } from "./offer.ts";
-import { EventInputSchema, SlotInputSchema, StaffInputSchema, TicketTypeInputSchema, type Role, type TicketType } from "./rules.ts";
+import { EventInputSchema, ListChangeSchema, SlotInputSchema, StaffInputSchema, TicketTypeInputSchema, type Role, type TicketType } from "./rules.ts";
 
 function read<S extends z.ZodType>(schema: S, input: unknown): z.output<S> {
   const parsed = schema.safeParse(input);
@@ -135,6 +135,11 @@ export async function saveBuiltEvent(staffId: string, input: unknown, photo: Pho
       const was = keep[position];
       const [kept] = was ? await tx<{ id: string }[]>`update ticket_types set ${tx(row)} where id = ${was} returning id` : [];
       tickets.push((kept ?? (await tx<{ id: string }[]>`insert into ticket_types ${tx({ ...row, event_id: id })} returning id`)[0]).id);
+    }
+    // From then on they are changed on the event's own page, so sending the event again never touches them.
+    if (!old) for (const { guests, ...list } of x.lists) {
+      const [{ id: list_id }] = await tx<{ id: string }[]>`insert into guest_lists ${tx({ ...list, event_id: id })} returning id`;
+      if (guests.length) await tx`insert into list_guests ${tx(guests.map((g) => ({ ...g, list_id })))} on conflict do nothing`;
     }
     return { id, tickets };
   });
@@ -306,6 +311,45 @@ export async function listBookings(eventId: string, search = "", limit = 100_000
     where s.event_id = ${eventId} and o.status in ('paid', 'refund_due', 'refunded')
       and position(${q} in lower(concat_ws(' ', o.code, o.name, o.email, o.phone))) > 0
     group by o.id, s.starts_at order by o.paid_at desc limit ${limit}`;
+}
+
+// ---- Guest lists
+
+export type GuestList = { id: string; name: string; most: number | null; guests: { id: string; name: string; email: string; plus: number; /** People let in, over every date. */ arrived: number }[] };
+export async function listGuestLists(eventId: string): Promise<GuestList[]> {
+  return db()<GuestList[]>`
+    select l.id, l.name, l.most, coalesce(json_agg(json_build_object('id', g.id, 'name', g.name, 'email', g.email, 'plus', g.plus,
+      'arrived', (select count(*) from list_entries where guest_id = g.id)) order by g.position) filter (where g.id is not null), '[]') as guests
+    from guest_lists l left join list_guests g on g.list_id = l.id where l.event_id = ${eventId} group by l.id order by l.position`;
+}
+
+const arrived = (e: unknown) => { throw e instanceof postgres.PostgresError && e.code === "23503" ? new OrderError("Someone here has already arrived, so this has to stay.") : e; };
+export async function changeGuestLists(staffId: string, eventId: string, input: unknown) {
+  const x = read(ListChangeSchema, input);
+  // The log says what was done, never a guest's email.
+  const detail = x.do === "save" ? { name: x.name, most: x.most } : x.do === "add" ? { list: x.id, guests: x.guests.length } : { list: x.id };
+  await change(staffId, `list.${x.do}`, eventId, detail, async (tx) => {
+    if (x.do === "save" && !x.id) {
+      found(await tx`select 1 from events where id = ${eventId} and status <> 'cancelled' for update`);
+      const [{ n }] = await tx`select count(*)::int as n from guest_lists where event_id = ${eventId}`;
+      if (n >= 50) throw new OrderError("An event can have 50 guest lists.");
+      await tx`insert into guest_lists ${tx({ event_id: eventId, name: x.name, most: x.most })}`;
+      return;
+    }
+    // Locked, so two people adding at once can't go over its limit.
+    const [list] = await tx<{ id: string; most: number | null }[]>`select id, most from guest_lists where id::text = ${x.id} and event_id = ${eventId} for update`;
+    found(list ? [list] : []);
+    if (x.do === "delete") await tx`delete from guest_lists where id = ${list.id}`.catch(arrived);
+    if (x.do === "remove") found(await tx`delete from list_guests where id::text = ${x.guest} and list_id = ${list.id} returning id`.catch(arrived));
+    if (x.do === "save") await tx`update guest_lists set ${tx({ name: x.name, most: x.most })} where id = ${list.id}`;
+    if (x.do === "add") await tx`insert into list_guests ${tx(x.guests.map((g) => ({ ...g, list_id: list.id })))}`;
+    if (x.do === "save" || x.do === "add") {
+      const [{ n, people }] = await tx`select count(*)::int as n, coalesce(sum(1 + plus), 0)::int as people from list_guests where list_id = ${list.id}`;
+      const most = x.do === "save" ? x.most : list.most;
+      if (most !== null && people > most) throw new OrderError(`That makes ${people} people, and the list takes ${most}.`);
+      if (n > 2000) throw new OrderError("A list can have 2,000 guests. Start another one.");
+    }
+  });
 }
 
 // ---- Staff

@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { changePassword, getStaff, signIn, signOut } from "@tavaro/core/auth";
 import { OrderError } from "@tavaro/core/orders";
 import * as org from "@tavaro/core/organizer";
+import type { ListChange } from "@tavaro/core/rules";
 import type { Result } from "@tavaro/ui/ActionForm";
 import { run } from "@/lib/run";
 import { COOKIE, COOKIE_SCOPE, SCANNER_URL } from "@/lib/session";
@@ -104,6 +105,10 @@ export async function updateTicketTypeAction(_: Result, form: FormData) {
 }
 export async function deleteTicketTypeAction(_: Result, form: FormData) {
   return run(async (me) => (await org.deleteTicketType(me.id, id(form)), "Deleted."));
+}
+
+export async function guestListsAction(eventId: string, change: ListChange) {
+  return run(async (me) => (await org.changeGuestLists(me.id, String(eventId), change), "Saved."));
 }
 
 export async function cancelBookingAction(_: Result, form: FormData) {
