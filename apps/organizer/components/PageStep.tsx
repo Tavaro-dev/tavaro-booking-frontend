@@ -6,6 +6,7 @@ import { shrink } from "@/lib/image";
 import type { Blocker } from "@/lib/publish";
 import * as T from "@/lib/tickets";
 import type { Draft } from "./EventBuilder";
+import { EventDates } from "./EventDates";
 import { EventOrganizer } from "./Organizers";
 import { Field, Part } from "./TicketsStep";
 import b from "./builder.module.css";
@@ -15,9 +16,7 @@ import styles from "./page.module.css";
 
 const AGES = ["All ages allowed", "18 and over", "21 and over", "Parent or guardian needed"];
 const PARKING = ["Free parking", "Paid parking", "No parking options"];
-const TYPES = [["single", "Happens once"], ["recurring", "Repeats, or runs over several days"]] as const;
 const PLACES = [["venue", "At a venue"], ["online", "Online"], ["tba", "To be announced"]] as const;
-const day = (at: string) => new Date(`${at}T00:00:00Z`).toLocaleDateString("en-IN", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long", year: "numeric" });
 const clock = (at: string) => T.showTime(`2027-01-01T${at}`).split(", ").at(-1);
 
 /** The sections in order, for the menu on the left. The first four are needed before publishing. */
@@ -93,16 +92,7 @@ export function PageStep({ d, missing, saved, other, onChange, onReplace, onPrev
       </div>
 
       <Part id="when" title="Date and time" text="All times are India time.">
-        <Pick label="How often" value={d.type} options={TYPES} set={(type) => onChange({ type })} />
-        <div className={styles.times}>
-          <label className={b.field}>Starts<input type="date" value={d.startDate} onChange={(e) => onChange({ startDate: e.target.value })} /></label>
-          <label className={b.field}>Start time<input type="time" value={d.startTime} onChange={(e) => onChange({ startTime: e.target.value })} /></label>
-          <label className={b.field}>Ends<input type="date" value={d.endDate} min={d.startDate} onChange={(e) => onChange({ endDate: e.target.value })} /></label>
-          <label className={b.field}>End time<input type="time" value={d.endTime} onChange={(e) => onChange({ endTime: e.target.value })} /></label>
-        </div>
-        {why("when", tried || !!d.startDate) ?? (d.startDate
-          ? <p className={styles.read}>{day(d.startDate)}{d.startTime && `, ${clock(d.startTime)}`}{d.endDate && d.endDate !== d.startDate ? ` to ${day(d.endDate)}${d.endTime && `, ${clock(d.endTime)}`}` : d.endTime && ` to ${clock(d.endTime)}`}</p>
-          : <p className={b.note}>Leave the end date empty if it ends the same day.</p>)}
+        <EventDates d={d} onChange={onChange}>{why("when", tried || !!d.startDate)}</EventDates>
       </Part>
 
       <Part id="where" title="Place" text="Where people should go.">

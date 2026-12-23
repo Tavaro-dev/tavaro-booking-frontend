@@ -88,6 +88,23 @@
 
 .ticket-code { font-size: 13px; letter-spacing: 0.08em; font-variant-numeric: tabular-nums; }
 
+/* In the PDF: a maroon ticket with its QR on a white stub. */
+@media print {
+  .ticket-confirm.ticket-confirm { max-width: none; padding: 0; text-align: left; }
+  .ticket-confirm > :global(.eyebrow) { display: none; }
+  .ticket-confirm > * { margin-inline: 0; max-width: none; }
+  .ticket-grid.ticket-grid { grid-template-columns: 1fr; gap: 16px; margin: 24px 0; }
+  .ticket-receipt.ticket-receipt { max-width: none; padding: 20px 24px; border: 1px solid var(--surface-line); break-inside: avoid; }
+  .ticket.ticket {
+    position: relative; display: grid; align-content: center; min-height: 192px; padding: 0 190px 0 0; border: 1px solid var(--brand-maroon);
+    background: var(--brand-maroon); text-align: left; -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .ticket > p { margin: 0; padding: 0 28px; font-size: 13px; line-height: 1.7; color: #f7f2e7; }
+  .ticket > p:first-child { padding-bottom: 8px; font-size: 27px; line-height: 1.2; }
+  .ticket > .ticket-code { padding-top: 10px; color: #e3c98f; }
+  .ticket.ticket img { position: absolute; inset: 0 0 0 auto; width: 190px; margin: 0; padding: 16px; border-left: 2px dashed var(--brand-maroon); }
+}
+
 .hold { font-variant-numeric: tabular-nums; }
 
 }

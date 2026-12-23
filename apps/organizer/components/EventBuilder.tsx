@@ -21,9 +21,10 @@ import { PublishStep } from "./PublishStep";
 import { Reports } from "./Reports";
 import { TicketsStep } from "./TicketsStep";
 import { EventMenu } from "./EventMenu";
+import { comingDates, datesOf, dayName, lastStart, repeats, startOf, whenText } from "@/lib/dates";
 import { EMPTY, KEY, loadDraft } from "@/lib/draft";
 import { loadSettings, newDraft, profileOf, saveSettings } from "@/lib/settings";
-import { totals, type Guests } from "@/lib/guests";
+import { busiest, type Guests } from "@/lib/guests";
 import type { Options } from "@/lib/options";
 import { TEMPLATES } from "@/lib/templates";
 import * as P from "@/lib/publish";
@@ -32,8 +33,8 @@ import * as T from "@/lib/tickets";
 
 // FRONT END ONLY: nothing here is sent anywhere. The draft is kept in this browser until the backend is connected.
 export type Draft = {
-  title: string; summary: string; cover: string; type: "single" | "recurring";
-  startDate: string; startTime: string; endDate: string; endTime: string;
+  title: string; summary: string; cover: string; type: "single" | "days" | "recurring";
+  startDate: string; startTime: string; endDate: string; endTime: string; /** For an event that repeats: the days it is on, soonest first. */ dates: string[];
   where: "venue" | "online" | "tba"; place: string; link: string;
   overview: string; age: string; door: string; parking: string;
   faqs: { q: string; a: string }[]; lineup: string[]; agenda: { time: string; title: string }[]; setup: T.Setup; pub: P.Publishing; options: Options; guests: Guests;
@@ -85,7 +86,8 @@ export function EventBuilder({ template, admin }: { template?: string; admin: bo
   const fix = (to: P.Step, at?: string) => { if (to === "page") part.current = at ?? ""; go(to, to === "page" ? undefined : at); };
   useEffect(() => { if (step === "page" && part.current) { document.getElementById(part.current)?.scrollIntoView(); part.current = ""; } }, [step]);
   const clear = () => { localStorage.removeItem(KEY); setD(newDraft(loadSettings())); setSaved(""); show("page"); };
-  const start = P.startOf(d);
+  const dates = repeats(d) ? d.dates.length : 1;
+  const start = lastStart(d); // ticket sales run until then
   const state = P.stateOf(d.pub, now);
   const hasTickets = d.setup.tickets.length > 0;
 
@@ -95,14 +97,14 @@ export function EventBuilder({ template, admin }: { template?: string; admin: bo
         <Link href="/" className={styles.back}>← All events</Link>
         <div className={styles.summary}>
           <h2>{d.title.trim() || "Untitled event"}</h2>
-          <p>{d.startDate ? T.showTime(start) : "Date not set"}</p>
+          <p>{whenText(d, now)}</p>
           <p><span className={styles.flag}>{state === "draft" ? "Draft" : state === "scheduled" ? "Scheduled" : "Published"}</span></p>
         </div>
         <EventMenu live={state !== "draft"} tickets={hasTickets} step={step} tab={tab} onGo={go} onPreview={() => setPreview(true)}>
         <ol className={styles.steps} aria-label="Steps">
           <li><button type="button" className={styles.step} aria-current={step === "page" ? "step" : undefined} data-done={ready ? "" : undefined} onClick={() => go("page")}><span className={styles.dot}>{ready ? "✓" : 1}</span><span>Build event page<small>Add the details people need to decide</small></span></button>
             {step === "page" && <ul className={styles.parts}>{partsOf(d, missing).map((x) => <li key={x.id}><a href={`#${x.id}`} data-done={x.done ? "" : undefined}>{x.label}{x.done && <span aria-label="done">✓</span>}</a></li>)}</ul>}</li>
-          <li><button type="button" className={styles.step} aria-current={step === "tickets" && !tab ? "step" : undefined} data-done={hasTickets ? "" : undefined} disabled={!ready && !hasTickets} onClick={() => go("tickets")}><span className={styles.dot}>{hasTickets ? "✓" : 2}</span><span>Add tickets<small>{hasTickets ? `${d.setup.tickets.length} ${d.setup.tickets.length === 1 ? "type" : "types"}, ${T.capacity(d.setup)} people` : "Prices, quantities and discounts"}</small></span></button></li>
+          <li><button type="button" className={styles.step} aria-current={step === "tickets" && !tab ? "step" : undefined} data-done={hasTickets ? "" : undefined} disabled={!ready && !hasTickets} onClick={() => go("tickets")}><span className={styles.dot}>{hasTickets ? "✓" : 2}</span><span>Add tickets<small>{hasTickets ? `${d.setup.tickets.length} ${d.setup.tickets.length === 1 ? "type" : "types"}, ${T.capacity(d.setup)} people${dates > 1 ? " a date" : ""}` : "Prices, quantities and discounts"}</small></span></button></li>
           <li><button type="button" className={styles.step} aria-current={step === "publish" && !tab ? "step" : undefined} data-done={state !== "draft" ? "" : undefined} disabled={!hasTickets} onClick={() => go("publish")}><span className={styles.dot}>{state !== "draft" ? "✓" : 3}</span><span>Publish<small>Review it, then let people book</small></span></button></li>
         </ol>
         </EventMenu>
@@ -110,7 +112,7 @@ export function EventBuilder({ template, admin }: { template?: string; admin: bo
 
       {preview && <Preview d={d} start={start} onClose={closePreview} />}
 
-      {step === "tickets" ? <TicketsStep s={d.setup} start={start} live={state !== "draft"} sold={totals(d, now).sold} missing={P.blockers(d, now).filter((x) => x.step === "tickets").map((x) => x.text)} tab={tab} onTab={toTab} onChange={saveSetup} onNext={() => go(state === "draft" ? "publish" : "dashboard")} onPreview={() => setPreview(true)} />
+      {step === "tickets" ? <TicketsStep s={d.setup} dates={dates} start={start} live={state !== "draft"} sold={busiest(d, now)} missing={P.blockers(d, now).filter((x) => x.step === "tickets").map((x) => x.text)} tab={tab} onTab={toTab} onChange={saveSetup} onNext={() => go(state === "draft" ? "publish" : "dashboard")} onPreview={() => setPreview(true)} />
       : step === "dashboard" ? <EventDashboard admin={admin} d={d} onChange={(pub) => change({ pub })} onGo={go} />
       : step === "guests" ? <GuestPages d={d} tab={tab} onChange={change} onGo={go} />
       : step === "reports" ? <Reports d={d} tab={tab} onChange={change} onGo={go} />
@@ -143,8 +145,10 @@ function Preview({ d, start, onClose }: { d: Draft; start: string; onClose: () =
   const off = d.options.offline;
   const offline = shown.some((t) => t.kind === "paid" && (off.all || off.to.includes(t.id))) ? waysOn(off) : [];
   useEffect(() => { ref.current?.showModal(); }, []);
+  const hours = start && `${fmtTime(startOf(d, now).slice(11))}${d.endTime ? ` to ${fmtTime(d.endTime)}` : ""}`;
+  const dates = repeats(d) ? comingDates(d, now) : [];
   const where = d.where === "venue" ? d.place : d.where === "online" ? "Online" : "To be announced";
-  const missing = [!d.cover && "a cover photo", !d.title.trim() && "a title", !d.startDate && "a date", !d.overview.trim() && "an overview", !shown.length && "a ticket guests can see"].filter(Boolean);
+  const missing = [!d.cover && "a cover photo", !d.title.trim() && "a title", !start && "a date", !d.overview.trim() && "an overview", !shown.length && "a ticket guests can see"].filter(Boolean);
   return (
     <dialog ref={ref} className={styles.dialog} onClose={onClose} onClick={(e) => { if (e.target === ref.current) ref.current?.close(); }} aria-label="Event page preview">
       <div className={styles.pbar}>
@@ -162,7 +166,7 @@ function Preview({ d, start, onClose }: { d: Draft; start: string; onClose: () =
           <h2>{d.title.trim() || "Event title"}</h2>
           <p className={styles.plede}>{d.summary.trim() || "A short, clear sentence about your event."}</p>
           <dl className={styles.pfacts}>
-            <div><dt>When</dt><dd>{d.startDate ? `${fmtDate(d.startDate)} · ${fmtTime(d.startTime)}${d.endTime ? ` to ${fmtTime(d.endTime)}` : ""}` : "Date not set"}</dd></div>
+            <div><dt>When</dt><dd>{!start ? "Date not set" : repeats(d) ? `${datesOf(d).length === 1 ? fmtDate(d.dates[0]) : `${dayName(d.dates[0], { day: "numeric", month: "short" })} to ${dayName(d.dates.at(-1)!, { day: "numeric", month: "short", year: "numeric" })}, on ${d.dates.length} dates`} · ${hours}` : d.type === "days" && d.endDate ? `${fmtDate(d.startDate)}, ${fmtTime(d.startTime)} to ${fmtDate(d.endDate)}${d.endTime && `, ${fmtTime(d.endTime)}`}` : `${fmtDate(d.startDate)} · ${hours}`}</dd></div>
             <div><dt>Where</dt><dd>{where || "Place not set"}</dd></div>
             {d.age && <div><dt>Age</dt><dd>{d.age}</dd></div>}
             {d.door && <div><dt>Doors</dt><dd>{d.door} minutes before start</dd></div>}
@@ -172,6 +176,7 @@ function Preview({ d, start, onClose }: { d: Draft; start: string; onClose: () =
           {d.lineup.length > 0 && <><h3>Lineup</h3><p>{d.lineup.join(" · ")}</p></>}
           {d.agenda.length > 0 && <><h3>Agenda</h3><ul className={styles.plist}>{d.agenda.map((a, i) => <li key={i}><b>{fmtTime(a.time)}</b> {a.title}</li>)}</ul></>}
           {d.faqs.length > 0 && <><h3>Questions</h3>{d.faqs.map((f, i) => <p key={i}><b>{f.q}</b><br />{f.a}</p>)}</>}
+          {dates.length > 0 && <><h3>Choose a date</h3><ul className={styles.pdates}>{dates.slice(0, 8).map((x, i) => <li key={x} data-on={i ? undefined : ""}>{dayName(x, { weekday: "short" })}<b>{dayName(x, { day: "numeric" })}</b>{dayName(x, { month: "short" })}</li>)}</ul>{dates.length > 8 && <p>And {dates.length - 8} more {dates.length === 9 ? "date" : "dates"}</p>}</>}
           {shown.length > 0 && <><h3>Tickets</h3><ul className={tix.ptickets}>{shown.map((t) => {
             const price = T.shownPrice(t, d.setup, start, now);
             const tax = withTax(d.options.tax, t, price);

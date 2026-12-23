@@ -22,7 +22,7 @@ export function allBookings(d: Draft | null, past: Past, now: string): Entry[] {
     const total = b.paid / 100;
     return {
       code, kind: "online", event: b.event, mine: false, name: past.edits[code]?.name ?? c.name, email: past.edits[code]?.email ?? c.email, phone: c.phone, at: `${b.when}T${10 + ((Number(c.id) + i) % 10)}:${10 + Number(c.id)}`,
-      lines: [{ ticket: "", name: "General Admission", count: b.people, admits: 1, price: total / b.people }], extras: [], total, status: b.status === "refunded" || past.refunded.includes(code) ? "refunded" : "paid", pay: "Paid online",
+      lines: [{ ticket: "", name: "General Admission", count: b.people, admits: 1, price: total / b.people }], extras: [], total, status: b.status === "refunded" || past.refunded.includes(code) ? "refunded" : "paid", pay: "Paid online", on: "",
     };
   }));
   return [...mine, ...older].sort((a, b) => b.at.localeCompare(a.at));

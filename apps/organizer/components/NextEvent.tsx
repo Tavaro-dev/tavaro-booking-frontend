@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { loadDraft } from "@/lib/draft";
 import * as G from "@/lib/guests";
 import * as H from "@/lib/home";
+import { allPlaces } from "@/lib/dates";
 import * as T from "@/lib/tickets";
 import admin from "@tavaro/ui/admin.module.css";
 import styles from "./home.module.css";
@@ -18,7 +19,7 @@ export function NextEvent({ booked, now: loaded }: { booked: H.Upcoming | null; 
   useEffect(() => {
     const at = T.indiaNow();
     const d = loadDraft();
-    const mine = d && H.fromDraft(d, at, G.totals(d, at).people, T.capacity(d.setup));
+    const mine = d && H.fromDraft(d, at, G.totals(d, at).people, allPlaces(d));
     setNow(at); // eslint-disable-line react-hooks/set-state-in-effect -- the browser's saved event is only known after hydration
     if (mine && (!booked || mine.start < booked.start)) setE(mine);
   }, [booked]);

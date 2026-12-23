@@ -19,6 +19,8 @@
 
 @media (min-width: 1280px) { .find { grid-template-columns: repeat(4, minmax(0, 1fr)); } .find[data-three] { grid-template-columns: 2fr 1fr 1fr; } .find[data-three] > :first-child { grid-column: auto; } }
 
+.date { max-width: 320px; }
+
 .bar { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 20px; padding: 14px 16px; background: var(--surface-2); font-size: 14px; }
 
 .bar span { color: var(--on-surface-muted); }
@@ -108,10 +110,14 @@
 
 .square { display: inline-block; width: 18px; height: 18px; border: 1px solid var(--on-surface-muted); }
 
-/* On paper: black on white in either theme, and no row split over two pages. */
+/* On paper: no row split over two pages. */
 @media print {
-  .sheet { --on-surface: #000; --on-surface-muted: #333; --surface-line: #999; padding: 0; border: 0; color: #000; }
+  .sheet, .sheet.sheet > div:has(table) { padding: 0; border: 0; }
+  .sheet li { break-inside: avoid; }
+  .bar.bar { padding-inline: 0; }
   .sheet tr { break-inside: avoid; }
+  .sheet.sheet :is(td, th) { padding-block: 8px; font-size: 12px; }
+  .sheet.sheet td small { font-size: 11px; }
 }
 
 }

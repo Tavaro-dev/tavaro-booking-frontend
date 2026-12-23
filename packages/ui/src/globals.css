@@ -3231,10 +3231,43 @@ img[data-nimg="fill"]:not(.tw\:object-contain):not([src*=".png"]) {
 }
 
 
-/* Printing a ticket page: just the tickets, on white. */
+/* On paper and in a PDF: the Tavaro band on top, then the page in its light colours whichever theme is on. */
+.paper-band, .paper-only { display: none !important; }
+
 @media print {
+  @page {
+    size: A4;
+    margin: 14mm 14mm 18mm;
+
+    @bottom-left { content: "Tavaro"; font: 600 10pt var(--font-display); color: #671c33; }
+    @bottom-right { content: "Page " counter(page) " of " counter(pages); font: 9pt var(--font-sans); color: #5d5348; }
+  }
+
+  :root:root:root, :root:root:root .on-dark {
+    color-scheme: light;
+    --surface: #fff;
+    --surface-2: #f6f1e6;
+    --on-surface: #1d1512;
+    --on-surface-2: #1d1512;
+    --on-surface-muted: #5d5348;
+    --on-surface-emphasis: var(--brand-maroon);
+    --surface-line: #d9c9a8;
+    --accent-ink: var(--brand-maroon);
+  }
+
   .site-header, footer, .no-print { display: none !important; }
-  body, .section { background: #fff !important; color: #000 !important; padding: 0 !important; }
+  html, body, .section { background: #fff !important; color: #1d1512 !important; padding: 0 !important; }
+  .section { min-height: 0 !important; }
+  .section .container { max-width: none; padding-inline: 0 !important; }
+  .paper-only { display: block !important; margin-bottom: 14px; font-family: var(--font-display); font-size: 24px; line-height: 1.2; }
+
+  .paper-band {
+    display: flex !important; align-items: center; justify-content: space-between; gap: 24px; margin-bottom: 26px; padding: 16px 24px;
+    border-bottom: 3px solid var(--brand-gold); background: var(--brand-maroon); color: var(--brand-gold);
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .paper-band .logo-art { box-sizing: content-box; width: 104px; padding: 4px; background-clip: content-box; -webkit-mask-origin: content-box; mask-origin: content-box; } /* the padding keeps a hairline off the logo's edge */
+  .paper-band p { font-size: 13px; line-height: 1.6; text-align: right; color: #f7f2e7; }
 }
 
 :root[data-theme="dark"] { --accent-ink: var(--gold); }

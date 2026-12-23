@@ -7,6 +7,7 @@ import { downloadCsv } from "@/lib/csv";
 import * as G from "@/lib/guests";
 import * as P from "@/lib/publish";
 import * as R from "@/lib/reports";
+import { repeats } from "@/lib/dates";
 import * as T from "@/lib/tickets";
 import { Columns, when } from "./EventDashboard";
 import { fileName, Head, NotLive, Problem, Sample, type Page } from "./GuestPages";
@@ -78,7 +79,7 @@ export function Sheet({ title, r }: { title: string; r: R.Report }) {
   const cell = (c: R.Col) => (c.head === "Booking" ? styles.code : right(c.as));
   return (
     <section className={guests.sheet} data-rows="">
-      <h2 className={styles.paper}>{title}</h2>
+      <h2 className="paper-only">{title}</h2>
       <div className={`${styles.wide} ${styles.sheet}`} tabIndex={0} role="region" aria-label={title}><table className={`${admin.table} ${admin.stack}`}>
         <thead><tr>{cols.map((c) => <th key={c.head} className={right(c.as)}>{c.head.replace(", ₹", "")}</th>)}</tr></thead>
         <tbody>
@@ -115,7 +116,7 @@ function One({ id, d, now, onChange, onGo }: Page & { id: R.Id; now: string }) {
       ) : <p className={opt.empty}>{info.empty}</p>}
       {id === "orders" && r.rows.length > 0 && <p className={b.note}>The last row adds up bookings that are paid. Unpaid and refunded ones are listed but not counted. The download also has each guest&apos;s email, phone number and how they paid.</p>}
       {id === "addons" && r.rows.length > 0 && <p className={b.note}>Guests&apos; emails and phone numbers are in the download.</p>}
-      {id === "places" && r.rows.length > 0 && <p className={b.note}>&ldquo;Left&rdquo; is what you can still sell. It can be lower than the other numbers suggest when a section or the whole event is nearly full. Unpaid bookings count as booked while their place is held. {num(T.capacity(d.setup))} people fit in all.</p>}
+      {id === "places" && r.rows.length > 0 && <p className={b.note}>&ldquo;Left&rdquo; is what you can still sell. It can be lower than the other numbers suggest when a section or the whole event is nearly full. Unpaid bookings count as booked while their place is held. {num(T.capacity(d.setup))} people fit in {repeats(d) && d.dates.length > 1 ? "on each date" : "all"}.</p>}
       {tax && (id === "orders" || id === "tickets") && <p className={b.note}>GST is worked out on tickets from your tax settings. It isn&apos;t worked out on add-ons, or on guests you added yourself. Check with your accountant before you file.</p>}
     </div>
   );

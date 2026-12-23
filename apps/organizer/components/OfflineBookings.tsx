@@ -41,7 +41,7 @@ export function OfflineBookings({ d, onChange, onGo }: { d: Draft; onChange: (o:
 
   const save = (part: Partial<typeof o>, text: string) => { setNow(T.indiaNow()); onChange({ ...d.options, offline: { ...o, ...part } }); setSaid(text); };
   const pay = async (x: F.Booking) => {
-    if (x.status === "late" && leftOf(d, now)[x.ticket] < x.count) return setSaid(`${x.name}'s place has been taken since, and there aren't ${x.count} ${x.ticketName} left. Add more tickets first.`);
+    if (x.status === "late" && leftOf(d, now, x.on)[x.ticket] < x.count) return setSaid(`${x.name}'s place has been taken since, and there aren't ${x.count} ${x.ticketName} left. Add more tickets first.`);
     if (x.status === "late" && !(await sure(`Mark ${x.code} as paid?\n${x.name}'s time to pay ran out, and the place went back on sale. This gives it back to them.`, "Mark as paid"))) return;
     save({ paid: { ...o.paid, [x.code]: T.indiaNow() } }, `${x.code} marked as paid. ${x.way === "venue" ? `${x.name} is all set.` : `Once emails are connected, ${x.name} will get their ticket.`}`);
   };

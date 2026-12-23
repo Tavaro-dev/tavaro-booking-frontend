@@ -80,12 +80,6 @@
 
 .pick button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 
-.times { display: grid; gap: 14px; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
-
-.times label { grid-template-columns: minmax(0, 1fr); }
-
-.read { padding-left: 14px; border-left: 2px solid var(--gold); font-size: 16px; }
-
 .short { max-width: 300px; }
 
 .long { resize: vertical; line-height: 1.6; }

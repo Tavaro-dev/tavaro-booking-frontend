@@ -1,4 +1,5 @@
 import type { Draft } from "../components/EventBuilder.tsx";
+import { endOf } from "./dates.ts";
 import { refundBy, startOf, stateOf, takesMoney } from "./publish.ts";
 import { hoursBefore } from "./tickets.ts";
 
@@ -41,8 +42,8 @@ export const weeks = (daily: number[]) => {
 
 /** The event kept in this browser, once it is published and until it ends. */
 export function fromDraft(d: Draft, now: string, sold: number, capacity: number): Upcoming | null {
-  const start = startOf(d);
-  const end = d.endDate ? `${d.endDate}T${d.endTime || "23:59"}` : `${start.slice(0, 10)}T23:59`;
+  const start = startOf(d, now);
+  const end = endOf(d);
   if (!start || stateOf(d.pub, now) === "draft" || end <= now) return null;
   const seen = d.setup.tickets.filter((t) => !t.hidden).map((t) => t.from);
   return {

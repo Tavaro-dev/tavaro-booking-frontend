@@ -8,11 +8,13 @@ import * as G from "@/lib/guests";
 import { okEmail, sampleAnswers } from "@/lib/options";
 import * as P from "@/lib/publish";
 import { slug } from "@/lib/sales";
+import { comingDates, dayName, repeats } from "@/lib/dates";
 import * as T from "@/lib/tickets";
 import { CheckIn, DoorList } from "./Door";
 import type { Draft } from "./EventBuilder";
 import { GuestEmails } from "./GuestEmails";
 import { GuestLists } from "./GuestLists";
+import { DatePick, doorDate } from "./EventDates";
 import { usePages } from "./Pages";
 import { Check, Field, Icon, Select, Switch } from "./TicketsStep";
 import b from "./builder.module.css";
@@ -74,7 +76,7 @@ function Bookings({ d, onChange, onGo }: Page) {
     setOpen("");
     setSaid(`${G.undone(list)} The tickets are back on sale.`);
   };
-  const save = () => downloadCsv(fileName(d, "bookings"), [["Booking", "Booked on", "Name", "Email", "Phone", "Tickets", "Ticket type", "People", "Total (INR)", "Status", "Payment"], ...found.map((r) => [r.code, T.showTime(r.at), r.name, r.email, r.phone, G.countOf(r), r.lines.map((l) => l.name).join(", "), G.peopleOf(r), r.total, G.STATUS[r.status], r.pay])]);
+  const save = () => downloadCsv(fileName(d, "bookings"), [["Booking", "Booked on", ...(repeats(d) ? ["Event date"] : []), "Name", "Email", "Phone", "Tickets", "Ticket type", "People", "Total (INR)", "Status", "Payment"], ...found.map((r) => [r.code, T.showTime(r.at), ...(repeats(d) ? [r.on] : []), r.name, r.email, r.phone, G.countOf(r), r.lines.map((l) => l.name).join(", "), G.peopleOf(r), r.total, G.STATUS[r.status], r.pay])]);
 
   return (
     <div className={b.main}>
@@ -84,9 +86,11 @@ function Bookings({ d, onChange, onGo }: Page) {
       <div className={`${styles.find} no-print`}>
         <Field label="Search booking, name, email or phone" value={f.q} set={(q) => look({ q })} />
         <Select label="Show" value={f.type} set={(v) => look({ type: v as G.Look["type"] })} options={TYPES} />
+        <DatePick d={d} label="Event date" all="Every date" value={f.on ?? ""} set={(on) => look({ on })} />
         <Select label="Booked" value={f.days} set={(days) => look({ days })} options={DAYS} />
         <Select label="Order" value={f.sort} set={(v) => look({ sort: v as G.Look["sort"] })} options={SORTS} />
       </div>
+      <h2 className="paper-only">{d.title.trim() || "Untitled event"}: Bookings{f.on && `, ${dayName(f.on)}`}</h2>
       <div className={styles.bar} data-rows="">
         <p><strong>{kept.length}</strong> {kept.length === 1 ? "booking" : "bookings"}, <strong>{kept.reduce((n, r) => n + G.peopleOf(r), 0)}</strong> people, <strong>{T.rupees(kept.reduce((n, r) => n + r.total, 0))}</strong>{found.length > kept.length && <span>. Another {found.length - kept.length} refunded, cancelled or out of time</span>}</p>
         <span className={`${tix.actions} no-print`}>
@@ -107,7 +111,7 @@ function Bookings({ d, onChange, onGo }: Page) {
             <tr key={r.code}>
               <td><label className={styles.tick}><input type="checkbox" className="no-print" aria-label={`Choose ${r.code}`} disabled={!G.canUndo(r)} checked={picked.includes(r.code) && G.canUndo(r)} onChange={(e) => setPicked(e.target.checked ? [...picked, r.code] : picked.filter((c) => c !== r.code))} /><span>{r.name}</span></label></td>
               <td data-label="Booking"><span>{r.code}<small>{T.showTime(r.at)}</small></span></td>
-              <td data-label="Tickets"><span>{what(r)}</span></td>
+              <td data-label="Tickets"><span>{what(r)}{r.on && <small>For {dayName(r.on)}</small>}</span></td>
               <td data-label="Total" className={admin.num}>{money(r)}</td>
               <td data-label="Status"><span>{G.STATUS[r.status]}<small>{r.pay}</small><button type="button" className={`${tix.link} no-print`} aria-label={`Open ${r.code}`} onClick={() => setOpen(r.code)}>Open</button></span></td>
             </tr>
@@ -157,6 +161,7 @@ export function One({ r, d, now, event, sent, onClose, onUndo, onSave, onSend, c
           <>
             <dl>
               {came !== null && G.holds(r) && <div><dt>Arrived</dt><dd><Dots people={G.peopleOf(r)} came={came} />{came} of {G.peopleOf(r)}</dd></div>}
+              {r.on && <div><dt>Coming on</dt><dd>{dayName(r.on)}</dd></div>}
               <div><dt>Email</dt><dd>{r.email ? <a href={`mailto:${r.email}`}>{r.email}</a> : "None"}</dd></div>
               <div><dt>Phone</dt><dd>{r.phone ? <a href={`tel:${r.phone}`}>{r.phone}</a> : "None"}</dd></div>
               <div><dt>Booked</dt><dd>{T.showTime(r.at)}</dd></div>
@@ -187,12 +192,12 @@ export const Dots = ({ people, came }: { people: number; came: number }) => (peo
 
 function AddGuest({ d, onChange, onGo }: Page) {
   const [now, setNow] = useState(T.indiaNow);
-  const [f, setF] = useState(G.EMPTY_ADD);
+  const [f, setF] = useState<G.AddForm>(() => ({ ...G.EMPTY_ADD, on: doorDate(d, now) }));
   const [tried, setTried] = useState(false);
   const [said, setSaid] = useState("");
   const set = (part: Partial<G.AddForm>) => setF({ ...f, ...part });
   const bad = G.checkAdd(f, d, now);
-  const left = G.leftOf(d, now);
+  const left = G.leftOf(d, now, f.on);
   const total = G.linesOf(f, d).reduce((n, l) => n + l.count * l.price, 0) || 0;
   const submit = () => {
     setTried(true);
@@ -201,7 +206,7 @@ function AddGuest({ d, onChange, onGo }: Page) {
     const x = G.toAdded(f, d, at);
     onChange({ guests: { ...d.guests, added: [...d.guests.added, x] } });
     setNow(at);
-    setF({ ...G.EMPTY_ADD, pay: f.pay });
+    setF({ ...G.EMPTY_ADD, on: f.on, pay: f.pay });
     setTried(false);
     setSaid(`${x.name} is added as ${x.code}. ${x.email ? "Once emails are connected, they will get the ticket." : `They have no email, so find them by name or ${x.code} at the door.`}`);
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -223,6 +228,7 @@ function AddGuest({ d, onChange, onGo }: Page) {
           </section>
           <section className={b.card}>
             <h2>Tickets</h2>
+            {repeats(d) && <div className={styles.date}><DatePick d={{ ...d, dates: comingDates(d, now) }} label="Which date are they coming?" value={f.on} set={(on) => set({ on })} /><Problem text={tried && bad.on} /></div>}
             <ul className={styles.rows}>{d.setup.tickets.map((t) => (
               <li key={t.id}>
                 <span><strong>{t.name}</strong><small>{T.priceLabel(t)}, {left[t.id]} left</small></span>

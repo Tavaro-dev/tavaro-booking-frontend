@@ -97,6 +97,7 @@ export default async function OrderPage(props: PageProps<"/orders/[token]">) {
           <article className={styles.ticket} key={t.code}>
             <p className="enhance-item-name">{event.title}</p>
             <p className="enhance-item-desc">{formatWhen(event.startsAt)}</p>
+            <p className="enhance-item-desc">{event.venue}</p>
             {/* eslint-disable-next-line @next/next/no-img-element -- an inline QR, nothing to optimize */}
             <img src={t.qr} alt={`QR code for ticket ${t.position}`} />
             <p className={styles["ticket-code"]}>{t.code.match(/.{4}/g)!.join(" ")}</p>

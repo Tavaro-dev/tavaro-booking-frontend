@@ -32,7 +32,7 @@ const promoTitle = (k: T.PromoKind) => PROMOS.find((p) => p.kind === k)!.title;
 const put = <X extends { id: string }>(list: X[], x: X) => (list.some((y) => y.id === x.id) ? list.map((y) => (y.id === x.id ? x : y)) : [...list, x]);
 
 /** Step 2. `sold` is how many of each ticket are gone, and `missing` is what stops these tickets from going on sale. */
-export function TicketsStep({ s, start, live, sold, missing, tab: at, onTab, onChange, onNext, onPreview }: { s: T.Setup; start: string; live: boolean; sold: Record<string, number>; missing: string[]; tab: string; onTab: (tab: string) => void; onChange: (s: T.Setup) => void; onNext: () => void; onPreview: () => void }) {
+export function TicketsStep({ s, dates, start, live, sold, missing, tab: at, onTab, onChange, onNext, onPreview }: { s: T.Setup; /** An event that repeats has this many, each with the full number of places. `sold` is then the busiest one. */ dates: number; start: string; live: boolean; sold: Record<string, number>; missing: string[]; tab: string; onTab: (tab: string) => void; onChange: (s: T.Setup) => void; onNext: () => void; onPreview: () => void }) {
   const tab = TABS.find(([t]) => t === at)?.[0] ?? "tickets";
   const [panel, setPanel] = useState<Panel | null>(null);
   const [last, setLast] = useState<{ text: string; undo?: T.Setup; tab: Tab } | null>(null);
@@ -131,7 +131,7 @@ export function TicketsStep({ s, start, live, sold, missing, tab: at, onTab, onC
               return (
                 <Stub key={t.id} name={t.name} line={t.hidden ? "Hidden. Only a promo code shows it." : saleText(t)}
                   facts={[
-                    live ? `${gone.toLocaleString("en-IN")} of ${all.toLocaleString("en-IN")} sold` : `${all.toLocaleString("en-IN")} available`, held > 0 && `${held} held back`, Number(t.admits) > 1 && `Lets in ${t.admits} people`,
+                    live ? `${gone.toLocaleString("en-IN")} of ${all.toLocaleString("en-IN")} sold${dates > 1 ? " on your busiest date" : ""}` : `${all.toLocaleString("en-IN")} available${dates > 1 ? " on each date" : ""}`, held > 0 && `${held} held back`, Number(t.admits) > 1 && `Lets in ${t.admits} people`,
                     t.section && `In ${s.sections.find((x) => x.id === t.section)?.name}`, t.waitlist && "Waitlist on",
                   ]}
                   full={live && all ? gone / all : undefined}
@@ -149,7 +149,7 @@ export function TicketsStep({ s, start, live, sold, missing, tab: at, onTab, onC
             })}
           </ul>
 
-          <Part id="places" title="Places" text="How many people can come in.">
+          <Part id="places" title="Places" text={`How many people can come in${dates > 1 ? ` on each of your ${dates} dates` : ""}.`}>
             <div className={styles.room}>
               <p><strong>{T.capacity(s).toLocaleString("en-IN")} people</strong>
                 {!s.capacity.trim() ? "The same as your tickets let in." : Number(s.capacity) < people ? `Your tickets could let in ${people.toLocaleString("en-IN")}, so the event sells out before they do.` : "Sales stop at this number."}</p>
@@ -219,10 +219,10 @@ export function TicketsStep({ s, start, live, sold, missing, tab: at, onTab, onC
         ))}</ul>
       ) : <Blank icon="hold" title="Keep some tickets back" text={s.tickets.length ? "Hold tickets for press, family or sponsors. Release them whenever you like." : "Add a ticket first, then hold some of them for press, family or sponsors."} button={add[tab]![0]} disabled={!s.tickets.length} onClick={add[tab]![1]} />)}
 
-      {tab === "settings" && <Settings s={s} start={start} onChange={onChange} />}
+      {tab === "settings" && <Settings s={s} start={dates > 1 ? "" : start} each={dates > 1} onChange={onChange} />}
 
       <div className={page.foot}>
-        <p>{missing.length ? <><strong>{missing.length === 1 ? "1 thing" : `${missing.length} things`} to do here</strong>{missing.join(" ")}</> : <><strong>{s.tickets.length} {s.tickets.length === 1 ? "ticket" : "tickets"}, up to {T.capacity(s).toLocaleString("en-IN")} people</strong>Saved as you go.</>}</p>
+        <p>{missing.length ? <><strong>{missing.length === 1 ? "1 thing" : `${missing.length} things`} to do here</strong>{missing.join(" ")}</> : <><strong>{s.tickets.length} {s.tickets.length === 1 ? "ticket" : "tickets"}, up to {T.capacity(s).toLocaleString("en-IN")} people{dates > 1 && " on each date"}</strong>Saved as you go.</>}</p>
         <button type="button" className="btn solid sm" disabled={!s.tickets.length} onClick={onNext}>{live ? "Go to dashboard" : "Continue to publish"}</button>
       </div>
 
@@ -279,7 +279,7 @@ function Blank({ icon, title, text, button, disabled, onClick }: { icon: string;
   return <section className={styles.blank}><Icon of={icon} /><h2>{title}</h2><p>{text}</p><button type="button" className="btn solid sm" disabled={disabled} onClick={onClick}>{button}</button></section>;
 }
 
-function Settings({ s, start, onChange }: { s: T.Setup; start: string; onChange: (s: T.Setup) => void }) {
+function Settings({ s, start, each, onChange }: { s: T.Setup; start: string; each: boolean; onChange: (s: T.Setup) => void }) {
   const set = (part: Partial<T.Setup>) => onChange({ ...s, ...part });
   return (
     <>
@@ -293,8 +293,8 @@ function Settings({ s, start, onChange }: { s: T.Setup; start: string; onChange:
       <Part id="resale" title="Stop resale" text="Tickets are harder to resell when the QR code arrives close to the event.">
         <Radios label="Send the QR code" value={s.qr} set={(qr) => set({ qr })} options={[
           ["now", "Right after booking", "The usual choice"],
-          ["48", "48 hours before the event", start ? T.showTime(T.hoursBefore(start, 48)) : "Set the event date to see when"],
-          ["24", "24 hours before the event", start ? T.showTime(T.hoursBefore(start, 24)) : "Set the event date to see when"],
+          ["48", "48 hours before the event", start ? T.showTime(T.hoursBefore(start, 48)) : each ? "Counted from the date each guest booked" : "Set the event date to see when"],
+          ["24", "24 hours before the event", start ? T.showTime(T.hoursBefore(start, 24)) : each ? "Counted from the date each guest booked" : "Set the event date to see when"],
         ]} />
       </Part>
     </>

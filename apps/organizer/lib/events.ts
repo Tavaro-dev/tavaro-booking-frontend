@@ -1,13 +1,14 @@
 import type { Draft } from "../components/EventBuilder.tsx";
-import { endOf, totals } from "./guests.ts";
+import { allPlaces, datesOf, endOf } from "./dates.ts";
+import { totals } from "./guests.ts";
 import { daysTo } from "./home.ts";
 import { blockers, startOf, stateOf } from "./publish.ts";
-import { capacity, showTime } from "./tickets.ts";
+import { showTime } from "./tickets.ts";
 
 /** One event on the Events page. `start` is India time, `YYYY-MM-DDTHH:mm`, or empty. Revenue is in paise. */
 export type Row = {
   id: string; title: string; status: "draft" | "published" | "cancelled"; start: string; /** Every date is over, or none was set. */ past: boolean; /** Set while it is published but not live yet. */ liveAt: string;
-  sold: number; capacity: number; revenue: number; refundsDue: number; href: string; bookings: string; sample: boolean; /** Who runs it, when that was chosen. */ by?: string; /** Shortcuts into the event. Only pages that work for it are listed. */ menu: Shortcut[];
+  sold: number; capacity: number; revenue: number; refundsDue: number; href: string; bookings: string; sample: boolean; /** Who runs it, when that was chosen. */ by?: string; /** How many dates it has, when it repeats. */ dates?: number; /** Shortcuts into the event. Only pages that work for it are listed. */ menu: Shortcut[];
 };
 export type Shortcut = [label: string, href: string];
 export type Filter = "all" | "published" | "draft" | "past" | "cancelled";
@@ -59,14 +60,14 @@ function builderMenu(d: Draft, now: string, live: boolean): Shortcut[] {
 
 /** The event kept in this browser, once it has a name or a date. */
 export function ofDraft(d: Draft, now: string): Row | null {
-  const start = startOf(d);
+  const start = startOf(d, now);
   if (!d.title.trim() && !start) return null;
   const state = stateOf(d.pub, now);
   const live = state !== "draft";
   const sum = live ? totals(d, now) : { people: 0, sales: 0 };
   return {
     id: "mine", by: d.pub.organizer, title: d.title.trim() || "Untitled event", status: live ? "published" : "draft", start, past: !start || endOf(d) <= now, liveAt: state === "scheduled" ? d.pub.liveAt : "",
-    sold: sum.people, capacity: capacity(d.setup), revenue: Math.round(sum.sales * 100), refundsDue: 0, href: live ? "/events/build?step=dashboard" : "/events/build", bookings: "/events/build?step=guests&tab=bookings", sample: live && d.pub.sample, menu: builderMenu(d, now, live),
+    sold: sum.people, capacity: allPlaces(d), dates: datesOf(d).length, revenue: Math.round(sum.sales * 100), refundsDue: 0, href: live ? "/events/build?step=dashboard" : "/events/build", bookings: "/events/build?step=guests&tab=bookings", sample: live && d.pub.sample, menu: builderMenu(d, now, live),
   };
 }
 

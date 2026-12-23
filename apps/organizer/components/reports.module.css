@@ -135,9 +135,7 @@
 
 .sums { min-width: 480px; }
 
-.paper.paper { display: none; }
-
-@media print { .paper.paper { display: block; margin-bottom: 14px; } .wide.wide { overflow: visible; padding: 0; border: 0; } .wide.wide td, .wide.wide th { padding-right: 10px; font-size: 11px; } .time { min-width: 0; } }
+@media print { .code.code { white-space: nowrap; } .wide.wide { overflow: visible; padding: 0; border: 0; } .wide.wide td, .wide.wide th { padding-right: 10px; font-size: 11px; } .time { min-width: 0; } }
 
 /* ---------- The chart: four numbers on top, and the one you press is drawn ---------- */
 

@@ -1,3 +1,4 @@
+import { dateProblem, lastStart, repeats, startOf } from "./dates.ts";
 import { changeProblem, replyProblem, waitProblems } from "./options.ts";
 import type { Draft } from "../components/EventBuilder.tsx";
 import { offlineProblems, taxProblems } from "./tax.ts";
@@ -28,9 +29,9 @@ export function addTags(tags: string[], typed: string): string[] {
   return out;
 }
 
-export const startOf = (d: Draft) => (d.startDate ? `${d.startDate}T${d.startTime || "00:00"}` : "");
+export { startOf };
 export const stateOf = (p: Publishing, now: string): "draft" | "scheduled" | "published" => (!p.liveAt ? "draft" : p.liveAt > now ? "scheduled" : "published");
-/** The last moment a guest can ask for a refund. */
+/** The last moment a guest can ask for a refund. For an event that repeats, the next date's. */
 export const refundBy = (d: Draft) => (startOf(d) && /^\d{1,3}$/.test(d.pub.refundDays) ? T.hoursBefore(startOf(d), Number(d.pub.refundDays) * 24) : "");
 export const takesMoney = (d: Draft) => d.setup.tickets.some((t) => t.kind !== "free") || d.setup.donations.length > 0 || d.setup.addons.some((a) => Number(a.price) > 0);
 
@@ -39,7 +40,7 @@ export function fromPrice(d: Draft, now: string): string {
   const seen = d.setup.tickets.filter((t) => !t.hidden);
   if (!seen.length) return "No tickets";
   if (seen.some((t) => t.kind === "free")) return seen.some((t) => t.kind !== "free") ? "Free or paid" : "Free";
-  const paid = seen.filter((t) => t.kind === "paid").map((t) => T.shownPrice(t, d.setup, startOf(d), now));
+  const paid = seen.filter((t) => t.kind === "paid").map((t) => T.shownPrice(t, d.setup, lastStart(d), now));
   if (!paid.length) return "Pay what you want";
   return `${seen.length > 1 ? "From " : ""}${T.rupees(Math.min(...paid))}`;
 }
@@ -52,20 +53,20 @@ export type Blocker = { text: string; step: Step; at?: string };
 export function blockers(d: Draft, now: string): Blocker[] {
   const out: Blocker[] = [];
   const add = (step: Step, text: string | false, at?: string) => { if (text) out.push({ step, text, ...(at && { at }) }); };
-  const start = startOf(d);
+  const start = startOf(d, now);
+  const last = lastStart(d); // tickets are on sale until then
   const p = d.pub;
   add("page", !d.cover && "Add a cover photo.", "cover");
   add("page", !d.title.trim() && "Add a title.", "title");
   add("page", !d.summary.trim() && "Add a summary.", "summary");
-  add("page", !start ? "Set the date." : start <= now && "The event date has passed. Choose a new one.", "when");
-  add("page", !!start && !!d.endDate && `${d.endDate}T${d.endTime || "23:59"}` <= start && "The event must end after it starts.", "when");
+  add("page", dateProblem(d, now), "when");
   add("page", d.where === "venue" && !d.place.trim() && "Add the venue.", "where");
   add("page", d.where === "online" && !/^https?:\/\/\S+\.\S+/.test(d.link.trim()) && "Add the link to join, starting with https://", "where");
   add("tickets", !d.setup.tickets.length && "Add at least one ticket.");
-  for (const t of d.setup.tickets) { const e = T.checkTicket(t, d.setup, start); add("tickets", e && `${t.name}: ${e}`); }
-  for (const a of d.setup.addons) { const e = T.checkAddon(a, start); add("tickets", e && `${a.name}: ${e}`); }
-  for (const x of d.setup.donations) { const e = T.checkDonation(x, start); add("tickets", e && `${x.name}: ${e}`); }
-  for (const x of d.setup.promos) { const e = T.checkPromo(x, d.setup, start); add("tickets", e && `${x.name}: ${e}`); }
+  for (const t of d.setup.tickets) { const e = T.checkTicket(t, d.setup, last); add("tickets", e && `${t.name}: ${e}`); }
+  for (const a of d.setup.addons) { const e = T.checkAddon(a, last); add("tickets", e && `${a.name}: ${e}`); }
+  for (const x of d.setup.donations) { const e = T.checkDonation(x, last); add("tickets", e && `${x.name}: ${e}`); }
+  for (const x of d.setup.promos) { const e = T.checkPromo(x, d.setup, last); add("tickets", e && `${x.name}: ${e}`); }
   add("tickets", d.setup.tickets.length > 0 && d.setup.tickets.every((t) => t.hidden) && !d.setup.promos.some((x) => x.kind === "code" && x.reveal) && "Every ticket is hidden. Show one, or add a promo code that unlocks them.");
   add("confirmation", replyProblem(d.options) && "Fix the reply email address.");
   add("changes", changeProblem(d.options) && "Fix the hours for ticket changes.");
@@ -77,6 +78,6 @@ export function blockers(d: Draft, now: string): Blocker[] {
   add("page", !p.organizer.trim() && "Add the organizer's name.", "organizer");
   add("publish", p.access === "password" && p.password.trim().length < 4 && "Set an event password of at least 4 characters.", "access");
   add("publish", !p.liveAt && p.when === "later" && (!p.at ? "Choose when to publish." : p.at <= now ? "The publish time has passed. Choose a later one." : !!start && p.at >= start && "Publish before the event starts."), "time");
-  if (takesMoney(d) && p.refunds === "yes") add("publish", !/^\d{1,2}$/.test(p.refundDays) || Number(p.refundDays) < 1 || Number(p.refundDays) > 90 ? "Refund days must be from 1 to 90." : !!start && start > now && refundBy(d) <= now && "The last day for refunds has already passed. Use fewer days.", "refunds");
+  if (takesMoney(d) && p.refunds === "yes") add("publish", !/^\d{1,2}$/.test(p.refundDays) || Number(p.refundDays) < 1 || Number(p.refundDays) > 90 ? "Refund days must be from 1 to 90." : !repeats(d) && !!start && start > now && refundBy(d) <= now && "The last day for refunds has already passed. Use fewer days.", "refunds");
   return out;
 }

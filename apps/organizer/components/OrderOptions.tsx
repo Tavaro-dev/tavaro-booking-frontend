@@ -4,6 +4,7 @@ import { useState } from "react";
 import admin from "@tavaro/ui/admin.module.css";
 import { sure } from "@tavaro/ui/sure";
 import * as O from "@/lib/options";
+import { repeats } from "@/lib/dates";
 import * as P from "@/lib/publish";
 import * as T from "@/lib/tickets";
 import type { Draft } from "./EventBuilder";
@@ -88,7 +89,7 @@ export function Changes({ d, onChange }: Props) {
           <section className={b.card}>
             <h2>The rules</h2>
             <div className={`${styles.space} ${styles.narrow}`}>
-              <Field label="Stop changes, hours before the event" number value={c.hours} set={(hours) => set({ hours })} hint={!problem && start ? `Guests can change until ${T.showTime(T.hoursBefore(start, Number(c.hours)))}.` : undefined} />
+              <Field label="Stop changes, hours before the event" number value={c.hours} set={(hours) => set({ hours })} hint={!problem && start && repeats(d) && d.dates.length > 1 ? "Counted from the date each guest booked." : !problem && start ? `Guests can change until ${T.showTime(T.hoursBefore(start, Number(c.hours)))}.` : undefined} />
               <Problem text={problem} />
             </div>
             <Radios label="If the new ticket costs less" value={c.cheaper} set={(cheaper) => set({ cheaper })} options={[["refund", "Refund the difference"], ["keep", "Keep the difference", "Tell guests before they change"]]} />

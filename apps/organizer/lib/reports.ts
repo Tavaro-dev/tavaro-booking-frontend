@@ -1,5 +1,6 @@
 import type { Draft } from "../components/EventBuilder.tsx";
 import { CUSTOMERS } from "./dummy.ts";
+import { datesOf } from "./dates.ts";
 import * as G from "./guests.ts";
 import { dayBefore } from "./sales.ts";
 import { withTax } from "./tax.ts";
@@ -92,10 +93,11 @@ export function report(id: Id, d: Draft, now: string, range: Range, all = G.book
   }
   if (id === "places") {
     const left = G.leftOf(d, now);
+    const dates = Math.max(1, datesOf(d).length); // each has its own places
     const taken = rows.filter(G.holds).flatMap((r) => r.lines);
     return {
       cols: [{ head: "Ticket" }, { head: "Section" }, { head: "In all", as: "num" }, { head: "On hold", as: "num" }, { head: "Booked", as: "num" }, { head: "Left", as: "num" }],
-      rows: d.setup.tickets.map((t) => [t.name, d.setup.sections.find((x) => x.id === t.section)?.name ?? "", Number(t.quantity), T.heldOf(d.setup, t.id), taken.filter((l) => l.ticket === t.id).reduce((n, l) => n + l.count, 0), left[t.id]]),
+      rows: d.setup.tickets.map((t) => [t.name, d.setup.sections.find((x) => x.id === t.section)?.name ?? "", Number(t.quantity) * dates, T.heldOf(d.setup, t.id) * dates, taken.filter((l) => l.ticket === t.id).reduce((n, l) => n + l.count, 0), left[t.id]]),
     };
   }
   if (id === "addons") {

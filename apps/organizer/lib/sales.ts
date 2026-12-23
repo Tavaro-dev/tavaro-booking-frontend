@@ -1,11 +1,11 @@
 import { maxCount } from "@tavaro/core/rules";
 import type { Draft } from "../components/EventBuilder.tsx";
 import { CUSTOMERS } from "./dummy.ts";
-import { startOf } from "./publish.ts";
+import { datesOf, lastStart, repeats } from "./dates.ts";
 import * as T from "./tickets.ts";
 
 // DUMMY DATA: made-up bookings for this event's own tickets, so the dashboard has something to add up. Swap `sampleOrders` for the API later; the sums stay.
-export type Order = { code: string; name: string; email: string; phone: string; at: string; lines: { ticket: string; name: string; count: number; admits: number; price: number }[]; extras: Extra[]; refunded: boolean };
+export type Order = { code: string; name: string; email: string; phone: string; at: string; lines: { ticket: string; name: string; count: number; admits: number; price: number }[]; extras: Extra[]; refunded: boolean; /** The date they booked, when the event repeats. */ on: string };
 export type Extra = { id: string; name: string; count: number; price: number };
 
 const DAY = 86_400_000;
@@ -16,7 +16,8 @@ export function sampleOrders(d: Draft, now: string, refunded: string[] = []): Or
   let seed = 7;
   const rand = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
   const s = d.setup;
-  const start = startOf(d);
+  const start = lastStart(d);
+  const dates = repeats(d) ? datesOf(d) : []; // one date's worth of bookings, spread over them all
   const tickets = s.tickets.filter((t) => !t.hidden);
   if (!tickets.length) return [];
   const types = tickets.map((t) => ({ id: t.id, name: t.name, description: "", price: 0, admits: Number(t.admits), quantity: Number(t.quantity) - T.heldOf(s, t.id) }));
@@ -41,7 +42,7 @@ export function sampleOrders(d: Draft, now: string, refunded: string[] = []): Or
     const at = `${dayBefore(today, ago)}${time}`;
     const price = t.kind === "paid" ? T.shownPrice(t, s, start, now) : t.kind === "free" ? 0 : Math.max(Number(t.price) || 0, 100 * (1 + rand(8)));
     const code = `TV-${String(4100 + i * 7)}`;
-    out.push({ code, name: who.name, email: who.email, phone: who.phone, at: at <= now ? at : `${dayBefore(today, 1)}${time}`, lines: [{ ticket: t.id, name: t.name, count, admits: types[n].admits, price }], extras: [], refunded: refunded.includes(code) });
+    out.push({ code, name: who.name, email: who.email, phone: who.phone, at: at <= now ? at : `${dayBefore(today, 1)}${time}`, lines: [{ ticket: t.id, name: t.name, count, admits: types[n].admits, price }], extras: [], refunded: refunded.includes(code), on: dates[i % dates.length] ?? "" });
   }
   // Add-ons go on last, so adding one never changes who booked what.
   const left = Object.fromEntries(s.addons.map((a) => [a.id, Number(a.quantity) || 0]));

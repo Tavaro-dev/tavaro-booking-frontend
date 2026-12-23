@@ -5,6 +5,7 @@ import { sure } from "@tavaro/ui/sure";
 import { useEffect, useRef, useState } from "react";
 import * as P from "@/lib/publish";
 import { loadSettings, saveSettings } from "@/lib/settings";
+import { repeats, whenText } from "@/lib/dates";
 import * as T from "@/lib/tickets";
 import type { Draft } from "./EventBuilder";
 import { Field, Icon, Moment, Part, Radios, Select, Switch } from "./TicketsStep";
@@ -36,9 +37,10 @@ export function PublishStep({ admin, d, tab, onChange, onGo, onFix, onPreview, o
   const state = P.stateOf(p, now);
   const draft = state === "draft";
   const money = P.takesMoney(d);
-  const by = P.refundBy(d);
+  const each = repeats(d) && d.dates.length > 1;
+  const by = each ? "" : P.refundBy(d);
   const price = P.fromPrice(d, now);
-  const people = `${T.capacity(d.setup).toLocaleString("en-IN")} people`;
+  const people = `${T.capacity(d.setup).toLocaleString("en-IN")} people${each ? " on each date" : ""}`;
 
   /** Checks again at this moment, so a page left open can't publish with a time that has passed. */
   const check = () => { const at = T.indiaNow(); setNow(at); return P.blockers(d, at).length ? "" : at; };
@@ -69,7 +71,7 @@ export function PublishStep({ admin, d, tab, onChange, onGo, onFix, onPreview, o
         <div className={styles.photo} style={d.cover ? { backgroundImage: `url(${d.cover})` } : undefined}>{!d.cover && <button type="button" className={tix.link} onClick={() => onFix("page", "cover")}>Add a cover photo</button>}</div>
         <div className={styles.about}>
           <h2>{d.title.trim() || "Untitled event"}</h2>
-          <p>{P.startOf(d) ? T.showTime(P.startOf(d)) : "Date not set"}<br />{d.where === "venue" ? d.place || "Place not set" : d.where === "online" ? "Online" : "Place to be announced"}</p>
+          <p>{whenText(d, now)}<br />{d.where === "venue" ? d.place || "Place not set" : d.where === "online" ? "Online" : "Place to be announced"}</p>
           <p className={styles.price}>{price}, {people}</p>
           {!draft && (
             <span className={tix.actions}>
@@ -137,7 +139,7 @@ export function PublishStep({ admin, d, tab, onChange, onGo, onFix, onPreview, o
       {box === "confirm" && (
         <Box title={p.when === "later" ? "Schedule this event?" : "Publish this event?"} onClose={() => setBox("")}>
           <dl className={b.pfacts}>
-            <div><dt>Event</dt><dd>{d.title}, {T.showTime(P.startOf(d))}</dd></div>
+            <div><dt>Event</dt><dd>{d.title}, {whenText(d, now)}</dd></div>
             <div><dt>Goes live</dt><dd>{p.when === "later" ? T.showTime(p.at) : "Right away"}</dd></div>
             <div><dt>Seen by</dt><dd>{ACCESS[p.access]}</dd></div>
             <div><dt>Tickets</dt><dd>{price}, {people}</dd></div>
@@ -184,7 +186,7 @@ export function RefundRules({ p, set, by = "" }: { p: Pick<P.Publishing, "refund
       {p.refunds === "yes" && (
         <>
           <div>
-            <Field label="Days before the event" number value={p.refundDays} set={(refundDays) => set({ refundDays })} hint={by ? `Guests can ask until ${T.showTime(by)}.` : "Guests can ask until this many days before the start."} />
+            <Field label="Days before the event" number value={p.refundDays} set={(refundDays) => set({ refundDays })} hint={by ? `Guests can ask until ${T.showTime(by)}.` : "Guests can ask until this many days before the date they booked."} />
             <div className={b.pills}>{["1", "7", "30"].map((n) => <button key={n} type="button" className={b.pill} data-on={p.refundDays === n ? "" : undefined} onClick={() => set({ refundDays: n })}>{n === "1" ? "1 day" : `${n} days`}</button>)}</div>
           </div>
           <Radios label="When a guest asks in time" value={p.review} set={(review) => set({ review })} options={[["manual", "I'll review each request", "You approve or decline"], ["auto", "Refund automatically", "No action needed from you"]]} />

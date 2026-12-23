@@ -5,8 +5,9 @@ import admin from "@tavaro/ui/admin.module.css";
 import { sure } from "@tavaro/ui/sure";
 import { downloadCsv } from "@/lib/csv";
 import * as G from "@/lib/guests";
-import { startOf } from "@/lib/publish";
+import { dayName, repeats, startAt, startOf, whenText } from "@/lib/dates";
 import * as T from "@/lib/tickets";
+import { DatePick, doorDate } from "./EventDates";
 import type { Page } from "./GuestPages";
 import { fileName, Head, Said, Sample } from "./GuestPages";
 import { usePages } from "./Pages";
@@ -29,7 +30,8 @@ export function DoorList({ d, onChange }: Page) {
   const [sort, setSort] = useState("first");
   const [off, setOff] = useState<string[]>([]);
   const [phone, setPhone] = useState(false);
-  const everyone = G.door(d, now);
+  const [on, setOn] = useState(() => doorDate(d, now)); // one list for each date
+  const everyone = G.door(d, now, on);
   const groups: [string, string][] = [...d.setup.tickets.map((t): [string, string] => [t.id, t.name]), ...(d.guests.lists.length ? [[LISTS, "Guest lists"] as [string, string]] : [])];
   const list = everyone.filter((p) => !off.includes(groupOf(p))); // door() is already in first-name order
   if (sort === "last") list.sort((x, y) => G.lastName(x.name).localeCompare(G.lastName(y.name)));
@@ -37,8 +39,7 @@ export function DoorList({ d, onChange }: Page) {
   if (sort === "new") list.sort((x, y) => y.at.localeCompare(x.at));
   const { from, to, pager } = usePages().cut(list.length);
   const people = list.reduce((n, p) => n + p.people, 0);
-  const start = startOf(d);
-  const save = () => downloadCsv(fileName(d, "attendees"), [["Name", "Email", "Phone", "Ticket or list", "People", "Booking", "To pay (INR)", "Arrived"], ...list.map((p) => [p.name, p.email, p.phone, p.what, p.people, p.code || "Guest list", p.owes, p.arrived])]);
+  const save = () => downloadCsv(fileName(d, on ? `attendees-${on}` : "attendees"), [["Name", "Email", "Phone", "Ticket or list", "People", "Booking", "To pay (INR)", "Arrived"], ...list.map((p) => [p.name, p.email, p.phone, p.what, p.people, p.code || "Guest list", p.owes, p.arrived])]);
   return (
     <div className={b.main}>
       <Head title="Attendee list" text="A list for the door, in case the internet is down. Print it, or save it as a PDF." />
@@ -46,6 +47,7 @@ export function DoorList({ d, onChange }: Page) {
       <section className={`${b.card} no-print`}>
         <h2>What goes on it?</h2>
         <div className={`${b.grid2} ${styles.settings}`}>
+          <DatePick d={d} value={on} set={setOn} />
           <Select label="In order of" value={sort} set={setSort} options={SORT} />
           <fieldset className={tix.radios}><legend>Include</legend>
             {groups.map(([id, name]) => <Check key={id} label={name} on={!off.includes(id)} set={(on) => setOff(on ? off.filter((x) => x !== id) : [...off, id])} />)}
@@ -57,7 +59,7 @@ export function DoorList({ d, onChange }: Page) {
       {list.length ? (
         <section className={styles.sheet} data-rows="">
           <h2>{d.title.trim() || "Untitled event"}</h2>
-          <p>{start ? T.showTime(start) : "Date not set"}. {people} {people === 1 ? "person" : "people"}{d.pub.sample && ", sample bookings"}.</p>
+          <p>{on ? T.showTime(startAt(d, on)) : whenText(d, now)}. {people} {people === 1 ? "person" : "people"}{d.pub.sample && ", sample bookings"}.</p>
           <div className={`${admin.panel} ${dash.flat}`}><table className={`${admin.table} ${admin.stack}`}>
             <thead><tr><th>Name</th><th>Ticket or list</th><th className={admin.num}>People</th><th>Booking</th><th>Arrived</th></tr></thead>
             <tbody>{list.map((p, i) => (
@@ -66,7 +68,7 @@ export function DoorList({ d, onChange }: Page) {
           </table></div>
           {pager}
         </section>
-      ) : <p className={opt.empty}>{everyone.length ? "Nothing is included. Tick a ticket above." : "No attendees yet."}</p>}
+      ) : <p className={opt.empty}>{everyone.length ? "Nothing is included. Tick a ticket above." : on ? `Nobody is coming on ${dayName(on)} yet.` : "No attendees yet."}</p>}
     </div>
   );
 }
@@ -81,7 +83,8 @@ export function CheckIn({ d, onChange, onGo }: Page) {
   const [picked, setPicked] = useState<string[]>([]);
   const { cut, first } = usePages();
   const [said, setSaid] = useState("");
-  const everyone = G.door(d, now);
+  const [on, setOn] = useState(() => doorDate(d, now));
+  const everyone = G.door(d, now, on);
   const total = everyone.reduce((n, p) => n + p.people, 0);
   const here = everyone.reduce((n, p) => n + p.arrived, 0);
   const share = total ? Math.round((here / total) * 100) : 0;
@@ -93,7 +96,7 @@ export function CheckIn({ d, onChange, onGo }: Page) {
   const chosen = found.filter((p) => picked.includes(p.key) && open(p));
   const able = shown.filter((p) => open(p) && !p.owes);
   const all = able.length > 0 && able.every((p) => picked.includes(p.key));
-  const start = startOf(d);
+  const start = on ? startAt(d, on) : startOf(d, now);
 
   const letIn = async (who: G.Person[], n: number) => {
     const owing = who.filter((p) => p.owes);
@@ -113,12 +116,13 @@ export function CheckIn({ d, onChange, onGo }: Page) {
     <div className={b.main}>
       <Head title="Check-in" text="Find people by name, email or booking number and let them in. To scan QR codes, your door team uses the Tavaro scanner app." />
       <Sample d={d} onChange={onChange} />
+      {repeats(d) && <div className={styles.date}><DatePick d={d} label="Date you are checking in" value={on} set={(v) => reset(() => { setOn(v); setPicked([]); setSaid(""); })} /></div>}
       <section className={`${b.card} ${styles.progress}`} aria-label="Arrivals">
         <p><strong>{here}</strong> of {total} people are in</p>
         <span role="progressbar" aria-label="People in" aria-valuenow={share} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${share}%` }} /></span>
         <p>{total - here} still to come</p>
       </section>
-      {start > now && <p className={b.note}>The event starts {T.showTime(start)}. You can try check-in now and undo it afterwards.</p>}
+      {start > now && <p className={b.note}>{on ? "This date" : "The event"} starts {T.showTime(start)}. You can try check-in now and undo it afterwards.</p>}
       <Said text={said} />
       <div className={styles.find} data-three="" data-rows="">
         <Field label="Search name, email or booking" value={q} set={(v) => reset(() => setQ(v))} />
@@ -151,7 +155,7 @@ export function CheckIn({ d, onChange, onGo }: Page) {
             );
           })}</tbody>
         </table></div>
-      ) : <p className={opt.empty}>{everyone.length ? "Nobody matches that." : "No attendees yet."}</p>}
+      ) : <p className={opt.empty}>{everyone.length ? "Nobody matches that." : on ? `Nobody is coming on ${dayName(on)} yet.` : "No attendees yet."}</p>}
       {pager}
       <p className={b.note}>No ticket? <button type="button" className={tix.link} onClick={() => onGo("guests", "add")}>Add a guest</button></p>
     </div>

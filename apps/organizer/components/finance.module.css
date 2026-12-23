@@ -144,14 +144,6 @@
 
 .row:hover a { color: var(--accent-ink); }
 
-@media print {
-  .cheque { border: 1px solid #000; background: none; color: #000; }
-
-  .foot, .pay p { color: #000; }
-
-  .boxes i, .pay strong { border-color: #000; }
-
-  .boxes i + i { border-left: 0; }
-}
+@media print { .cheque { break-inside: avoid; -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
 
 }

@@ -200,6 +200,14 @@ button.step:hover:not(:disabled) { border-color: var(--gold); }
 
 .pfacts dd { margin: 0; }
 
+.pdates { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+
+.pdates li { display: grid; min-width: 62px; padding: 8px 10px; border: 1px solid var(--surface-line); font-size: 13px; line-height: 1.35; text-align: center; }
+
+.pdates b { font-family: var(--font-display); font-size: 22px; line-height: 1.15; }
+
+.pdates li[data-on] { border-color: var(--gold); background: var(--gold); color: var(--black); }
+
 .plist { margin: 0; padding-left: 18px; line-height: 1.8; }
 
 .pbody .btn { justify-self: start; margin-top: 10px; }

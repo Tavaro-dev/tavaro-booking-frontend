@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "Tavaro Gate", robots: { index: false
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const staff = await maybeStaff();
   return (
-    <Shell>
+    <Shell paper="Tavaro Gate">
       <header className="site-header nav-visible no-hero">
         <Link href="/" className="logo" aria-label="Tavaro Gate home">
           <span className="logo-art" aria-hidden="true" />

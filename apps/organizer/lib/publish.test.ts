@@ -9,7 +9,7 @@ import * as T from "./tickets.ts";
 const NOW = "2026-12-22T12:00";
 const ticket = (over: Partial<T.Ticket> = {}): T.Ticket => ({ ...T.newTicket("paid"), price: "1000", ...over });
 const draft = (over: Partial<Draft> = {}, pub: Partial<P.Publishing> = {}): Draft => ({
-  title: "Concert", summary: "One night.", cover: "x", type: "single", startDate: "2027-01-31", startTime: "18:00", endDate: "", endTime: "22:00", where: "venue", place: "Tavaro", link: "",
+  title: "Concert", summary: "One night.", cover: "x", type: "single", startDate: "2027-01-31", startTime: "18:00", endDate: "", endTime: "22:00", dates: [], where: "venue", place: "Tavaro", link: "",
   overview: "", age: "", door: "", parking: "", faqs: [], lineup: [], agenda: [], setup: { ...T.EMPTY_SETUP, tickets: [ticket()] },
   pub: { ...P.EMPTY_PUBLISHING, kind: "Concert", category: "Social", ...pub }, options: EMPTY_OPTIONS, guests: EMPTY_GUESTS, ...over,
 });
@@ -21,7 +21,7 @@ test("a scheduled event that has gone live is not asked for a new time", () => a
 
 test("what is missing stops it", () => {
   const cases: [Draft, RegExp][] = [
-    [draft({ cover: "" }), /photo/], [draft({ startDate: "2026-12-01" }), /passed/], [draft({ endDate: "2027-01-30" }), /end after/],
+    [draft({ cover: "" }), /photo/], [draft({ startDate: "2026-12-01" }), /passed/], [draft({ type: "days", endDate: "2027-01-30" }), /after the first/],
     [draft({ where: "online", link: "zoom" }), /link/], [draft({ setup: T.EMPTY_SETUP }), /one ticket/], [draft({ setup: { ...T.EMPTY_SETUP, tickets: [ticket({ hidden: true })] } }), /hidden/],
     [draft({}, { kind: "" }), /type/], [draft({}, { access: "password", password: "ab" }), /password/],
     [draft({}, { when: "later" }), /when/], [draft({}, { when: "later", at: "2026-12-01T10:00" }), /passed/], [draft({}, { when: "later", at: "2027-02-01T10:00" }), /before the event/],

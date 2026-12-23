@@ -108,7 +108,7 @@ function Event({ e, now, named, by, onDelete }: { e: E.Row; now: string; named: 
 
       <div className={styles.name}>
         <h3><Link href={e.href}>{e.title}</Link></h3>
-        {e.start && <p>{time(e.start)}{coming && `, ${E.away(e.start, now)}`}</p>}
+        {e.start && <p>{time(e.start)}{coming && `, ${E.away(e.start, now)}`}{(e.dates ?? 0) > 1 && `, the next of ${e.dates} dates`}</p>}
         {by && <p>Organized by {by}</p>}
         <p className={styles.marks}>
           {e.liveAt ? <span className={admin.tag}>Scheduled</span> : coming ? <Status of="published" /> : draft ? <Status of="draft" /> : e.status === "cancelled" && <Status of="cancelled" />}
