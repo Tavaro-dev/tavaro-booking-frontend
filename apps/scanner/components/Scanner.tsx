@@ -251,7 +251,7 @@ export function Scanner({ slotId, active }: { slotId: string; active: boolean })
     setBusy(false);
   };
   const letInRest = (r: Entered) => change(r.others, true, (changed) => ({ outcome: "group", guest: r.guest, tickets: [r.id, ...changed], missed: r.others.length - changed.length }));
-  const toUndo = shown?.outcome === "enter" ? [shown.id] : shown?.outcome === "group" ? shown.tickets : [];
+  const toUndo = shown?.outcome === "enter" && shown.id ? [shown.id] : shown?.outcome === "group" ? shown.tickets : [];
 
   const result = shown && describe(shown);
   return (

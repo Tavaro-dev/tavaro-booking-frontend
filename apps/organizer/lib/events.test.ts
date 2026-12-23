@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { EMPTY } from "./draft.ts";
+import { GUESTS_READY } from "@tavaro/core/rules";
 import * as E from "./events.ts";
 import { newTicket } from "./tickets.ts";
 
@@ -24,8 +25,9 @@ test("how far away it is", () => {
 });
 test("the menu lists only what works for each event", () => {
   const names = (x: E.Shortcut[]) => x.map(([label]) => label);
-  assert.deepEqual(names(E.siteMenu("1", "published")), ["Bookings and attendees", "Guest lists", "Dates", "Tickets", "Event details"]);
-  assert.deepEqual(names(E.siteMenu("1", "draft")), ["Guest lists", "Dates", "Tickets", "Event details"]);
+  const lists = GUESTS_READY ? ["Guest lists"] : [];
+  assert.deepEqual(names(E.siteMenu("1", "published")), ["Bookings and attendees", ...lists, "Dates", "Tickets", "Event details"]);
+  assert.deepEqual(names(E.siteMenu("1", "draft")), [...lists, "Dates", "Tickets", "Event details"]);
   assert.deepEqual(names(E.siteMenu("1", "cancelled")), ["Bookings and attendees", "Dates", "Tickets"]);
   const bare = { ...EMPTY, title: "Gala" };
   assert.deepEqual(names(E.ofDraft(bare, NOW)!.menu), ["Edit event page", "Preview event page"]);

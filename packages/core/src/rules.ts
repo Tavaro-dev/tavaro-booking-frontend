@@ -58,6 +58,7 @@ export type EventInfo = {
   ticketTypes: TicketType[]; // without the hidden ones
   settings: Settings;
   codes: boolean; // there is a code a guest could type
+  locked: boolean; // a password event that this browser has not opened
 };
 
 /** How many of `type` are still free, given the rest of the cart (`counts`: tickets by type). */
@@ -123,6 +124,8 @@ export const ListChangeSchema = z.discriminatedUnion("do", [
   z.object({ do: z.literal("remove"), id: z.string(), guest: z.string() }),
 ]);
 export type ListChange = z.input<typeof ListChangeSchema>;
+/** Turn on once booking-backend has the endpoints in docs/backend-gate-guests.md: guest lists, and finding, letting in and undoing guests at the gate. */
+export const GUESTS_READY: boolean = false;
 
 export const StaffInputSchema = z.object({
   name: text("Name", 100),

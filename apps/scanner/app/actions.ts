@@ -14,6 +14,7 @@ export async function signOutAction() {
   const token = jar.get(COOKIE)?.value;
   if (token) await signOut(token);
   jar.delete(COOKIE_SCOPE);
+  jar.delete({ name: "tavaro_staff_rt", path: COOKIE_SCOPE.path, domain: COOKIE_SCOPE.domain });
   redirect("/login");
 }
 

@@ -5,12 +5,9 @@
   "type": "module",
   "exports": { "./*": "./src/*.ts" },
   "scripts": {
-    "migrate": "node scripts/migrate.ts",
-    "seed": "node scripts/seed.ts",
-    "staff:add": "node scripts/add-staff.ts",
-    "test": "DATABASE_URL=${TEST_DATABASE_URL:-postgres://tavaro@127.0.0.1:5544/tavaro_booking_test} node --test --test-concurrency=1 tests/*.test.ts",
+    "test": "node --test --test-concurrency=1 tests/*.test.ts",
     "typecheck": "tsc --noEmit"
   },
-  "dependencies": { "postgres": "^3.4.7", "zod": "^4.6.7" },
+  "dependencies": { "next": "16.4.6", "zod": "^4.6.7" },
   "devDependencies": { "@types/node": "^22", "typescript": "^5" }
 }

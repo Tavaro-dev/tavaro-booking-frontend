@@ -24,8 +24,12 @@ async function photo(form: FormData): Promise<org.Photo> {
 export async function signInAction(_: Result, form: FormData): Promise<Result> {
   const session = await signIn(text(form, "email"), text(form, "password"));
   if (!session) return { error: "That email and password don't match. After five wrong tries, wait 15 minutes." };
-  (await cookies()).set({
+  const jar = await cookies();
+  jar.set({
     ...COOKIE_SCOPE, value: session.token, httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", expires: session.expires,
+  });
+  jar.set({
+    name: "tavaro_staff_rt", path: COOKIE_SCOPE.path, domain: COOKIE_SCOPE.domain, value: session.refresh, httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", expires: session.expires,
   });
   const staff = await getStaff(session.token);
   redirect(staff?.role === "gate" || text(form, "to") === "scanner" ? SCANNER_URL : "/dashboard");
@@ -36,6 +40,7 @@ export async function signOutAction() {
   const token = jar.get(COOKIE)?.value;
   if (token) await signOut(token);
   jar.delete(COOKIE_SCOPE);
+  jar.delete({ name: "tavaro_staff_rt", path: COOKIE_SCOPE.path, domain: COOKIE_SCOPE.domain });
   redirect("/login");
 }
 

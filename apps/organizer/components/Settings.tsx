@@ -146,8 +146,8 @@ function Razorpay({ on, set }: { on: boolean; set: (on: boolean) => void }) {
       {!on && (
         <ol className={styles.steps}>
           <li><strong>Open a Razorpay account</strong><span>Razorpay asks for your business papers and bank account, then checks them.</span></li>
-          <li><strong>Add the test keys to the ticket website</strong><span>Whoever runs the website puts them on the server. Don&apos;t send keys in a message or type them on this page.</span></li>
-          <li><strong>Turn on payment updates</strong><span>In Razorpay, add this webhook address for the event payment.captured:</span><code>https://tickets.tavaro.in/api/razorpay/webhook</code></li>
+          <li><strong>Add the test keys to the booking server</strong><span>Whoever runs booking-backend puts them on that server. Don&apos;t send keys in a message or type them on this page.</span></li>
+          <li><strong>Turn on payment updates</strong><span>In Razorpay, add this webhook address for the event payment.captured:</span><code>https://booking-api.tavaro.in/api/v1/payments/webhooks/razorpay</code></li>
           <li><strong>Make a test booking</strong><span>If it shows as paid, swap the test keys for the live ones.</span></li>
         </ol>
       )}

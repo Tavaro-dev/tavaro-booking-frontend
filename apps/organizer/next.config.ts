@@ -18,7 +18,7 @@ const nextConfig: NextConfig = {
   output: "standalone",
   outputFileTracingRoot: new URL("../..", import.meta.url).pathname.replaceAll("%20", " "),
   transpilePackages: ["@tavaro/core", "@tavaro/ui"],
-  serverExternalPackages: ["postgres"],
+  serverExternalPackages: [],
   allowedDevOrigins: ["127.0.0.1"],
   experimental: { agentUpgrade: "security", serverActions: { bodySizeLimit: "6mb" } }, // a 5 MB photo and its form
   async headers() {

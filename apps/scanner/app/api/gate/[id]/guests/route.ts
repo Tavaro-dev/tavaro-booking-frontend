@@ -27,5 +27,5 @@ export async function PUT(request: Request, ctx: RouteContext<"/api/gate/[id]/gu
   const { tickets, arrived } = got.body;
   // 200: the most people one booking can hold.
   if (!Array.isArray(tickets) || tickets.length > 200 || !tickets.every((t) => typeof t === "string") || typeof arrived !== "boolean") return new Response(null, { status: 400 });
-  return Response.json(await setArrived(got.me.id, (await ctx.params).id, tickets, arrived), { headers });
+  return Response.json(await setArrived((await ctx.params).id, tickets, arrived), { headers });
 }

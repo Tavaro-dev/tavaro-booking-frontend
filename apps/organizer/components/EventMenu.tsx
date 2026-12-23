@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { GUESTS_READY } from "@tavaro/core/rules";
 import { useState, type ReactNode } from "react";
 import type { Step } from "@/lib/publish";
 import styles from "./builder.module.css";
@@ -30,7 +31,7 @@ export function EventMenu({ live, site, tickets, step, tab, onGo, onPreview, chi
         {tickets && (
           <nav aria-label="Event pages">
             {live && !site && <ul>{item(["Dashboard", "dashboard", ""])}</ul>}
-            {site && <ul>{[["Dashboard", ""], ["Bookings", "/bookings"], ["Guest lists", "/guest-lists"]].map(([label, at]) => <li key={label}><Link className={`${styles.item} ${styles.out}`} href={`/events/${site}${at}`}>{label}</Link></li>)}</ul>}
+            {site && <ul>{[["Dashboard", ""], ["Bookings", "/bookings"], ...(GUESTS_READY ? [["Guest lists", "/guest-lists"]] : [])].map(([label, at]) => <li key={label}><Link className={`${styles.item} ${styles.out}`} href={`/events/${site}${at}`}>{label}</Link></li>)}</ul>}
             {group("Tickets", TICKETS)}
             {group("Order options", ORDERS)}
             {group("Money", MONEY)}

@@ -1,4 +1,5 @@
 import type { Draft } from "../components/EventBuilder.tsx";
+import { GUESTS_READY } from "@tavaro/core/rules";
 import { allPlaces, datesOf, endOf } from "./dates.ts";
 import { totals } from "./guests.ts";
 import { daysTo } from "./home.ts";
@@ -42,7 +43,7 @@ export function siteMenu(id: string, status: Row["status"]): Shortcut[] {
   const page = `/events/${id}`;
   const all: (Shortcut | false)[] = [
     status !== "draft" && ["Bookings and attendees", `${page}/bookings`],
-    status !== "cancelled" && ["Guest lists", `${page}/guest-lists`],
+    GUESTS_READY && status !== "cancelled" && ["Guest lists", `${page}/guest-lists`],
     ["Dates", `${page}?tab=dates`], ["Tickets", `${page}?tab=tickets`],
     status !== "cancelled" && ["Event details", `${page}?tab=details`],
   ];
