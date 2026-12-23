@@ -115,7 +115,6 @@ function Event({ e, now, named, by, onDelete }: { e: E.Row; now: string; named: 
         <p className={styles.marks}>
           {e.liveAt ? <span className={admin.tag}>Scheduled</span> : coming ? <Status of="published" /> : draft ? <Status of="draft" /> : e.status === "cancelled" && <Status of="cancelled" />}
           {coming && e.capacity > 0 && (left <= 0 ? <span className={admin.tag}>Sold out</span> : pct(e) >= 80 && <span className={admin.tag}>Almost full</span>)}
-          {e.sample && <span className={`${admin.sample} ${styles.sample}`}>Sample data</span>}
         </p>
       </div>
 

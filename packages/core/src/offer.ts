@@ -15,6 +15,7 @@ export const TicketRulesSchema = z.object({
   hidden: z.boolean().default(false), // until a code shows it
   min: each.default(1), max: each.default(MAX_TICKETS),
   fee: z.boolean().default(false), // the guest pays the payment fee
+  gst: z.boolean().default(true), // GST is charged on this ticket unless it was turned off
   showEnd: z.boolean().default(false),
   section: z.string().trim().max(50).default(""), places: z.number().int().min(1).nullable().default(null), // shared by its tickets, for each date
   note: z.string().max(500).default(""), // shown once booked
@@ -42,6 +43,9 @@ export const SettingsSchema = z.object({
   link: z.string().max(500).refine((v) => !v || /^https?:\/\//.test(v), "The link to join must start with https://").default(""), // only for guests with a booking
   showLeft: z.boolean().default(false), button: z.enum(["Book tickets", "Reserve a spot"]).default("Book tickets"), endedNote: z.string().max(300).default(""),
   gstin: z.string().max(20).default(""),
+  gstRate: z.number().min(0).max(40).default(0), // 0 = no GST
+  gstMode: z.enum(["add", "include"]).default("add"),
+  gstExempt: z.boolean().default(false),
   minutes: z.number().int().min(5).max(60).default(HOLD_MINUTES), // to pay, once the tickets are held
   formNote: z.string().max(1000).default(""), each: z.boolean().default(false), questions: z.array(QuestionSchema).max(50).default([]), canEdit: z.boolean().default(false),
   done: z.string().max(2000).default(""), // shown once booked
@@ -55,13 +59,14 @@ export const publicSettings = (s: Settings): Settings => ({ ...s, password: "", 
 export const indiaNow = () => new Date(Date.now() + 5.5 * 3_600_000).toISOString().slice(0, 16);
 export const saleState = (x: { from: string; to: string }, now: string) => (x.from && x.from > now ? "later" : x.to && x.to <= now ? "ended" : "live");
 
-type Priced = { id: string; price: number; count: number; amount?: number; rules: TicketRules };
+type Priced = { id: string; price: number; count: number; amount?: number; admits?: number; rules: TicketRules };
 export type Chosen = { id: string; count: number; amount?: number };
 export type Sums = {
   lines: { id: string; price: number; discount: number; promo: string }[];
   extras: { id: string; name: string; price: number; count: number }[];
-  discount: number; fee: number; total: number;
+  discount: number; fee: number; gst: number; total: number;
 };
+type TaxBits = Partial<Pick<Settings, "gstRate" | "gstMode" | "gstExempt">>;
 
 /** Razorpay's usual 2%, and the 18% GST on it. */
 const feeOn = (amount: number) => Math.round(amount * 0.02 * 1.18);
@@ -72,8 +77,17 @@ function off(p: Promo, price: number, count: number): number {
   return one * (p.kind === "quantity" ? Math.max(0, count - p.minTickets + 1) : count);
 }
 
+/** GST on one ticket line, in paise. Added on top, or taken from inside the price. ₹500 each person can be exempt for shows. */
+function gstOn(net: number, count: number, admits: number, on: boolean, s: TaxBits): number {
+  const rate = (s.gstRate ?? 0) / 100;
+  if (!on || !(rate > 0) || !(net > 0) || count < 1) return 0;
+  if (s.gstExempt && net / count / Math.max(1, admits) <= 50_000) return 0;
+  if ((s.gstMode ?? "add") === "include") return net - Math.round(net / (1 + rate));
+  return Math.round(net * rate);
+}
+
 /** Each kind of ticket gets its best single discount: they never add up. `left` is what remains of a discount with a limit. */
-export function priceCart(tickets: Priced[], chosen: Chosen[], s: Pick<Settings, "addons" | "donations" | "promos">, code: string, now: string, left: Record<string, number> = {}): Sums {
+export function priceCart(tickets: Priced[], chosen: Chosen[], s: Pick<Settings, "addons" | "donations" | "promos"> & TaxBits, code: string, now: string, left: Record<string, number> = {}): Sums {
   const room = { ...left };
   const usable = s.promos.filter((p) => saleState(p, now) === "live" && (p.kind !== "code" || (!!code && p.name.toUpperCase() === code.trim().toUpperCase())));
   const lines = tickets.map((t) => {
@@ -92,10 +106,13 @@ export function priceCart(tickets: Priced[], chosen: Chosen[], s: Pick<Settings,
   const net = lines.map((l, i) => l.price * tickets[i].count - l.discount);
   const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
   const added = sum(extras.map((x) => x.price * x.count));
+  const gstEach = tickets.map((t, i) => gstOn(net[i], t.count, t.admits ?? 1, t.rules.gst, s));
+  const gst = sum(gstEach);
+  const gstAdded = (s.gstMode ?? "add") === "add" ? gst : 0;
   // The guest pays it on the tickets set that way, and on the extras once any ticket is.
-  const base = sum(net.filter((_, i) => tickets[i].rules.fee));
+  const base = sum(net.map((n, i) => tickets[i].rules.fee ? n + ((s.gstMode ?? "add") === "add" ? gstEach[i] : 0) : 0));
   const fee = feeOn(base + (tickets.some((t) => t.rules.fee) ? added : 0));
-  return { lines, extras, fee, discount: sum(lines.map((l) => l.discount)), total: sum(net) + added + fee };
+  return { lines, extras, fee, gst, discount: sum(lines.map((l) => l.discount)), total: sum(net) + gstAdded + added + fee };
 }
 
 /** The questions to ask, once a booking or once for each ticket they are about. `n` counts from 0. */

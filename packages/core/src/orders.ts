@@ -53,6 +53,7 @@ export type OrderView = {
   extras: { id: string; name: string; price: number; count: number }[];
   discount: number;
   fee: number;
+  gst: number;
   tickets: { code: string; name: string; position: number }[];
   answers: Answer[];
   after: Pick<Settings, "link" | "done" | "formNote" | "refundDays" | "gstin" | "organizer"> & { notes: { name: string; note: string }[]; questions: { q: import("./offer.ts").Question; n: number; of: number }[]; canAnswer: boolean };

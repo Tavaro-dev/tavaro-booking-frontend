@@ -196,7 +196,7 @@ function Ask({ q }: { q: O.Question }) {
 
 function Answers({ d, now }: { d: Draft; now: string }) {
   const qs = d.options.form.questions;
-  const rows = d.pub.sample ? O.sampleAnswers(d, now) : [];
+  const rows = O.sampleAnswers(d, now);
   if (!qs.length) return <p className={styles.empty}>Add a question first. The answers are counted here.</p>;
   if (!rows.length) return <p className={styles.empty}>No answers yet. They show here as people book.</p>;
   const save = () => downloadCsv(`${slug(d.title) || "event"}-answers.csv`, [["Booking", "Name", "Email", "Ticket", ...qs.map((x) => x.text)], ...rows.map((r) => [r.code, r.name, r.email, r.ticket, ...r.values.map((v) => v ?? "Not asked")])]);

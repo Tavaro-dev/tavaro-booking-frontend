@@ -60,7 +60,8 @@ export function TaxSettings({ d, onChange }: Props) {
           </section>
           <section className={b.card}>
             <h2>Which tickets?</h2>
-            <Which tickets={paid} all={x.all} to={x.to} set={set} problem={bad.to} />
+            <p className={`${b.note} ${opt.space}`}>Turn GST on or off on each ticket. Guests then see the ticket price and GST as separate amounts.</p>
+            {paid.length ? <ul className={styles.sums}>{paid.map((t) => <li key={t.id}><span>{t.name}<small>{t.gst === false ? "GST off" : "GST on"}</small></span><strong>{t.gst === false ? "Off" : "On"}</strong></li>)}</ul> : <p className={`${b.note} ${opt.space}`}>You have no paid tickets yet.</p>}
           </section>
           <section className={b.card}>
             <h2>What guests will pay</h2>

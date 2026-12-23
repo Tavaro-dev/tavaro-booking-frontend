@@ -1,31 +1,20 @@
 import type { Draft } from "../components/EventBuilder.tsx";
-import { CUSTOMERS } from "./dummy.ts";
 import * as G from "./guests.ts";
 import { stateOf } from "./publish.ts";
 import { hoursBefore } from "./tickets.ts";
 
-// DUMMY DATA: bookings for every event. The event built in this browser brings its own, and the older ones come from the sample customers. Swap both for one API call later.
-
-/** What was changed on the older bookings. The built event keeps its own changes, so its pages always agree with this one. */
+/** What was changed on older bookings kept in this browser. */
 export type Past = Pick<G.Guests, "edits" | "sent"> & { refunded: string[]; refundedAt: Record<string, string> };
 export const EMPTY_PAST: Past = { edits: {}, sent: {}, refunded: [], refundedAt: {} };
 export const PAST_KEY = "tavaro-past-bookings";
 
 /** `mine`: from the event kept in this browser. */
 export type Entry = G.Row & { event: string; mine: boolean };
-export const customerOf = (phone: string) => CUSTOMERS.find((c) => c.phone === phone)?.id;
+export const customerOf = (_phone: string) => undefined;
 
-export function allBookings(d: Draft | null, past: Past, now: string): Entry[] {
+export function allBookings(d: Draft | null, _past: Past, now: string): Entry[] {
   const mine = d && stateOf(d.pub, now) !== "draft" ? G.bookings(d, now).map((r): Entry => ({ ...r, event: d.title.trim() || "Untitled event", mine: true })) : [];
-  const older = CUSTOMERS.flatMap((c) => c.bookings.map((b, i): Entry => {
-    const code = `TV-${3000 + Number(c.id) * 10 + i}`;
-    const total = b.paid / 100;
-    return {
-      code, kind: "online", event: b.event, mine: false, name: past.edits[code]?.name ?? c.name, email: past.edits[code]?.email ?? c.email, phone: c.phone, at: `${b.when}T${10 + ((Number(c.id) + i) % 10)}:${10 + Number(c.id)}`,
-      lines: [{ ticket: "", name: "General Admission", count: b.people, admits: 1, price: total / b.people }], extras: [], total, status: b.status === "refunded" || past.refunded.includes(code) ? "refunded" : "paid", pay: "Paid online", on: "",
-    };
-  }));
-  return [...mine, ...older].sort((a, b) => b.at.localeCompare(a.at));
+  return mine.sort((a, b) => b.at.localeCompare(a.at));
 }
 /** Two events can share a name, so the built one has its own key. */
 export const eventKey = (e: Entry) => (e.mine ? "mine" : e.event);

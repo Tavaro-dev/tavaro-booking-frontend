@@ -59,7 +59,7 @@ export function DoorList({ d, onChange }: Page) {
       {list.length ? (
         <section className={styles.sheet} data-rows="">
           <h2>{d.title.trim() || "Untitled event"}</h2>
-          <p>{on ? T.showTime(startAt(d, on)) : whenText(d, now)}. {people} {people === 1 ? "person" : "people"}{d.pub.sample && ", sample bookings"}.</p>
+          <p>{on ? T.showTime(startAt(d, on)) : whenText(d, now)}. {people} {people === 1 ? "person" : "people"}.</p>
           <div className={`${admin.panel} ${dash.flat}`}><table className={`${admin.table} ${admin.stack}`}>
             <thead><tr><th>Name</th><th>Ticket or list</th><th className={admin.num}>People</th><th>Booking</th><th>Arrived</th></tr></thead>
             <tbody>{list.map((p, i) => (

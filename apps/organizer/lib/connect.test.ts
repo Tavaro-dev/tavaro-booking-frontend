@@ -27,9 +27,16 @@ test("held tickets are not sold, and hidden ones stay private", () => {
   assert.deepEqual([x.tickets.map((t) => [t.input.name, t.input.quantity, t.rules.hidden]), x.capacity], [[["General", "150", true], ["Couple", "50", false]], "250"]);
 });
 
-test("GST added on top is part of the price guests pay", () => {
+test("GST is sent separately from the ticket price", () => {
   const tax = { ...EMPTY.options.tax, on: true, rate: "18" };
-  assert.equal(C.toSite(event({ options: { ...EMPTY.options, tax } })).tickets[0].input.price, "1180");
+  const x = C.toSite(event({ options: { ...EMPTY.options, tax } }));
+  assert.equal(x.tickets[0].input.price, "1000");
+  assert.equal(x.tickets[0].rules.gst, true);
+  assert.equal(x.settings.gstRate, 18);
+  assert.equal(C.toSite(event({ options: { ...EMPTY.options, tax }, setup: { ...setup, tickets: [{ ...a, gst: false }, pass] } })).tickets[0].rules.gst, false);
+  const cheap = C.toSite(event({ options: { ...EMPTY.options, tax: { ...tax, exempt: true } }, setup: { ...setup, tickets: [{ ...a, price: "10" }] } }));
+  assert.equal(cheap.tickets[0].rules.gst, true);
+  assert.equal(cheap.settings.gstExempt, true);
 });
 
 test("guest lists made in a trial go across, and changing them later is not a change to send", () => {
@@ -70,4 +77,4 @@ test("a change after publishing is noticed, saving it is not", () => {
   assert.notEqual(C.markOf(d), C.markOf(event({ startTime: "19:00" })));
 });
 
-test("what guests don't get yet is said", () => assert.deepEqual(C.notYet(event({ setup: { ...setup, qr: "24" } })).map((x) => x.split(".")[0]), ["QR codes sent later", "Emails"]));
+test("what guests don't get yet is said", () => assert.deepEqual(C.notYet(event({ setup: { ...setup, qr: "24" } })).map((x) => x.split(".")[0]), ["QR codes sent later"]));

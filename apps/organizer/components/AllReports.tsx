@@ -92,7 +92,7 @@ export function AllReports() {
   );
 }
 
-const Top = ({ children }: { children?: React.ReactNode }) => <div className={admin.head}><h1 className="display-3">Reports<span className={admin.sample}>Sample data</span></h1>{children}</div>;
+const Top = ({ children }: { children?: React.ReactNode }) => <div className={admin.head}><h1 className="display-3">Reports</h1>{children}</div>;
 
 /** The last 30 days written out, with the same days as a chart. */
 function Story({ rows, now }: { rows: O.Entry[]; now: string }) {
@@ -146,7 +146,7 @@ function One({ id, events, run, onSchedule }: Shared & { id: A.AllId; run: (rang
     <div className={site.page}>
       <Link href="/reports" className={`${b.back} no-print`}>← All reports</Link>
       <div className={`${admin.head} ${styles.title} no-print`}>
-        <div><h1 className="display-3">{info.title}<span className={admin.sample}>Sample data</span></h1><p>{info.text}</p></div>
+        <div><h1 className="display-3">{info.title}</h1><p>{info.text}</p></div>
         <span className={tix.actions}>
           <button type="button" className="btn outline sm" onClick={() => onSchedule(event)}>Schedule</button>
           <button type="button" className="btn outline sm" disabled={none} onClick={() => window.print()}>Print</button>

@@ -84,7 +84,7 @@ export function Settings() {
           <Part title="Payment fee" text={`Razorpay usually takes ${FEE * 100}% of each payment, plus ${FEE_GST * 100}% GST on that fee. Your account may have a different rate, and foreign cards cost more. Free tickets have no fee.`}>
             <div className={styles.both}>
               <div className={styles.rules}>
-                <Radios label="Who pays the fee" value={s.coverFee ? "me" : "guest"} set={(v) => set({ coverFee: v === "me" })} options={[["guest", "Guests pay", "Added to the ticket price at checkout"], ["me", "I pay", "Taken out of your ticket money"]]} />
+                <Radios label="Who pays the fee" value={s.coverFee ? "me" : "guest"} set={(v) => set({ coverFee: v === "me" })} options={[["guest", "Guests pay", "Ticket price plus the Razorpay fee"], ["me", "I pay", "Guest pays the ticket price only"]]} />
                 <p className={styles.small}>New tickets start with this, and you can change it on each one.</p>
               </div>
               <Receipt mine={s.coverFee} />
@@ -168,9 +168,9 @@ function Receipt({ mine }: { mine: boolean }) {
     <div className={styles.shown} aria-live="polite">
       <h3>On an {rupees(EXAMPLE)} ticket</h3>
       <dl>
-        <div><dt>Guest pays</dt><dd>{rupees(mine ? EXAMPLE : EXAMPLE + fee)}</dd></div>
-        <div><dt>Razorpay takes, with GST</dt><dd>{rupees(fee)}</dd></div>
-        <div><dt>You get</dt><dd>{rupees(mine ? EXAMPLE - fee : EXAMPLE)}</dd></div>
+        <div><dt>Ticket</dt><dd>{rupees(EXAMPLE)}</dd></div>
+        <div><dt>Razorpay fee, with GST</dt><dd>{mine ? "Not added" : rupees(fee)}</dd></div>
+        <div><dt>{mine ? "Final" : "Total"}</dt><dd>{rupees(mine ? EXAMPLE : EXAMPLE + fee)}</dd></div>
       </dl>
     </div>
   );
@@ -201,7 +201,7 @@ function Policy({ r, bad }: { r: X.Refunds; bad: boolean }) {
 const INCLUDED = ["Event pages, tickets and add-ons", "Guest lists, emails and check-in", "Reports, analytics and payouts", "Team accounts and the scanner app"];
 const Plan = () => (
   <>
-    <Part title={<>Your plan<span className={admin.sample}>Sample data</span></>} text="There is nothing to choose or upgrade.">
+    <Part title="Your plan" text="There is nothing to choose or upgrade.">
       <div className={`${styles.shown} ${styles.plan}`}>
         <p className={styles.words}>Standard</p>
         <ul>{INCLUDED.map((x) => <li key={x}>{x}</li>)}</ul>

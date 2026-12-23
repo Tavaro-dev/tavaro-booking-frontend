@@ -1,5 +1,5 @@
 import type { BuiltEvent } from "@tavaro/core/offer";
-import { tidyGstin, waysOn, withTax } from "./tax.ts";
+import { tidyGstin, waysOn } from "./tax.ts";
 import type { Draft } from "../components/EventBuilder.tsx";
 import { addDays, datesOf, endAt, startAt } from "./dates.ts";
 import { hasChoices } from "./options.ts";
@@ -42,7 +42,7 @@ function settingsOf(d: Draft): BuiltEvent["settings"] {
   return {
     access: p.access, password: p.access === "password" ? p.password : "", organizer: p.organizer, kind: p.kind, tags: p.tags, pin: p.pin,
     ...(takesMoney(d) && { refundDays: p.refunds === "yes" ? Number(p.refundDays) : null }),
-    link: d.where === "online" ? d.link.trim() : "", showLeft: s.showLeft, button: s.button, endedNote: s.endedNote, gstin: tax.on ? tidyGstin(tax.gstin) : "",
+    link: d.where === "online" ? d.link.trim() : "", showLeft: s.showLeft, button: s.button, endedNote: s.endedNote, gstin: tax.on ? tidyGstin(tax.gstin) : "", gstRate: tax.on ? Number(tax.rate) || 0 : 0, gstMode: tax.mode, gstExempt: tax.exempt,
     minutes: Number(form.minutes), formNote: form.note, each: form.who === "each", canEdit: form.canEdit,
     questions: form.questions.map((q) => ({ id: q.id, text: q.text, kind: q.kind, choices: hasChoices(q.kind) ? q.choices : [], required: q.required, when: q.when, to: q.all ? null : q.to })),
     done: [confirm.page.trim(), confirm.email.trim()].filter(Boolean).join("\n\n"), // no emails yet, so the booking page says both
@@ -74,9 +74,9 @@ export function toSite(d: Draft): BuiltEvent {
       const section = s.sections.find((x) => x.id === t.section);
       return {
         id: p.siteTickets[t.id] ?? null,
-        input: { name: t.name, description: t.description, admits: t.admits, quantity: String(Number(t.quantity) - T.heldOf(s, t.id)), price: t.kind === "free" ? "0" : String(withTax(tax, t, Number(t.price || 0)).total) },
+        input: { name: t.name, description: t.description, admits: t.admits, quantity: String(Number(t.quantity) - T.heldOf(s, t.id)), price: t.kind === "free" ? "0" : String(Number(t.price || 0)) },
         rules: {
-          key: t.id, donation: t.kind === "donation", hidden: t.hidden, fee: t.kind !== "free" && !t.coverFee, showEnd: t.showEnd, ...perBooking(t), ...span(t),
+          key: t.id, donation: t.kind === "donation", hidden: t.hidden, fee: t.kind !== "free" && !t.coverFee, gst: tax.on && t.kind !== "free" && t.gst !== false, showEnd: t.showEnd, ...perBooking(t), ...span(t),
           section: section?.name ?? "", places: section ? Number(section.capacity) : null, note: confirm.perTicket ? (confirm.byTicket[t.id] ?? "") : "",
         },
       };
@@ -113,6 +113,5 @@ export function notYet(d: Draft): string[] {
     takesMoney(d) && p.refunds === "yes" && p.review === "auto" && "Automatic refunds. You send each one yourself",
     s.qr !== "now" && "QR codes sent later. They show as soon as a guest books",
     p.pin && p.access === "public" && "Showing it first on the Tavaro site. It is first on the booking pages",
-    "Emails. Tickets and your messages show on their booking page",
   ].filter((x) => !!x) as string[];
 }

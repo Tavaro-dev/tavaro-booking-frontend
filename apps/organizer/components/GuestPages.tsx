@@ -38,8 +38,8 @@ export const NotLive = ({ title, text, onGo }: { title: string; text: string; on
 export const Head = ({ title, text, children }: { title: string; text: string; children?: ReactNode }) => <div className={`${b.topbar} no-print`}><div className={`${opt.head} ${styles.head}`}><h1 className="display-3">{title}</h1><p>{text}</p></div>{children && <div>{children}</div>}</div>;
 export const Said = ({ text }: { text: string }) => <p className={`${tix.said} ${styles.said} no-print`} role="status" data-on={text ? "" : undefined}>{text}</p>;
 export const Problem = ({ text }: { text?: string | false }) => (text ? <p className={opt.warn}>{text}</p> : null);
-/** The switch for made-up bookings, wherever they are listed. */
-export const Sample = ({ d, onChange }: Pick<Page, "d" | "onChange">) => <div className={`${dash.sample} ${styles.sample} no-print`}><Switch label={d.pub.sample ? "Showing sample bookings, not real ones" : "Sample bookings are off"} on={d.pub.sample} set={(sample) => onChange({ pub: { ...d.pub, sample } })} /></div>;
+/** Sample bookings are gone. Kept so existing pages can still import it. */
+export const Sample = (_props: Pick<Page, "d" | "onChange">) => null;
 export const fileName = (d: Draft, what: string) => `${slug(d.title) || "event"}-${what}.csv`;
 
 /* ---------- Bookings ---------- */

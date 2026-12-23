@@ -134,7 +134,7 @@ export function Finance({ isAdmin }: { isAdmin: boolean }) {
   );
 }
 
-const Top = ({ children }: { children?: React.ReactNode }) => <div className={admin.head}><h1 className="display-3">Finance<span className={admin.sample}>Sample data</span></h1>{children}</div>;
+const Top = ({ children }: { children?: React.ReactNode }) => <div className={admin.head}><h1 className="display-3">Finance</h1>{children}</div>;
 
 const Day = ({ at, month }: { at: string; month: boolean }) => { const p = parts(at); return <div className={styles.day}><strong>{p.day}</strong><p>{month ? `${p.month.slice(0, 3)} ${p.month.slice(-4)}` : <>{p.weekday.slice(0, 3)}<span>{p.weekday.slice(3)}</span></>}</p></div>; };
 
@@ -166,7 +166,7 @@ function Statement({ p, now, rows }: { p: F.Payout; now: string; rows: (string |
     <div className={`${guests.sheet} ${site.page}`}>
       <Link href="/finance" className={`${b.back} no-print`}>← All payouts</Link>
       <div className={styles.alone}>
-        <Cheque p={p} title={<h1>Payout of {day(p.date)}</h1>}><p>{p.status === "way" ? `Arrives ${inDays(p.date, now)}` : "In your bank"}, sent by Razorpay</p><p>Sample data</p></Cheque>
+        <Cheque p={p} title={<h1>Payout of {day(p.date)}</h1>}><p>{p.status === "way" ? `Arrives ${inDays(p.date, now)}` : "In your bank"}, sent by Razorpay</p></Cheque>
       </div>
       <div className={`${ev.pair} ${styles.made}`}>
         <section>

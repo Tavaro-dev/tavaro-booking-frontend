@@ -8,7 +8,7 @@ const CSP = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self'",
-  `connect-src 'self'${dev ? " ws: wss:" : ""}`,
+  `connect-src 'self'${dev ? " ws: wss:" : " wss://scan.tavaro.in"}`,
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -19,7 +19,7 @@ const nextConfig: NextConfig = {
   output: "standalone",
   outputFileTracingRoot: new URL("../..", import.meta.url).pathname.replaceAll("%20", " "),
   transpilePackages: ["@tavaro/core", "@tavaro/ui"],
-  serverExternalPackages: [],
+  serverExternalPackages: ["ws"],
   allowedDevOrigins: ["127.0.0.1"],
   experimental: { agentUpgrade: "security" },
   async headers() {

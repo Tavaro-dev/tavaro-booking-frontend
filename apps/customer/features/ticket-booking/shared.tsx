@@ -27,11 +27,11 @@ export const refundText = (days: number | null | undefined, startsAt: string) =>
 };
 
 /** What was taken off and added on, and the terms. */
-export type Extra = { extras?: Line[]; discount?: number; fee?: number; organizer?: string; duration?: string | null; refunds?: string; gstin?: string };
+export type Extra = { extras?: Line[]; discount?: number; fee?: number; gst?: number; organizer?: string; duration?: string | null; refunds?: string; gstin?: string };
 type Summary = Extra & { title: string; startsAt: string; venue: string; imageSrc: string; imageAlt: string; items: Line[]; total: number };
 
 /** Side panel while booking; with `bookedBy` it becomes the receipt. */
-export function TicketSummary({ title, startsAt, venue, imageSrc, imageAlt, items, total, bookedBy, extras = [], discount = 0, fee = 0, organizer, duration, refunds, gstin }: Summary & { bookedBy?: string }) {
+export function TicketSummary({ title, startsAt, venue, imageSrc, imageAlt, items, total, bookedBy, extras = [], discount = 0, fee = 0, gst = 0, organizer, duration, refunds, gstin }: Summary & { bookedBy?: string }) {
   const receipt = bookedBy !== undefined;
   return (
     <aside className={receipt ? `order-summary ${styles["ticket-receipt"]}` : "order-summary"}>
@@ -58,6 +58,7 @@ export function TicketSummary({ title, startsAt, venue, imageSrc, imageAlt, item
         </ul>
       )}
       {discount > 0 && <div className="order-summary-row"><span>Discount</span><span>−{formatInr(discount)}</span></div>}
+      {gst > 0 && <div className="order-summary-row"><span>GST</span><span>{formatInr(gst)}</span></div>}
       {fee > 0 && <div className="order-summary-row"><span>Payment fee</span><span>{formatInr(fee)}</span></div>}
       {receipt && (
         <div className="order-summary-row">
@@ -69,7 +70,7 @@ export function TicketSummary({ title, startsAt, venue, imageSrc, imageAlt, item
         <span>{receipt ? "Paid" : "Total"}</span>
         <span>{formatInr(total)}</span>
       </div>
-      {gstin && <p className={`order-summary-muted ${styles.terms}`}>Prices include GST where it applies. GSTIN {gstin}</p>}
+      {gstin && <p className={`order-summary-muted ${styles.terms}`}>{gst > 0 ? "GST is shown separately from the ticket price." : "Prices include GST where it applies."} GSTIN {gstin}</p>}
       {refunds && total > 0 && <p className={`order-summary-muted ${styles.terms}`}>{refunds}</p>}
     </aside>
   );

@@ -23,7 +23,7 @@ export function CustomersList() {
   const [f, setF] = useState<Parameters<typeof C.findPeople>[1]>(START);
   const { cut, first } = usePages();
   const look = (part: Partial<typeof f>) => { setF({ ...f, ...part }); first(); };
-  const head = (button?: React.ReactNode) => <div className={admin.head}><h1 className="display-3">Customers<span className={admin.sample}>Sample data</span></h1>{button}</div>;
+  const head = (button?: React.ReactNode) => <div className={admin.head}><h1 className="display-3">Customers</h1>{button}</div>;
   if (!kept) return head();
   const { d, past, now } = kept;
   const all = C.guestBook(d, past, now);

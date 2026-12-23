@@ -33,7 +33,7 @@ export function AllBookings({ pages: links }: { pages: Record<string, string> })
   const [open, setOpen] = useState(useSearchParams().get("open") ?? ""); // a customer's page links straight to a booking
   const [said, setSaid] = useState("");
 
-  const head = (button?: React.ReactNode) => <div className={admin.head}><h1 className="display-3">Bookings<span className={admin.sample}>Sample data</span></h1>{button}</div>;
+  const head = (button?: React.ReactNode) => <div className={admin.head}><h1 className="display-3">Bookings</h1>{button}</div>;
   if (!kept) return head();
   const { d, past, now } = kept;
   const rows = O.allBookings(d, past, now);

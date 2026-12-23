@@ -4,7 +4,7 @@ import { MAX_TICKETS } from "@tavaro/core/rules";
 // Times are India time, "YYYY-MM-DDTHH:mm", so they compare as text. An empty `from` means now; an empty `to` means when the event starts.
 export type Kind = "paid" | "free" | "donation";
 export type Ticket = {
-  id: string; kind: Kind; name: string; quantity: string; price: string; admits: string; section: string; coverFee: boolean;
+  id: string; kind: Kind; name: string; quantity: string; price: string; admits: string; section: string; coverFee: boolean; gst: boolean;
   from: string; to: string; waitlist: boolean; alert: boolean;
   showEnd: boolean; description: string; hidden: boolean; min: string; max: string; channel: Channel; eticket: boolean; pickup: boolean; checkIn: string;
 };
@@ -31,7 +31,7 @@ export const EMPTY_SETUP: Setup = {
 
 const id = () => Math.random().toString(36).slice(2); // only unique within one draft; randomUUID needs HTTPS
 export const newTicket = (kind: Kind): Ticket => ({
-  id: id(), kind, name: "General Admission", quantity: "100", price: "", admits: "1", section: "", coverFee: false, from: "", to: "", waitlist: false, alert: true,
+  id: id(), kind, name: "General Admission", quantity: "100", price: "", admits: "1", section: "", coverFee: false, gst: true, from: "", to: "", waitlist: false, alert: true,
   showEnd: true, description: "", hidden: false, min: "1", max: String(MAX_TICKETS), channel: "Everywhere", eticket: true, pickup: false, checkIn: "",
 });
 export const newSection = (): Section => ({ id: id(), name: "", capacity: "" });

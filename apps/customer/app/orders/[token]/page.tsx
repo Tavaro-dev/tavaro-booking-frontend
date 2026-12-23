@@ -21,7 +21,7 @@ export default async function OrderPage(props: PageProps<"/orders/[token]">) {
   const order = await load(token);
   if (!order) notFound();
   const { event, after } = order;
-  const summary = { title: event.title, startsAt: event.startsAt, venue: event.venue, imageSrc: event.imageSrc, imageAlt: event.imageAlt, items: order.items, total: order.total, extras: order.extras, discount: order.discount, fee: order.fee, organizer: after.organizer, gstin: after.gstin, refunds: refundText(after.refundDays, event.startsAt) };
+  const summary = { title: event.title, startsAt: event.startsAt, venue: event.venue, imageSrc: event.imageSrc, imageAlt: event.imageAlt, items: order.items, total: order.total, extras: order.extras, discount: order.discount, fee: order.fee, gst: order.gst ?? 0, organizer: after.organizer, gstin: after.gstin, refunds: refundText(after.refundDays, event.startsAt) };
   const again = <a href={`/events/${event.id}`} className="btn solid">Book Again</a>;
 
   if (order.status === "pending") {

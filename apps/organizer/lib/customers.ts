@@ -1,8 +1,7 @@
 import type { Draft } from "../components/EventBuilder.tsx";
-import { CUSTOMERS, type Customer } from "./dummy.ts";
-import { holds, peopleOf } from "./guests.ts";
+import type { Customer } from "./dummy.ts";
 import { daysTo } from "./home.ts";
-import { allBookings, type Entry, type Past } from "./orders.ts";
+import { type Entry, type Past } from "./orders.ts";
 
 /** Each customer is in one group: came back, booked once, or has not booked for half a year. */
 export type Stage = "back" | "once" | "quiet";
@@ -10,19 +9,8 @@ export const QUIET = 180;
 /** A customer with the same bookings, newest first, as the Bookings page. `count` and `usual` leave out what was refunded or cancelled. */
 export type Person = { c: Customer; list: Entry[]; count: number; spent: number; /** People they usually bring, themselves included. */ usual: number; last: string; vip: boolean; stage: Stage };
 
-export function guestBook(d: Draft | null, past: Past, now: string): Person[] {
-  const by = Map.groupBy(allBookings(d, past, now), (e) => e.phone);
-  return CUSTOMERS.map((c) => {
-    const list = by.get(c.phone) ?? [];
-    const kept = list.filter(holds);
-    const last = list[0]?.at ?? "";
-    return {
-      c, list, count: kept.length, last, vip: c.tags.includes("VIP"),
-      spent: list.filter((e) => e.status === "paid").reduce((n, e) => n + e.total, 0),
-      usual: kept.length ? Math.round(kept.reduce((n, e) => n + peopleOf(e), 0) / kept.length) : 0,
-      stage: !last || -daysTo(last, now) > QUIET ? "quiet" : kept.length > 1 ? "back" : "once",
-    };
-  });
+export function guestBook(_d: Draft | null, _past: Past, _now: string): Person[] {
+  return [];
 }
 
 export type Sort = "spent" | "last" | "often" | "name";

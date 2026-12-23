@@ -125,7 +125,7 @@ export const ListChangeSchema = z.discriminatedUnion("do", [
 ]);
 export type ListChange = z.input<typeof ListChangeSchema>;
 /** Turn on once booking-backend has the endpoints in docs/backend-gate-guests.md: guest lists, and finding, letting in and undoing guests at the gate. */
-export const GUESTS_READY: boolean = false;
+export const GUESTS_READY: boolean = true;
 
 export const StaffInputSchema = z.object({
   name: text("Name", 100),

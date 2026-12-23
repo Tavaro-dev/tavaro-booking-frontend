@@ -127,7 +127,7 @@ function One({ p, events, main, said, onEdit, onRemove, onMain }: { p: X.Profile
           <header><h2>Events</h2>{events.length > 0 && <button type="button" className={tix.link} onClick={file}>Download</button>}</header>
           {events.length ? <Paged>{events.map((e) => (
             <li key={e.id} className={one.row}>
-              <div><strong><Link href={e.href}>{e.title}</Link></strong><p>{e.start ? showTime(e.start) : "Date not set"}</p><p>{e.past && e.status === "published" ? "Over" : STATE[e.status]}{e.sample && ", sample bookings"}</p></div>
+              <div><strong><Link href={e.href}>{e.title}</Link></strong><p>{e.start ? showTime(e.start) : "Date not set"}</p><p>{e.past && e.status === "published" ? "Over" : STATE[e.status]}</p></div>
               <div><strong>{formatInr(e.revenue)}</strong><p>{e.sold.toLocaleString("en-IN")} of {e.capacity.toLocaleString("en-IN")} booked</p></div>
             </li>
           ))}</Paged> : <p className={styles.none}>No events yet. Choose {p.name} in the Organizer part of an event page. <Link className={tix.link} href="/events/build">Open the event page</Link></p>}

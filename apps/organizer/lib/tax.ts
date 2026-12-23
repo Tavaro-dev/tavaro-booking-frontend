@@ -25,7 +25,6 @@ export function taxProblems(x: Tax): { gstin?: string; name?: string; rate?: str
     ...(!okGstin(x.gstin) && { gstin: tidyGstin(x.gstin).length === 15 ? "This GSTIN isn't right. Check each character against your GST certificate." : "Enter your 15-character GSTIN." }),
     ...(!x.name.trim() && { name: "Enter the business name on your GST certificate." }),
     ...(!(/^\d{1,2}(\.\d{1,2})?$/.test(x.rate.trim()) && Number(x.rate) > 0 && Number(x.rate) <= 40) && { rate: "Enter a rate above 0 and up to 40." }),
-    ...(!x.all && !x.to.length && { to: "Choose at least one ticket." }),
   };
 }
 
@@ -34,7 +33,8 @@ export type Sum = { base: number; gst: number; total: number; why: "" | "off" | 
 /** What one ticket at this price comes to. The ₹500 limit is for each person, so a couple pass is split in two first. */
 export function withTax(x: Tax, t: Ticket, price: number): Sum {
   const none = (why: Sum["why"]): Sum => ({ base: price, gst: 0, total: price, why });
-  if (!x.on || (!x.all && !x.to.includes(t.id))) return none("off");
+  const charged = t.gst !== false && (typeof t.gst === "boolean" ? t.gst : x.all || x.to.includes(t.id));
+  if (!x.on || !charged) return none("off");
   if (taxProblems(x).rate) return none("unset");
   if (t.kind === "free" || !(price > 0)) return none("free");
   if (x.exempt && price / (Number(t.admits) || 1) <= EXEMPT_UPTO) return none("small");

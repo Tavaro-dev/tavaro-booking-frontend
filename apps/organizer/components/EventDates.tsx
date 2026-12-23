@@ -81,7 +81,7 @@ function Repeats({ d, onChange }: Omit<Props, "children">) {
     const name = D.dayName(day);
     if (kept(day)) return setSaid(`${name} has guests you added yourself. Cancel their bookings first, then remove it.`);
     const n = booked(day);
-    if (n && !(await sure(`Remove ${name}?\n${n} ${n === 1 ? "person has" : "people have"} booked it. These are sample bookings, so they move to your other dates.`, "Remove date", true))) return;
+    if (n && !(await sure(`Remove ${name}?\n${n} ${n === 1 ? "person has" : "people have"} booked it. Those bookings move to your other dates.`, "Remove date", true))) return;
     save(d.dates.filter((x) => x !== day), `${name} is removed.`);
   };
   const flip = (day: string) => (d.dates.includes(day) ? remove(day) : d.dates.length >= D.MAX_DATES ? setSaid(`You can have up to ${D.MAX_DATES} dates.`) : save(D.withDates(d.dates, [day]), `${D.dayName(day)} is added.`));

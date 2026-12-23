@@ -7,7 +7,6 @@ import * as G from "@/lib/guests";
 import * as H from "@/lib/home";
 import { allPlaces } from "@/lib/dates";
 import * as T from "@/lib/tickets";
-import admin from "@tavaro/ui/admin.module.css";
 import styles from "./home.module.css";
 
 const part = (at: string, o: Intl.DateTimeFormatOptions) => new Date(`${at}:00Z`).toLocaleDateString("en-IN", { timeZone: "UTC", ...o });
@@ -43,7 +42,7 @@ export function NextEvent({ booked, now: loaded }: { booked: H.Upcoming | null; 
             <p>{e.liveAt > now ? `Goes live ${T.showTime(e.liveAt)}` : `${part(e.start, { weekday: "long" })}, ${T.showTime(e.start)}`}</p>
           </div>
           <div className={styles.seats}>
-            <p><strong>{e.sold.toLocaleString("en-IN")}</strong> of {e.capacity.toLocaleString("en-IN")} places booked{e.sample && <span className={admin.sample}>Sample data</span>}</p>
+            <p><strong>{e.sold.toLocaleString("en-IN")}</strong> of {e.capacity.toLocaleString("en-IN")} places booked</p>
             <span aria-hidden="true"><i style={{ width: `${e.capacity ? Math.min(100, (e.sold / e.capacity) * 100) : 0}%` }} /></span>
           </div>
         </div>

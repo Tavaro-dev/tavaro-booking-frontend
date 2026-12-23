@@ -60,7 +60,7 @@ export function reportAll(id: AllId, d: Draft | null, list: Entry[], now: string
   const mine = events.filter((e) => e.mine);
   if (id === "answers") return {
     cols: [{ head: "Event" }, { head: "Guest" }, { head: "Email", file: true }, { head: "Booking" }, { head: "Question" }, { head: "Answer" }],
-    rows: mine.filter((e) => e.d.pub.sample).flatMap((e) => sampleAnswers(e.d, now).flatMap((a) => {
+    rows: mine.flatMap((e) => sampleAnswers(e.d, now).flatMap((a) => {
       const r = e.rows.find((x) => x.code === a.code)!; // it has the corrected name and email
       return e.d.options.form.questions.flatMap((q, i) => (a.values[i] ? [[e.title, a.name.startsWith("Guest ") ? a.name : r.name, r.email, a.code, q.text, a.values[i]!]] : []));
     })),

@@ -26,18 +26,20 @@ test("the ₹500 limit is for each person, and only for shows", () => {
   assert.equal(X.withTax(x, ticket({ admits: "2" }), 1002).gst, 180.36);
   assert.equal(X.withTax(on, ticket(), 500).gst, 90);
 });
-test("no GST when it is off, the ticket is free, or the ticket is not chosen", () => {
+test("no GST when it is off, the ticket is free, or GST is off on that ticket", () => {
   const t = ticket();
   assert.equal(X.withTax(X.EMPTY_TAX, t, 1000).why, "off");
-  assert.equal(X.withTax({ ...on, all: false, to: ["other"] }, t, 1000).why, "off");
-  assert.equal(X.withTax({ ...on, all: false, to: [t.id] }, t, 1000).gst, 180);
+  assert.equal(X.withTax(on, ticket({ gst: false }), 1000).why, "off");
+  const older = ticket({ gst: undefined as unknown as boolean });
+  assert.equal(X.withTax({ ...on, all: false, to: ["other"] }, older, 1000).why, "off");
+  assert.equal(X.withTax({ ...on, all: false, to: [older.id] }, older, 1000).gst, 180);
   assert.equal(X.withTax(on, ticket({ kind: "free" }), 0).why, "free");
   assert.equal(X.withTax({ ...on, rate: "abc" }, t, 1000).why, "unset");
 });
 test("tax settings are only checked when GST is on", () => {
   assert.deepEqual(X.taxProblems(X.EMPTY_TAX), {});
   assert.deepEqual(X.taxProblems(on), {});
-  assert.deepEqual(Object.keys(X.taxProblems({ ...X.EMPTY_TAX, on: true, rate: "0", all: false })), ["gstin", "name", "rate", "to"]);
+  assert.deepEqual(Object.keys(X.taxProblems({ ...X.EMPTY_TAX, on: true, rate: "0", all: false })), ["gstin", "name", "rate"]);
 });
 test("offline: a transfer needs instructions, and only advance payments need a time limit", () => {
   const way = (w: X.Way, note = "", days = "3") => X.offlineProblems({ ...X.EMPTY_OFFLINE, days, ways: { ...X.EMPTY_OFFLINE.ways, [w]: { on: true, note } } });

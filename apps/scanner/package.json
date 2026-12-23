@@ -3,9 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev --webpack -p 3013",
+    "dev": "node live.mjs",
     "build": "next build",
-    "start": "next start -p 3013",
+    "start": "NODE_ENV=production PORT=3013 node live.mjs",
     "lint": "eslint",
     "test": "node --test lib/*.test.ts",
     "typecheck": "next typegen && tsc --noEmit"
@@ -17,6 +17,7 @@
     "next-themes": "^0.4.6",
     "react": "19.2.8",
     "react-dom": "19.2.8",
+    "ws": "^8.18.3",
     "zxing-wasm": "^3.1.9"
   },
   "devDependencies": {

@@ -33,13 +33,11 @@ test("moving skips questions asked at the other time", () => {
 test("time to complete grows with the form", () => {
   assert.deepEqual([O.minutesFor([]), O.minutesFor([q({})]), O.minutesFor([q({ kind: "long" }), q({ kind: "long" })])], [1, 2, 3]);
 });
-test("answers: one a booking or one a person, only for the right ticket, and they add up", () => {
+test("answers are empty until real bookings exist", () => {
   const questions = [q({ id: "1", kind: "one", choices: ["x", "y"], required: true }), q({ id: "2", all: false, to: ["a"] })];
-  const buyers = O.sampleAnswers(draft({ ...E, form: { ...E.form, questions } }), NOW);
-  const guests = O.sampleAnswers(draft({ ...E, form: { ...E.form, questions, who: "each" } }), NOW);
-  assert.ok(buyers.length > 0 && guests.length > buyers.length);
-  assert.ok(buyers.every((r) => (r.values[1] === null) === (r.ticket === "B")));
-  assert.equal(O.tally(questions[0], buyers.map((r) => r.values[0])).reduce((n, x) => n + x[1], 0), buyers.length);
+  assert.deepEqual(O.sampleAnswers(draft({ ...E, form: { ...E.form, questions } }), NOW), []);
+  assert.deepEqual(O.sampleAnswers(draft({ ...E, form: { ...E.form, questions, who: "each" } }), NOW), []);
+  assert.equal(O.tally(questions[0], ["x", "y", "x"]).reduce((n, x) => n + x[1], 0), 3);
 });
 test("the waitlist follows the tickets' own switch", () => {
   const s = { ...EMPTY_SETUP, tickets: [a, { ...b, waitlist: true }] };
@@ -47,6 +45,5 @@ test("the waitlist follows the tickets' own switch", () => {
   const w = (part: object) => Object.keys(O.waitProblems({ ...E, waitlist: { ...E.waitlist, event: true, ...part } }, s));
   assert.deepEqual([w({}), w({ max: "0" }), w({ each: "11" }), w({ hours: "0", minutes: "10" }), w({ hours: "x" })], [[], ["max"], ["each"], ["time"], ["time"]]);
   assert.equal(O.offerEnds("2026-12-22T22:30", { ...E.waitlist, hours: "3", minutes: "15" }), "2026-12-23T01:45");
-  const people = O.sampleWaiting({ ...draft({ ...E, waitlist: { ...E.waitlist, max: "3" } }), setup: s });
-  assert.deepEqual([people.length, people.every((p) => p.ticket === "B" && p.count === 1)], [3, true]);
+  assert.deepEqual(O.sampleWaiting({ ...draft({ ...E, waitlist: { ...E.waitlist, max: "3" } }), setup: s }), []);
 });

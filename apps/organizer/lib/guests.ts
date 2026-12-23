@@ -1,10 +1,10 @@
 import type { ListChange } from "@tavaro/core/rules";
 import type { Draft } from "../components/EventBuilder.tsx";
 import { comingDates, datesOf, dayName, endAt, repeats, startAt } from "./dates.ts";
-import { CASH_LIMIT, offlineBookings } from "./offline.ts";
+import { CASH_LIMIT } from "./offline.ts";
 import { okEmail } from "./options.ts";
 import { startOf } from "./publish.ts";
-import { orderTotal, sampleOrders, sums, type Order } from "./sales.ts";
+import { sums, type Order } from "./sales.ts";
 import { WAYS } from "./tax.ts";
 import * as T from "./tickets.ts";
 
@@ -33,11 +33,8 @@ export const STATUS: Record<Row["status"], string> = { paid: "Paid", free: "Free
 /** Newest first. */
 export function bookings(d: Draft, now: string): Row[] {
   const fix = <X extends { code: string; name: string; email: string }>(x: X): X => ({ ...x, ...d.guests.edits[x.code] });
-  const over = (total: number): Row["status"] => (total ? "refunded" : "cancelled");
-  const online = d.pub.sample ? sampleOrders(d, now, d.pub.refunded).map((o): Row => { const total = orderTotal(o); return { code: o.code, kind: "online", name: o.name, email: o.email, phone: o.phone, at: o.at, lines: o.lines, extras: o.extras, total, status: o.refunded ? over(total) : total ? "paid" : "free", pay: total ? "Paid online" : "Booked online", on: o.on }; }) : [];
-  const offline = d.pub.sample ? offlineBookings(d, now).map((x): Row => ({ code: x.code, kind: "offline", name: x.name, email: x.email, phone: x.phone, at: x.at, lines: [{ ticket: x.ticket, name: x.ticketName, count: x.count, admits: x.people / x.count, price: x.total / x.count }], extras: [], total: x.total, status: x.status, pay: WAYS.find((w) => w.way === x.way)!.label, on: x.on })) : [];
   const added = d.guests.added.map((x): Row => { const total = x.lines.reduce((n, l) => n + l.count * l.price, 0); return { code: x.code, kind: "added", name: x.name, email: x.email, phone: x.phone, at: x.at, lines: x.lines, extras: [], total, status: d.pub.refunded.includes(x.code) ? "cancelled" : total ? "paid" : "free", pay: PAID_BY[x.pay], on: !repeats(d) ? "" : x.on && d.dates.includes(x.on) ? x.on : d.dates[0] ?? "" }; });
-  return [...online, ...offline, ...added].map(fix).sort((a, b) => b.at.localeCompare(a.at));
+  return added.map(fix).sort((a, b) => b.at.localeCompare(a.at));
 }
 export const countOf = (r: Row) => r.lines.reduce((n, l) => n + l.count, 0);
 export const peopleOf = (r: Row) => r.lines.reduce((n, l) => n + l.count * l.admits, 0);
@@ -72,7 +69,7 @@ export function findRows<R extends Row>(rows: R[], f: Look, now: string): R[] {
 
 /** Everyone with a ticket, but only the money that came in online. `direct` is what guests paid the organizer themselves. */
 export function totals(d: Draft, now: string) {
-  const sum = sums(d.pub.sample ? sampleOrders(d, now, d.pub.refunded) : []);
+  const sum = sums([]);
   const rows = bookings(d, now).filter((r) => r.kind !== "online" && ticketed(r));
   const sold = { ...sum.sold };
   for (const l of rows.flatMap((r) => r.lines)) sold[l.ticket] = (sold[l.ticket] ?? 0) + l.count;

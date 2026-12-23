@@ -165,9 +165,38 @@ export function Count({ slotId, ...start }: { slotId: string; arrived: number; s
     };
     const timer = setInterval(update, 15_000);
     window.addEventListener("scanned", update);
+    let closed = false;
+    let socket: WebSocket | undefined;
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    const connect = () => {
+      if (closed) return;
+      const proto = location.protocol === "https:" ? "wss" : "ws";
+      socket = new WebSocket(`${proto}://${location.host}/api/gate/${slotId}/live`);
+      socket.onmessage = (event) => {
+        try {
+          const message = JSON.parse(String(event.data)) as { type?: string; arrived?: number; sold?: number; listed?: number; listArrived?: number };
+          if (message.type === "count" && typeof message.arrived === "number" && typeof message.sold === "number") {
+            setCount({
+              arrived: message.arrived,
+              sold: message.sold,
+              listed: message.listed ?? 0,
+              listArrived: message.listArrived ?? 0,
+            });
+          }
+          if (message.type === "arrivals") window.dispatchEvent(new Event("gate-arrivals"));
+        } catch {}
+      };
+      socket.onclose = () => {
+        if (!closed) retry = setTimeout(connect, 2_000);
+      };
+    };
+    connect();
     return () => {
+      closed = true;
       clearInterval(timer);
+      if (retry) clearTimeout(retry);
       window.removeEventListener("scanned", update);
+      socket?.close();
     };
   }, [slotId]);
   return (

@@ -33,7 +33,7 @@ export function OfflineBookings({ d, onChange, onGo }: { d: Draft; onChange: (o:
   const live = P.stateOf(d.pub, now) !== "draft";
   const on = waysOn(o).length > 0;
   // What needs doing comes first, and the soonest deadline first within that.
-  const list = (live && d.pub.sample ? F.offlineBookings(d, now) : []).map((x) => ({ ...x, ...d.guests.edits[x.code] })).sort((x, y) => RANK.indexOf(x.status) - RANK.indexOf(y.status) || x.due.localeCompare(y.due));
+  const list = (live ? F.offlineBookings(d, now) : []).map((x) => ({ ...x, ...d.guests.edits[x.code] })).sort((x, y) => RANK.indexOf(x.status) - RANK.indexOf(y.status) || x.due.localeCompare(y.due));
   const look = q.trim().toLowerCase();
   const shown = list.filter((x) => (only === "all" || x.status === only) && [x.name, x.email, x.phone, x.code, x.ticketName, wayLabel(x)].some((v) => v.toLowerCase().includes(look)));
   const { from, to, pager } = cut(shown.length);
@@ -61,7 +61,6 @@ export function OfflineBookings({ d, onChange, onGo }: { d: Draft; onChange: (o:
             <div><dt>Collected</dt><dd>{T.rupees(F.owed(list, "paid"))}</dd><dd>{count("paid")} paid</dd></div>
             <div><dt>Time ran out</dt><dd>{count("late")}</dd><dd>{count("late") ? "These places are back on sale" : "Nobody is late"}</dd></div>
           </dl>
-          {d.pub.sample && <p className={b.note}>These are sample bookings, not real ones.</p>}
           <p className={tix.said} role="status" data-on={said ? "" : undefined}>{said}</p>
           <Find q={q} setQ={(v) => { setQ(v); first(); }} label="Search name, phone, email or booking" button="Download list" disabled={!list.length} onSave={file} />
           <div className={b.pills} style={{ marginTop: 0 }} data-rows="">{([["all", `All ${list.length}`], ...RANK.map((s) => [s, `${LABEL[s]} ${count(s)}`])] as [typeof only, string][]).map(([v, t]) => <button key={v} type="button" className={b.pill} aria-pressed={only === v} data-on={only === v ? "" : undefined} onClick={() => { setOnly(v); first(); }}>{t}</button>)}</div>

@@ -97,6 +97,12 @@ export function Guests({ slotId }: { slotId: string }) {
     };
   }, [slotId, search, asked]);
 
+  useEffect(() => {
+    const reload = () => setAsked((n) => n + 1);
+    window.addEventListener("gate-arrivals", reload);
+    return () => window.removeEventListener("gate-arrivals", reload);
+  }, []);
+
   return (
     <>
       <label className="field">

@@ -125,7 +125,7 @@ export function EventBuilder({ template, admin, statuses }: { template?: string;
           <section className={tix.blank}><h2>This event is in the booking system</h2><p>Its sales, bookings and guests are on its own page.</p><Link className="btn solid sm" href={`/events/${d.pub.site}`}>Open event</Link></section>
         </div>
       )
-      : step === "tickets" ? <TicketsStep s={d.setup} dates={dates} start={start} live={state !== "draft"} sold={d.pub.site ? null : busiest(d, now)} missing={P.blockers(d, now).filter((x) => x.step === "tickets").map((x) => x.text)} tab={tab} onTab={toTab} onChange={saveSetup} onNext={() => go("publish")} onPreview={() => setPreview(true)} />
+      : step === "tickets" ? <TicketsStep s={d.setup} dates={dates} start={start} live={state !== "draft"} sold={d.pub.site ? null : busiest(d, now)} missing={P.blockers(d, now).filter((x) => x.step === "tickets").map((x) => x.text)} tab={tab} onTab={toTab} onChange={saveSetup} onNext={() => go("publish")} onPreview={() => setPreview(true)} tax={d.options.tax} />
       : step === "dashboard" ? <EventDashboard admin={admin} d={d} onChange={(pub) => change({ pub })} onGo={go} />
       : step === "guests" ? <GuestPages d={d} tab={tab} onChange={change} onGo={go} />
       : step === "reports" ? <Reports d={d} tab={tab} onChange={change} onGo={go} />

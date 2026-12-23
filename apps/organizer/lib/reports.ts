@@ -1,5 +1,4 @@
 import type { Draft } from "../components/EventBuilder.tsx";
-import { CUSTOMERS } from "./dummy.ts";
 import { datesOf } from "./dates.ts";
 import * as G from "./guests.ts";
 import { dayBefore } from "./sales.ts";
@@ -126,8 +125,6 @@ export type Group = { label: string; from?: string; to?: string } & Record<Measu
 const WEEK = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 const DAY = 86_400_000;
 const ms = (day: string) => Date.parse(`${day}T00:00:00Z`);
-// City comes from the customer list, matched on phone because a booking's name and email can be corrected.
-const CITY = new Map(CUSTOMERS.map((c) => [c.phone, c.city]));
 
 type Unit = { r: G.Row & { event?: string }; label: string; people: number; tickets: number; sales: number };
 const count = (list: Unit[]): Record<Measure, number> => ({
@@ -160,7 +157,7 @@ export function analyse(all: (G.Row & { event?: string })[], now: string, range:
     });
     return { groups, total: count(inside), before };
   }
-  const labelOf = (u: Unit) => (by === "ticket" ? u.label : by === "event" ? u.r.event ?? "" : by === "pay" ? u.r.pay : by === "city" ? CITY.get(u.r.phone) ?? "Not known" : WEEK[(new Date(ms(u.r.at.slice(0, 10))).getUTCDay() + 6) % 7]);
+  const labelOf = (u: Unit) => (by === "ticket" ? u.label : by === "event" ? u.r.event ?? "" : by === "pay" ? u.r.pay : by === "city" ? "Not known" : WEEK[(new Date(ms(u.r.at.slice(0, 10))).getUTCDay() + 6) % 7]);
   const found = Object.groupBy(inside, labelOf);
   const groups = Object.entries(found).map(([label, list]): Group => ({ label, ...count(list!) }));
   return { groups: by === "weekday" ? WEEK.map((w) => groups.find((g) => g.label === w) ?? { label: w, ...count([]) }) : groups, total: count(inside), before };

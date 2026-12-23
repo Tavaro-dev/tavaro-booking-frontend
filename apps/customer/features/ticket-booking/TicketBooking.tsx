@@ -93,7 +93,7 @@ export function TicketBooking({ event, now }: { event: EventInfo; /** India time
           {step === 2 && <CartStep lines={lines} sums={sums} slot={slot} venue={event.venue} settings={settings} now={now} chosen={chosen} choose={choose} setAmount={(id, n) => setAmounts((a) => ({ ...a, [id]: n }))} max={max} setCount={(id, n) => setCount(id, n < types.find((t) => t.id === id)!.rules.min ? 0 : n)} onBack={() => goTo(1)} onNext={() => goTo(3)} />}
           {step === 3 && <DetailsStep details={details} questions={questions} given={given} note={settings.formNote} minutes={settings.minutes} free={sums.total === 0} busy={busy} error={error} onBack={() => goTo(2)} onSubmit={submit} />}
         </div>
-        <TicketSummary {...event} startsAt={slot.startsAt} items={lines.map((l, i) => ({ name: l.name, count: l.count, price: sums.lines[i].price }))} extras={sums.extras} discount={sums.discount} fee={sums.fee} total={sums.total} organizer={settings.organizer} gstin={settings.gstin} refunds={refundText(settings.refundDays, slot.startsAt)} />
+        <TicketSummary {...event} startsAt={slot.startsAt} items={lines.map((l, i) => ({ name: l.name, count: l.count, price: sums.lines[i].price }))} extras={sums.extras} discount={sums.discount} fee={sums.fee} gst={settings.gstMode === "include" ? 0 : sums.gst} total={sums.total} organizer={settings.organizer} gstin={settings.gstin} refunds={refundText(settings.refundDays, slot.startsAt)} />
       </div>
     </>
   );

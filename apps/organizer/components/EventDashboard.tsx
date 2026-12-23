@@ -13,7 +13,7 @@ import * as T from "@/lib/tickets";
 import type { Draft } from "./EventBuilder";
 import { NotConnected } from "./Payments";
 import { Room } from "./Room";
-import { Field, Switch } from "./TicketsStep";
+import { Field } from "./TicketsStep";
 import b from "./builder.module.css";
 import ev from "./event.module.css";
 import tix from "./tickets.module.css";
@@ -35,7 +35,7 @@ export function EventDashboard({ d, admin: isAdmin, onChange, onGo }: { d: Draft
     return <div className={b.main}><h1 className="display-3">Event dashboard</h1><section className={tix.blank}><h2>Publish the event first</h2><p>Sales, bookings and attendees show up here once it is published.</p><button type="button" className="btn solid sm" onClick={() => onGo("publish")}>Go to publish</button></section></div>;
   }
 
-  const orders = p.sample ? S.sampleOrders(d, now, p.refunded) : [];
+  const orders: S.Order[] = [];
   const rows = G.bookings(d, now);
   const sum = G.totals(d, now);
   const capacity = allPlaces(d);
@@ -87,7 +87,6 @@ export function EventDashboard({ d, admin: isAdmin, onChange, onGo }: { d: Draft
           <div><dt>Page views</dt><dd>{views.toLocaleString("en-IN")}</dd><dd>{(orders.length * 3).toLocaleString("en-IN")} people saved the event</dd></div>
         </dl>
       </section>
-      <div className={ev.sample}><Switch label={p.sample ? "These are sample sales, not real bookings" : "Sample sales are off. Real bookings show here once the booking system is connected."} on={p.sample} set={(sample) => onChange({ ...p, sample })} /></div>
       {P.takesMoney(d) && <NotConnected admin={isAdmin} />}
 
       <Trend orders={orders} now={now} />

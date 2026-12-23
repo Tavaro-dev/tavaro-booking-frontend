@@ -6,36 +6,26 @@ import * as S from "./sales.ts";
 import * as T from "./tickets.ts";
 
 const NOW = "2026-12-22T12:00";
-const a: T.Ticket = { ...T.newTicket("paid"), id: "a", price: "1000", quantity: "40" };
-const b: T.Ticket = { ...T.newTicket("paid"), id: "b", price: "1800", quantity: "50", admits: "2", section: "s", min: "2" };
-const setup: T.Setup = { ...T.EMPTY_SETUP, tickets: [a, b, { ...a, id: "c", hidden: true }], sections: [{ id: "s", name: "Balcony", capacity: "30" }], holds: [{ id: "h", name: "Press", ticket: "a", count: "30" }] };
-const d = { startDate: "2027-01-31", startTime: "18:00", setup } as Draft;
-
-test("sample bookings never oversell", () => {
-  const all = S.sums(S.sampleOrders(d, NOW));
-  assert.ok(all.sold.a > 0 && all.sold.a <= 10, `a ${all.sold.a}`);
-  assert.ok(all.sold.b > 0 && all.sold.b * 2 <= 30, `b ${all.sold.b}`);
-  assert.equal(all.sold.c, undefined);
-  assert.ok(all.people <= T.capacity(setup));
+const d = { startDate: "2027-01-31", startTime: "18:00", setup: T.EMPTY_SETUP } as Draft;
+const order = (part: Partial<S.Order> = {}): S.Order => ({
+  code: "TV-1", name: "Asha", email: "asha@example.com", phone: "999", at: "2026-12-20T10:00",
+  lines: [{ ticket: "a", name: "General", count: 2, admits: 1, price: 1000 }], extras: [], refunded: false, on: "", ...part,
 });
-test("sample bookings are steady, in the past, and within the limits", () => {
-  const orders = S.sampleOrders(d, NOW);
-  assert.deepEqual(orders, S.sampleOrders(d, NOW));
-  assert.ok(orders.every((o) => o.at <= NOW));
-  assert.ok(orders.filter((o) => o.lines[0].ticket === "b").every((o) => o.lines[0].count >= 2));
-  assert.equal(new Set(orders.map((o) => o.code)).size, orders.length);
+
+test("there are no generated sample bookings", () => {
+  assert.deepEqual(S.sampleOrders(d, NOW), []);
   assert.deepEqual(S.sampleOrders({ ...d, setup: T.EMPTY_SETUP }, NOW), []);
 });
 test("a refund moves money and tickets out of sales", () => {
-  const before = S.sums(S.sampleOrders(d, NOW));
-  const one = S.sampleOrders(d, NOW)[0];
-  const after = S.sums(S.sampleOrders(d, NOW, [one.code]));
-  assert.equal(after.sales, before.sales - S.orderTotal(one));
-  assert.equal(after.refunds, S.orderTotal(one));
-  assert.equal(after.tickets, before.tickets - S.orderTickets(one));
+  const paid = order();
+  const refunded = order({ code: "TV-2", refunded: true });
+  const after = S.sums([paid, refunded]);
+  assert.equal(after.sales, S.orderTotal(paid));
+  assert.equal(after.refunds, S.orderTotal(refunded));
+  assert.equal(after.tickets, S.orderTickets(paid));
 });
 test("the chart adds up to the same sales", () => {
-  const orders = S.sampleOrders(d, NOW);
+  const orders = [order(), order({ code: "TV-2", at: "2026-12-18T11:00" })];
   const week = S.trend(orders, NOW, 91);
   assert.equal(week.length, 13);
   assert.equal(week.at(-1)!.to, "2026-12-22");

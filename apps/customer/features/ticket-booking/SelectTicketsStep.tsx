@@ -81,7 +81,9 @@ export function SelectTicketsStep({
         const count = counts[type.id] ?? 0;
         const most = max(type.id);
         const state = saleState(type.rules, now);
-        const best = priceCart([{ ...type, count: 1 }], [], settings, code, now).lines[0];
+        const one = priceCart([{ ...type, count: 1 }], [], settings, code, now);
+        const best = one.lines[0];
+        const gst = settings.gstMode === "include" ? 0 : one.gst;
         const free = ticketsLeft(type, types, slot);
         const facts = [
           type.rules.section, type.admits > 1 && `Lets in ${type.admits} people`, type.rules.min > 1 && `At least ${type.rules.min} in a booking`,
@@ -96,6 +98,7 @@ export function SelectTicketsStep({
               {facts && <p className="enhance-item-desc">{facts}</p>}
               <p className="enhance-item-price">
                 {type.rules.donation ? (type.price ? `From ${formatInr(type.price)}` : "Pay what you like") : type.price === 0 ? "Free" : best.discount > 0 ? <><s>{formatInr(type.price)}</s> {formatInr(type.price - best.discount)}</> : formatInr(type.price)}
+                {gst > 0 ? " + GST" : ""}
               </p>
             </div>
             {count > 0 ? (

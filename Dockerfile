@@ -37,4 +37,6 @@ CMD ["node", "apps/organizer/server.js"]
 FROM web AS scanner
 COPY --from=build --chown=node:node /app/apps/scanner/.next/standalone ./
 COPY --from=build --chown=node:node /app/apps/scanner/.next/static ./apps/scanner/.next/static
-CMD ["node", "apps/scanner/server.js"]
+COPY --from=build --chown=node:node /app/apps/scanner/live.mjs ./apps/scanner/live.mjs
+COPY --from=build --chown=node:node /app/node_modules/ws ./node_modules/ws
+CMD ["node", "apps/scanner/live.mjs"]

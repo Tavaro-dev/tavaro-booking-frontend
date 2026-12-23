@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { MAX_TICKETS } from "@tavaro/core/rules";
 import { loadSettings } from "@/lib/settings";
+import * as X from "@/lib/tax";
 import * as T from "@/lib/tickets";
 import { Paged } from "./Pages";
 import b from "./builder.module.css";
@@ -32,7 +33,7 @@ const promoTitle = (k: T.PromoKind) => PROMOS.find((p) => p.kind === k)!.title;
 const put = <X extends { id: string }>(list: X[], x: X) => (list.some((y) => y.id === x.id) ? list.map((y) => (y.id === x.id ? x : y)) : [...list, x]);
 
 /** Step 2. `sold` is how many of each ticket are gone, or null when only the booking system knows, and `missing` is what stops these tickets from going on sale. */
-export function TicketsStep({ s, dates, start, live, sold, missing, tab: at, onTab, onChange, onNext, onPreview }: { s: T.Setup; /** An event that repeats has this many, each with the full number of places. `sold` is then the busiest one. */ dates: number; start: string; live: boolean; sold: Record<string, number> | null; missing: string[]; tab: string; onTab: (tab: string) => void; onChange: (s: T.Setup) => void; onNext: () => void; onPreview: () => void }) {
+export function TicketsStep({ s, dates, start, live, sold, missing, tab: at, onTab, onChange, onNext, onPreview, tax }: { s: T.Setup; /** An event that repeats has this many, each with the full number of places. `sold` is then the busiest one. */ dates: number; start: string; live: boolean; sold: Record<string, number> | null; missing: string[]; tab: string; onTab: (tab: string) => void; onChange: (s: T.Setup) => void; onNext: () => void; onPreview: () => void; tax: X.Tax }) {
   const tab = TABS.find(([t]) => t === at)?.[0] ?? "tickets";
   const [panel, setPanel] = useState<Panel | null>(null);
   const [last, setLast] = useState<{ text: string; undo?: T.Setup; tab: Tab } | null>(null);
@@ -125,6 +126,7 @@ export function TicketsStep({ s, dates, start, live, sold, missing, tab: at, onT
             {s.tickets.map((t, i) => {
               const held = T.heldOf(s, t.id);
               const shown = T.shownPrice(t, s, start, now);
+              const taxed = X.withTax(tax, t, shown);
               const less = t.kind === "paid" && shown < Number(t.price);
               const all = Number(t.quantity) - held;
               const gone = sold?.[t.id] ?? 0;
@@ -135,7 +137,7 @@ export function TicketsStep({ s, dates, start, live, sold, missing, tab: at, onT
                     t.section && `In ${s.sections.find((x) => x.id === t.section)?.name}`, t.waitlist && "Waitlist on",
                   ]}
                   full={live && sold && all ? gone / all : undefined}
-                  was={less ? T.priceLabel(t) : ""} big={less ? T.rupees(shown) : T.priceLabel(t)}
+                  was={less ? T.priceLabel(t) : ""} big={less ? T.rupees(shown) : T.priceLabel(t)} small={taxed.gst ? `+ ${T.rupees(taxed.gst)} GST` : ""}
                   onEdit={() => setPanel({ is: "ticket", x: t })} onCopy={() => copy(t)}
                   onRemove={() => (gone ? setSaid({ text: `${t.name} can't be removed because ${gone} ${gone === 1 ? "is" : "are"} already sold. To stop selling it, edit it and set when sales end.` }) : drop(T.removeTicket(s, t.id), t.name))}>
                   {s.tickets.length > 1 && (
@@ -226,7 +228,7 @@ export function TicketsStep({ s, dates, start, live, sold, missing, tab: at, onT
         <button type="button" className="btn solid sm" disabled={!s.tickets.length} onClick={onNext}>Continue to publish</button>
       </div>
 
-      {panel && <Side panel={panel} s={s} start={start} onSave={save} onClose={() => setPanel(null)} />}
+      {panel && <Side panel={panel} s={s} start={start} tax={tax} onSave={save} onClose={() => setPanel(null)} />}
     </div>
   );
 }
@@ -305,7 +307,7 @@ function Settings({ s, start, each, onChange }: { s: T.Setup; start: string; eac
 
 const TITLES: Record<Panel["is"], string> = { ticket: "Ticket", section: "Section", capacity: "Event capacity", addon: "Add-on", donation: "Donation", promo: "Promotion", hold: "Hold" };
 
-function Side({ panel, s, start, onSave, onClose }: { panel: Panel; s: T.Setup; start: string; onSave: (p: Panel) => string; onClose: () => void }) {
+function Side({ panel, s, start, tax, onSave, onClose }: { panel: Panel; s: T.Setup; start: string; tax: X.Tax; onSave: (p: Panel) => string; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [p, setP] = useState(panel);
   const [error, setError] = useState("");
@@ -318,7 +320,7 @@ function Side({ panel, s, start, onSave, onClose }: { panel: Panel; s: T.Setup; 
       <form noValidate onSubmit={(e) => { e.preventDefault(); setError(onSave(p)); }}>
         <header><h2 id="side-title">{p.is === "capacity" ? title : `${old ? "Edit" : "New"} ${title.toLowerCase()}`}</h2><button type="button" className={styles.close} aria-label="Close" onClick={() => ref.current?.close()}><Icon of="close" /></button></header>
         <div className={styles.fields}>
-          {p.is === "ticket" && <TicketFields x={p.x} s={s} set={set} />}
+          {p.is === "ticket" && <TicketFields x={p.x} s={s} tax={tax} set={set} />}
           {p.is === "section" && <><Field label="Name" value={p.x.name} max={50} set={(name) => set({ name })} placeholder="Balcony" /><Field label="Places" number value={p.x.capacity} set={(capacity) => set({ capacity })} hint="Every ticket type in this section draws from these places. Choose the section when you add or edit a ticket." /></>}
           {p.is === "capacity" && <><p>The most people your event can take. Bookings stop when it is reached, even if some tickets are left.</p><Field label="People" number value={p.x.capacity} placeholder={String(T.places(s))} set={(capacity) => set({ capacity })} hint={`Leave empty to match your tickets: ${T.places(s)} people.`} /><Switch label="Email me when the event sells out" on={p.x.capacityAlert} set={(capacityAlert) => set({ capacityAlert })} /></>}
           {p.is === "addon" && <AddonFields x={p.x} s={s} set={set} />}
@@ -338,7 +340,8 @@ function Side({ panel, s, start, onSave, onClose }: { panel: Panel; s: T.Setup; 
 
 type Set = (part: object) => void;
 
-function TicketFields({ x, s, set }: { x: T.Ticket; s: T.Setup; set: Set }) {
+function TicketFields({ x, s, tax, set }: { x: T.Ticket; s: T.Setup; tax: X.Tax; set: Set }) {
+  const taxed = X.withTax(tax, { ...x, gst: x.gst !== false }, Number(x.price) || 0);
   return (
     <>
       <div className={b.tabs} style={{ marginTop: 0 }} role="group" aria-label="Kind of ticket">
@@ -349,7 +352,10 @@ function TicketFields({ x, s, set }: { x: T.Ticket; s: T.Setup; set: Set }) {
         <Field label="Quantity" number value={x.quantity} set={(quantity) => set({ quantity })} />
         {x.kind === "free" ? <Field label="Price" value="Free" disabled set={() => {}} /> : <Field label={x.kind === "paid" ? "Price, ₹" : "Lowest amount, ₹"} money value={x.price} set={(price) => set({ price })} placeholder={x.kind === "paid" ? "800" : "Any"} />}
       </Pair>
-      {x.kind !== "free" && <Check label="I'll pay the Razorpay fee" hint="It comes out of your ticket money instead of being added to the guest's total." on={x.coverFee} set={(coverFee) => set({ coverFee })} />}
+      {x.kind !== "free" && <Check label="I'll pay the Razorpay fee" hint="The guest pays the ticket price only. Leave this off to add the Razorpay fee at checkout." on={x.coverFee} set={(coverFee) => set({ coverFee })} />}
+      {x.kind !== "free" && <Switch label="Charge GST on this ticket" on={x.gst !== false} set={(gst) => set({ gst })} />}
+      {x.kind !== "free" && tax.on && x.gst !== false && Number(x.price) > 0 && <p className={b.note}>{taxed.gst ? `${T.rupees(taxed.base)} + ${T.rupees(taxed.gst)} GST = ${T.rupees(taxed.total)}` : "GST is on for this event, but this ticket is not charged it."}</p>}
+      {x.kind !== "free" && !tax.on && <p className={b.note}>This ticket can have GST on. Turn GST on in <a href="?step=tax">Tax settings</a> to charge it. Guests will then see GST separately from the ticket price.</p>}
       <Field label="People per ticket" number value={x.admits} set={(admits) => set({ admits })} hint="1 for a normal ticket, 2 for a couple pass, more for a group or table." />
       {s.sections.length > 0 && <Select label="Section" value={x.section} set={(section) => set({ section })} options={[["", "No section"], ...s.sections.map((y): [string, string] => [y.id, y.name])]} />}
       <Times from={x.from} to={x.to} set={set} />

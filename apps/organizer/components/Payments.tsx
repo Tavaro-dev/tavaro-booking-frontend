@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useState } from "react";
 import { eventMoney } from "@/lib/finance";
 import * as P from "@/lib/publish";
-import { sampleOrders } from "@/lib/sales";
 import { loadSettings, saveSettings } from "@/lib/settings";
 import { gstOn } from "@/lib/tax";
 import * as T from "@/lib/tickets";
@@ -45,9 +44,8 @@ export function Payments({ d, admin, onGo }: { d: Draft; admin: boolean; onGo: (
               <div><dt>You keep</dt><dd>{T.rupees(money.kept)}</dd></div>
             </dl>
             {money.coming > 0 && <p className={opt.note}>{T.rupees(money.coming)} of this is still on its way to your bank.</p>}
-            {d.options.tax.on && <p className={opt.note}>Includes {T.rupees(gstOn(d, live && p.sample ? sampleOrders(d, now, p.refunded) : []))} of GST that you need to pay to the government.</p>}
+            {d.options.tax.on && <p className={opt.note}>Includes {T.rupees(gstOn(d, []))} of GST that you need to pay to the government.</p>}
             {guestsPay && <p className={opt.note}>Guests pay the Razorpay fee on some of your tickets. It is added at checkout, so it isn&apos;t counted here.</p>}
-            {live && p.sample && <p className={opt.note}>Worked out from sample sales.</p>}
             <p style={{ marginTop: 14 }}><Link className={tix.link} href="/finance">Payouts for all your events</Link></p>
           </section>
 

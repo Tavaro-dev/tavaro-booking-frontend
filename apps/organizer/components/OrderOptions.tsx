@@ -168,7 +168,7 @@ export function Waitlist({ d, tab, onTab, onChange, onSetup }: Props & { tab: st
 function People({ d, set }: { d: Draft; set: (part: Partial<O.Options["waitlist"]>) => void }) {
   const w = d.options.waitlist;
   const [now, setNow] = useState(T.indiaNow);
-  const list = d.pub.sample ? O.sampleWaiting(d) : [];
+  const list = O.sampleWaiting(d);
   const [said, setSaid] = useState("");
   if (!list.length) return <><p className={tix.said} role="status" data-on={said ? "" : undefined}>{said}</p><p className={styles.empty}>Nobody is waiting. People can join once tickets sell out.</p></>;
   const offer = (p: O.Waiting) => { const at = T.indiaNow(); setNow(at); set({ offers: { ...w.offers, [p.id]: at } }); setSaid(`Spot offered to ${p.name}. This is a trial, so no email was sent.`); };

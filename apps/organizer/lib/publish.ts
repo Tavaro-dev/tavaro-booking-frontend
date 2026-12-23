@@ -10,13 +10,13 @@ export type Publishing = {
   access: "public" | "link" | "password"; password: string;
   when: "now" | "later"; at: string;
   refunds: "yes" | "no"; refundDays: string; review: "auto" | "manual";
-  slug: string; sample: boolean; refunded: string[]; refundedAt: Record<string, string>; // the event dashboard: link ending, made-up sales, and which of those were refunded
+  slug: string; sample: boolean; refunded: string[]; refundedAt: Record<string, string>; // the event dashboard: link ending, unused sample flag, and which refunds were marked
   liveAt: string; // when it goes on sale; empty while it is a draft
   site: string; siteTickets: Record<string, string>; sent: string; // its id in the booking system, its tickets' ids there, and what was last sent
 };
 export const EMPTY_PUBLISHING: Publishing = {
   kind: "", category: "", tags: [], organizer: "Tavaro", pin: false, access: "public", password: "", when: "now", at: "",
-  refunds: "yes", refundDays: "7", review: "manual", slug: "", sample: true, refunded: [], refundedAt: {}, liveAt: "", site: "", siteTickets: {}, sent: "",
+  refunds: "yes", refundDays: "7", review: "manual", slug: "", sample: false, refunded: [], refundedAt: {}, liveAt: "", site: "", siteTickets: {}, sent: "",
 };
 
 export const MAX_TAGS = 10;

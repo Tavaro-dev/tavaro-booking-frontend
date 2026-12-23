@@ -64,21 +64,18 @@ test("check-in lets in part of a group and never too many", () => {
   assert.equal(go(Infinity), 4);
   assert.equal(go(1), 4);
 });
-test("guests who pay ahead reach the door only once they have paid", () => {
+test("offline sample bookings are not generated", () => {
   const ways = { ...EMPTY_OFFLINE.ways, cheque: { on: true, note: "" } };
   const d = event({ options: { ...EMPTY.options, offline: { ...EMPTY_OFFLINE, ways } } }, true);
-  const row = G.bookings(d, NOW).find((r) => r.status === "unpaid")!;
-  const at = (x: Draft) => G.door(x, NOW).some((p) => p.code === row.code);
-  assert.ok(!at(d));
-  assert.ok(at({ ...d, options: { ...d.options, offline: { ...d.options.offline, paid: { [row.code]: NOW } } } }));
+  assert.equal(G.bookings(d, NOW).length, 0);
 });
 test("finding bookings", () => {
-  const d = event({ setup: { ...EMPTY.setup, tickets: [{ ...A, quantity: "300" }] } }, true);
+  const d = add(add(event({ setup: { ...EMPTY.setup, tickets: [{ ...A, quantity: "300" }] } }), form({ name: "Asha", counts: { a: "1" } })), form({ name: "Ravi", counts: { a: "2" } }));
   const rows = G.bookings(d, NOW);
   const get = (f: Partial<G.Look>) => G.findRows(rows, { q: "", type: "all", days: "", sort: "new", ...f }, NOW);
   assert.equal(get({}).length, rows.length);
   assert.ok(get({ days: "7" }).every((r) => r.at >= "2026-12-16T00:00") && get({ days: "7" }).length > 0);
-  assert.deepEqual(get({ q: rows[3].code.toLowerCase() }).map((r) => r.code), [rows[3].code]);
+  assert.deepEqual(get({ q: rows[0].code.toLowerCase() }).map((r) => r.code), [rows[0].code]);
   assert.equal(get({ sort: "most" })[0].total, Math.max(...rows.map((r) => r.total)));
   const fixed = G.bookings({ ...d, guests: { ...d.guests, edits: { [rows[0].code]: { name: "New Name", email: "new@example.com" } } } }, NOW);
   assert.equal(fixed.find((r) => r.code === rows[0].code)!.name, "New Name");

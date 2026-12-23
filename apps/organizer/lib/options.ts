@@ -1,7 +1,5 @@
 import { MAX_TICKETS } from "@tavaro/core/rules";
 import type { Draft } from "../components/EventBuilder.tsx";
-import { CUSTOMERS } from "./dummy.ts";
-import { sampleOrders } from "./sales.ts";
 import { EMPTY_OFFLINE, EMPTY_TAX, type Offline, type Tax } from "./tax.ts";
 import { hoursBefore, type Setup } from "./tickets.ts";
 
@@ -121,29 +119,10 @@ export function waitProblems(o: Options, s: Setup): { max?: string; each?: strin
   };
 }
 
-/* ---------- DUMMY DATA: answers and people waiting, until the backend is connected ---------- */
-
-const pick = (code: string, n: number) => { let h = 7; for (const c of code) h = (h * 31 + c.charCodeAt(0)) % 1_000_003; return h % n; };
-const sampleOf = (q: Question, key: string): string => {
-  switch (q.kind) {
-    case "one": return q.choices[pick(key, q.choices.length)];
-    case "many": return q.choices.filter((_, i) => i === pick(key, q.choices.length) || pick(key + i, 4) === 0).join(", ");
-    case "yesno": return pick(key, 3) ? "Yes" : "No";
-    case "number": return String(1 + pick(key, 5));
-    case "date": return "1 Jan 2000";
-    case "agree": return "Agreed";
-    default: return "Sample answer";
-  }
-};
 export type Answer = { code: string; name: string; email: string; ticket: string; values: string[] };
-/** One row for each booking, or for each person when every guest is asked. An empty value was skipped; null means the question isn't for that ticket. */
-export function sampleAnswers(d: Draft, now: string): (Omit<Answer, "values"> & { values: (string | null)[] })[] {
-  const { who, questions } = d.options.form;
-  return sampleOrders(d, now, d.pub.refunded).filter((o) => !o.refunded).flatMap((o) => o.lines.flatMap((l) =>
-    Array.from({ length: who === "each" ? l.count * l.admits : 1 }, (_, i) => ({
-      code: o.code, name: i ? `Guest ${i + 1} of ${o.name}` : o.name, email: o.email, ticket: l.name,
-      values: questions.map((q) => (!q.all && !q.to.includes(l.ticket) ? null : !q.required && pick(o.code + q.id + i, 5) === 0 ? "" : sampleOf(q, o.code + q.id + i))),
-    }))));
+/** Answers come from real bookings. Nothing is generated. */
+export function sampleAnswers(_d: Draft, _now: string): (Omit<Answer, "values"> & { values: (string | null)[] })[] {
+  return [];
 }
 /** How many gave each choice, most first. */
 export function tally(q: Question, values: (string | null)[]): [string, number][] {
@@ -153,13 +132,8 @@ export function tally(q: Question, values: (string | null)[]): [string, number][
 }
 
 export type Waiting = { id: string; name: string; email: string; phone: string; ticket: string; count: number };
-export function sampleWaiting(d: Draft): Waiting[] {
-  const mode = waitMode(d.options, d.setup);
-  const w = d.options.waitlist;
-  const tickets = d.setup.tickets.filter((t) => !t.hidden && (mode === "event" || t.waitlist));
-  if (mode === "off" || !tickets.length) return [];
-  return CUSTOMERS.slice(2, 2 + Math.min(7, whole(w.max) || 7)).filter((c) => !w.gone.includes(c.id))
-    .map((c, i) => ({ id: c.id, name: c.name, email: c.email, phone: c.phone, ticket: mode === "event" ? "Any ticket" : tickets[i % tickets.length].name, count: Math.min(whole(w.each) || 1, 1 + (i % 2)) }));
+export function sampleWaiting(_d: Draft): Waiting[] {
+  return [];
 }
 /** When an offer runs out. */
 export const offerEnds = (at: string, w: Options["waitlist"]) => hoursBefore(at, -(respondMinutes(w) || 0) / 60);

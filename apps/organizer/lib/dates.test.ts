@@ -62,8 +62,9 @@ test("each date has its own places, guests and arrivals", () => {
   assert.equal(G.door(d, NOW, two).find((p) => p.list)!.arrived, 0);
   assert.equal(G.door(d, NOW).find((p) => p.list)!.arrived, 1);
 });
-test("sample bookings are spread over the dates", () => {
-  const d = event({ pub: { ...event().pub, sample: true } });
+test("hand-added bookings keep the date they are coming on", () => {
+  let d = event();
+  for (const on of d.dates) d = { ...d, guests: { ...d.guests, added: [...d.guests.added, G.toAdded({ ...G.EMPTY_ADD, name: on, on, counts: { a: "1" } }, d, NOW)] } };
   assert.deepEqual([...new Set(G.bookings(d, NOW).map((r) => r.on))].sort(), d.dates);
 });
 test("a reminder goes out before every date", () => {

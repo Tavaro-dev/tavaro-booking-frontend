@@ -3,7 +3,7 @@ import { upgrade } from "./dates.ts";
 import { EMPTY_GUESTS } from "./guests.ts";
 import { EMPTY_OPTIONS } from "./options.ts";
 import { EMPTY_PUBLISHING } from "./publish.ts";
-import { EMPTY_SETUP } from "./tickets.ts";
+import { EMPTY_SETUP, newTicket, type Ticket } from "./tickets.ts";
 
 export const EMPTY: Draft = {
   title: "", summary: "", cover: "", type: "single", startDate: "", startTime: "18:00", endDate: "", endTime: "22:00", dates: [],
@@ -19,5 +19,6 @@ export function loadDraft(): Draft | null {
   const x = upgrade(JSON.parse(saved));
   const o = x.options ?? {};
   const options = { form: { ...EMPTY_OPTIONS.form, ...o.form }, confirm: { ...EMPTY_OPTIONS.confirm, ...o.confirm }, tax: { ...EMPTY_OPTIONS.tax, ...o.tax }, offline: { ...EMPTY_OPTIONS.offline, ...o.offline }, changes: { ...EMPTY_OPTIONS.changes, ...o.changes }, waitlist: { ...EMPTY_OPTIONS.waitlist, ...o.waitlist } };
-  return { ...EMPTY, ...x, pub: { ...EMPTY.pub, ...x.pub }, options, guests: { ...EMPTY_GUESTS, ...x.guests } };
+  const tickets = ((x.setup?.tickets ?? []) as Ticket[]).map((t) => ({ ...newTicket(t.kind ?? "paid"), ...t, gst: t.gst !== false }));
+  return { ...EMPTY, ...x, pub: { ...EMPTY.pub, ...x.pub }, options, guests: { ...EMPTY_GUESTS, ...x.guests }, setup: { ...EMPTY_SETUP, ...x.setup, tickets } };
 }
