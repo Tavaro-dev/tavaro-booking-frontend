@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.7
-# Four images from one file: `customer`, `organizer` and `scanner` (the websites) and `migrate` (updates the database, then exits).
+# Three images from one file: `customer`, `organizer` and `scanner`. The database and payments live on booking-backend.
 ARG NODE_IMAGE=node:24-bookworm-slim
 
 FROM ${NODE_IMAGE} AS deps
@@ -17,11 +17,6 @@ ARG NEXT_PUBLIC_SITE_URL=https://tavaro.in
 ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL NEXT_TELEMETRY_DISABLED=1
 COPY . .
 RUN npm run build
-
-FROM deps AS migrate
-COPY packages/core packages/core
-USER node
-CMD ["node", "packages/core/scripts/migrate.ts"]
 
 FROM ${NODE_IMAGE} AS web
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3000

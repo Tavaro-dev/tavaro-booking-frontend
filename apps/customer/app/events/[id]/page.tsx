@@ -13,7 +13,7 @@ const getEvent = cache(async (id: string) => (await getEvents(id)).at(0));
 
 export async function generateMetadata(props: PageProps<"/events/[id]">): Promise<Metadata> {
   const event = await getEvent((await props.params).id);
-  if (event && !(await hasPass(event.id, event.pass))) return { title: "Private event | Tavaro", robots: { index: false, follow: false } };
+  if (event && !(await hasPass(event.id, event.locked))) return { title: "Private event | Tavaro", robots: { index: false, follow: false } };
   return event ? { ...(event.settings.access !== "public" && { robots: { index: false, follow: false } }), title: `Book Tickets — ${event.title} | Tavaro`, description: event.description } : {};
 }
 
@@ -29,8 +29,8 @@ export default async function BookPage(props: PageProps<"/events/[id]">) {
       </Page>
     );
   }
-  if (!(await hasPass(event.id, event.pass))) return <Page><PasswordGate id={event.id} /></Page>;
-  if (paymentProvider() === "off") {
+  if (!(await hasPass(event.id, event.locked))) return <Page><PasswordGate id={event.id} /></Page>;
+  if ((await paymentProvider()) === "off") {
     return (
       <Page>
         <Notice title="Online booking is coming soon." actions={back}>
@@ -44,8 +44,7 @@ export default async function BookPage(props: PageProps<"/events/[id]">) {
       <a href={event.settings.access === "public" ? `${SITE_URL}/experiences/${event.id}` : `${SITE_URL}/experiences`} className="text-link tw:mb-[40px] tw:inline-flex">
         ← Back to {event.settings.access === "public" ? event.title : "Experiences"}
       </a>
-      {/* The pass must never reach the browser from here. */}
-      <TicketBooking event={Object.assign({ ...event }, { pass: "" })} now={indiaNow()} />
+      <TicketBooking event={event} now={indiaNow()} />
     </Page>
   );
 }

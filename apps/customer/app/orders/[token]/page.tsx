@@ -37,7 +37,7 @@ export default async function OrderPage(props: PageProps<"/orders/[token]">) {
               total={order.total}
               holdExpiresAt={order.holdExpiresAt}
               buyer={order.buyer}
-              razorpay={order.provider === "razorpay" && order.providerOrderId ? { key: process.env.RAZORPAY_KEY_ID ?? "", orderId: order.providerOrderId } : null}
+              razorpay={order.provider === "razorpay" && order.checkout?.key && order.providerOrderId ? { key: order.checkout.key, orderId: order.providerOrderId } : null}
             />
           </div>
           <TicketSummary {...summary} />

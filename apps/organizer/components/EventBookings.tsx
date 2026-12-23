@@ -32,7 +32,7 @@ export function EventBookings({ list, download }: { list: Guest[]; download: str
   const filter = tabs.some((t) => t.f === picked) ? picked : "all"; // the last refund can be marked as sent while its tab is open
   const dates = [...new Set(list.map((x) => x.at))].sort();
   const look = q.trim().toLowerCase();
-  const found = list.filter((x) => (filter === "all" || x.status === filter) && (!date || x.at === date) && [x.code, x.name, x.email, x.phone].some((v) => v.toLowerCase().includes(look))).sort((a, b) => a.at.localeCompare(b.at));
+  const found = list.filter((x) => (filter === "all" || x.status === filter) && (!date || x.at === date) && [x.code, x.name, x.email, x.phone].some((v) => (v ?? "").toLowerCase().includes(look))).sort((a, b) => a.at.localeCompare(b.at));
   const { from, to, pager } = cut(found.length);
   const groups = [...Map.groupBy(found.slice(from, to), (x) => x.at)];
 

@@ -88,7 +88,7 @@ export function PaymentPanel({
         modal: { ondismiss: () => setState("ready") },
         handler: (r: RazorpayResult) => {
           setState("confirming");
-          confirmRazorpayAction(r.razorpay_order_id, r.razorpay_payment_id, r.razorpay_signature)
+          confirmRazorpayAction(token, r.razorpay_order_id, r.razorpay_payment_id, r.razorpay_signature)
             .catch(() => {}) // the webhook still confirms it
             .finally(() => router.refresh());
         },

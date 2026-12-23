@@ -58,6 +58,7 @@ export type EventInfo = {
   ticketTypes: TicketType[]; // without the hidden ones
   settings: Settings;
   codes: boolean; // there is a code a guest could type
+  locked: boolean; // a password event that this browser has not opened
 };
 
 /** How many of `type` are still free, given the rest of the cart (`counts`: tickets by type). */

@@ -3,9 +3,9 @@
 import { cookies } from "next/headers";
 import { hasPass, passName } from "@/lib/pass";
 import { openEvent } from "@tavaro/core/access";
-import { useCode as findCode } from "@tavaro/core/events";
-import { answerQuestions, cancelOrder, confirmPayment, getOrder, OrderError, placeOrder, setProviderOrder } from "@tavaro/core/orders";
-import { confirmFromBrowser, openPayment, paymentProvider } from "@tavaro/core/payments";
+import { getEvents, useCode as findCode } from "@tavaro/core/events";
+import { answerQuestions, cancelOrder, getOrder, OrderError, payTest, placeOrder, verifyPay } from "@tavaro/core/orders";
+import { paymentProvider } from "@tavaro/core/payments";
 
 const FAILED = "Something went wrong on our side. Please try again.";
 
@@ -17,7 +17,8 @@ export async function openEventAction(id: string, password: string): Promise<boo
 
 export async function useCodeAction(id: string, code: string) {
   const found = await findCode(String(id), String(code).slice(0, 60));
-  if (!found || !(await hasPass(String(id), found.pass))) return undefined;
+  const event = (await getEvents(String(id))).at(0);
+  if (!found || !event || !(await hasPass(String(id), event.locked))) return undefined;
   return { promo: found.promo, ticketTypes: found.ticketTypes };
 }
 
@@ -32,22 +33,20 @@ export async function answerAction(token: string, answers: unknown): Promise<{ e
   }
 }
 
-/** Holds the tickets and opens the payment. Every value is checked and priced again in placeOrder. */
+/** Holds the tickets and opens the payment. Every value is checked and priced again on booking-backend. */
 export async function placeOrderAction(request: unknown): Promise<{ token: string } | { error: string }> {
-  const provider = paymentProvider();
+  const provider = await paymentProvider();
   if (provider === "off") return { error: "Online booking isn't open yet." };
   let token: string | undefined;
   try {
     const { eventId, ...rest } = Object(request) as { eventId?: unknown };
     const order = await placeOrder(rest, provider, (await cookies()).get(passName(String(eventId)))?.value);
     token = order.token;
-    if (order.total === 0) return { token }; // booked already
-    await setProviderOrder(order.id, await openPayment(provider, order));
     return { token };
   } catch (e) {
     if (e instanceof OrderError) return { error: e.message };
     console.error(e);
-    if (token) await cancelOrder(token).catch(console.error); // no payment could be opened: free the places
+    if (token) await cancelOrder(token).catch(console.error);
     return { error: FAILED };
   }
 }
@@ -58,13 +57,13 @@ export async function cancelOrderAction(token: string) {
 
 /** The pretend payment. Refused whenever real payments, or production, are on. */
 export async function payTestAction(token: string) {
-  if (paymentProvider() !== "test") throw new Error("Test payments are off");
+  if ((await paymentProvider()) !== "test") throw new Error("Test payments are off");
   const order = await getOrder(String(token));
   if (order?.provider !== "test" || !order.providerOrderId) return;
-  await confirmPayment({ provider: "test", providerOrderId: order.providerOrderId, paymentId: `testpay_${order.id}`, amount: order.total });
+  await payTest(String(token));
 }
 
 /** After Razorpay's window. If this fails, its webhook still confirms the order. */
-export async function confirmRazorpayAction(orderId: string, paymentId: string, signature: string) {
-  await confirmFromBrowser(String(orderId), String(paymentId), String(signature));
+export async function confirmRazorpayAction(token: string, orderId: string, paymentId: string, signature: string) {
+  await verifyPay(String(token), String(orderId), String(paymentId), String(signature));
 }
