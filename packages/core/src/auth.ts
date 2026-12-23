@@ -21,7 +21,7 @@ export async function hashPassword(password: string, min = MIN_PASSWORD): Promis
   return `${salt.toString("hex")}:${(await derive(password, salt, 32, COST)).toString("hex")}`;
 }
 
-async function matches(password: string, stored: string): Promise<boolean> {
+export async function matches(password: string, stored: string): Promise<boolean> {
   const [salt, hash] = stored.split(":").map((h) => Buffer.from(h, "hex"));
   return timingSafeEqual(await derive(password.slice(0, 200), salt, 32, COST), hash);
 }

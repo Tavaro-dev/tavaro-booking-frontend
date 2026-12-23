@@ -2,10 +2,11 @@
 import { randomBytes } from "node:crypto";
 import postgres, { type TransactionSql } from "postgres";
 import type { z } from "zod";
-import { hashPassword } from "./auth.ts";
+import { hashPassword, matches } from "./auth.ts";
 import { db } from "./db.ts";
 import { usage } from "./events.ts";
 import { OrderError } from "./orders.ts";
+import { BuiltEventSchema, SettingsSchema } from "./offer.ts";
 import { EventInputSchema, SlotInputSchema, StaffInputSchema, TicketTypeInputSchema, type Role, type TicketType } from "./rules.ts";
 
 function read<S extends z.ZodType>(schema: S, input: unknown): z.output<S> {
@@ -55,12 +56,18 @@ async function savePhoto(tx: TransactionSql, photo: Photo) {
 
 const columns = ({ imageAlt, duration, ...rest }: z.output<typeof EventInputSchema>) => ({ ...rest, duration: duration || null, image_alt: imageAlt });
 
+/** The event's web address, made from its title. */
+async function freeId(title: string, secret = false): Promise<string> {
+  const base = title.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "event";
+  const [{ taken }] = await db()<{ taken: boolean }[]>`select exists (select 1 from events where id = ${base}) as taken`;
+  if (secret) return `${base}-${randomBytes(8).toString("hex")}`; // not to be guessed from the title
+  return taken ? `${base}-${randomBytes(2).toString("hex")}` : base;
+}
+
 /** Returns the new event's id, made from its title; it is also its web address, so it never changes. */
 export async function createEvent(staffId: string, input: unknown, photo: Photo): Promise<string> {
   const event = read(EventInputSchema, input);
-  const base = event.title.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "event";
-  const [{ taken }] = await db()<{ taken: boolean }[]>`select exists (select 1 from events where id = ${base}) as taken`;
-  const id = taken ? `${base}-${randomBytes(2).toString("hex")}` : base;
+  const id = await freeId(event.title);
   return change(staffId, "event.create", id, { title: event.title }, async (tx) => {
     await tx`insert into events ${tx({ id, ...columns(event), ...(await savePhoto(tx, photo)) })}`;
     return id;
@@ -74,6 +81,62 @@ export async function updateEvent(staffId: string, id: string, input: unknown, p
     found(old ? [old] : []);
     await tx`update events set ${tx({ ...columns(event), ...(await savePhoto(tx, photo)) })} where id = ${id}`;
     if (photo && old.image) await tx`delete from images where id = ${old.image}`;
+  });
+}
+
+/**
+ * Puts a built event on sale, or brings the one already here up to date, all at once or not at all. Dates and tickets
+ * left out are deleted; the database refuses that once they have bookings. Dates that have started are never touched.
+ */
+export async function saveBuiltEvent(staffId: string, input: unknown, photo: Photo): Promise<{ id: string; tickets: string[] }> {
+  const x = read(BuiltEventSchema, input);
+  const { event, tickets: types } = x;
+  const slots = [...new Set(x.startsAt)].filter((at) => Date.parse(`${at}:00+05:30`) > Date.now()).map((startsAt) => read(SlotInputSchema, { startsAt, capacity: x.capacity }));
+  if (!slots.length) throw new OrderError("Add a date still to come.");
+  if (!types.length) throw new OrderError("Add a ticket.");
+  const [old] = x.id ? await db()<{ status: string; settings: unknown }[]>`select status, settings from events where id = ${x.id}` : [];
+  if (x.id && !old) throw new OrderError("This event is no longer in the booking system. Please refresh the page.");
+  if (old?.status === "cancelled") throw new OrderError("This event was cancelled, so it can't go back on sale. Start a new event.");
+  const id = old ? x.id! : await freeId(event.title, x.settings.access !== "public");
+  const settings = { ...x.settings, password: "" };
+  if (settings.access === "password") {
+    const [was, typed] = [old ? SettingsSchema.parse(old.settings).password : "", x.settings.password.trim()];
+    settings.password = was && (await matches(typed, was)) ? was : await hashPassword(typed, 4); // the same password keeps guests in
+  }
+  const more = { settings: db().json(settings), goes_live_at: x.liveAt ? new Date(`${x.liveAt}:00+05:30`) : null };
+  return change(staffId, old ? "event.update" : "event.create", id, { ...event, from: "builder" }, async (tx) => {
+    if (old) {
+      // The lock placeOrder takes, so nobody can book a date or ticket while it changes.
+      await tx`select 1 from event_slots where event_id = ${id} order by id for update`;
+      const [now] = await tx<{ image: string | null }[]>`select image_id as image from events where id = ${id} and status <> 'cancelled' for update`;
+      found(now ? [now] : []);
+      await tx`update events set ${tx({ ...columns(event), ...more, ...(await savePhoto(tx, photo)), status: "published" })} where id = ${id}`;
+      if (photo && now.image) await tx`delete from images where id = ${now.image}`;
+    } else {
+      if (!photo) throw new OrderError("Add a cover photo.");
+      await tx`insert into events ${tx({ id, ...columns(event), ...more, ...(await savePhoto(tx, photo)), status: "published" })}`;
+    }
+
+    const booked = (what: string) => (e: unknown) => { throw e instanceof postgres.PostgresError && e.code === "23503" ? new OrderError(`${what} has bookings, so it has to stay. Put it back as it was, then send the changes.`) : e; };
+    await tx`delete from event_slots where event_id = ${id} and starts_at > now() and starts_at <> all(${slots.map((s) => s.startsAt.toISOString())}::timestamptz[])`.catch(booked("A date or start time you changed"));
+    for (const s of slots) await tx`insert into event_slots ${tx({ event_id: id, starts_at: s.startsAt, capacity: s.capacity })} on conflict (event_id, starts_at) do update set capacity = excluded.capacity`;
+    const now = await tx<{ id: string }[]>`select id from event_slots where event_id = ${id} and starts_at > now()`;
+    const used = await usage(tx, now.map((s) => s.id));
+    const most = Math.max(0, ...now.map((s) => used.filter((u) => u.slotId === s.id).reduce((n, u) => n + u.people, 0)));
+    if (most > slots[0].capacity) throw new OrderError(`${most} places are already booked or being paid for on one date, so there can't be fewer than that.`);
+
+    // One removed and added again in the builder has lost its id, but is still the same ticket by name.
+    const before = await tx<{ id: string; name: string }[]>`select id, name from ticket_types where event_id = ${id}`;
+    const keep = types.map((t) => before.find((b) => b.id === t.id)?.id ?? before.find((b) => b.name === t.input.name && !types.some((o) => o.id === b.id))?.id ?? null);
+    await tx`delete from ticket_types where event_id = ${id} and id::text <> all(${keep.map((k) => k ?? "")}::text[])`.catch(booked("A ticket you removed"));
+    const tickets: string[] = [];
+    for (const [position, { input, rules }] of types.entries()) {
+      const row = { ...input, position, rules: tx.json(rules) };
+      const was = keep[position];
+      const [kept] = was ? await tx<{ id: string }[]>`update ticket_types set ${tx(row)} where id = ${was} returning id` : [];
+      tickets.push((kept ?? (await tx<{ id: string }[]>`insert into ticket_types ${tx({ ...row, event_id: id })} returning id`)[0]).id);
+    }
+    return { id, tickets };
   });
 }
 
@@ -103,7 +166,7 @@ export async function cancelEvent(staffId: string, id: string) {
     // Slots first, as confirmPayment does: a payment landing now either gets counted here or sees the cancellation.
     await tx`select 1 from event_slots where event_id = ${id} order by id for update`;
     found(await tx`update events set status = 'cancelled' where id = ${id} and status <> 'cancelled' returning id`);
-    await tx`update orders set status = 'refund_due' where status = 'paid' and slot_id in (select id from event_slots where event_id = ${id})`;
+    await tx`update orders set status = case when total = 0 then 'cancelled' else 'refund_due' end where status = 'paid' and slot_id in (select id from event_slots where event_id = ${id})`;
   });
 }
 
@@ -166,7 +229,7 @@ export async function deleteTicketType(staffId: string, id: string) {
 /** The guest's places go back on sale and their tickets stop working. */
 export async function cancelBooking(staffId: string, orderId: string) {
   await change(staffId, "booking.cancel", orderId, null, async (tx) =>
-    found(await tx`update orders set status = 'refund_due' where id = ${orderId} and status = 'paid' returning id`));
+    found(await tx`update orders set status = case when total = 0 then 'cancelled' else 'refund_due' end where id = ${orderId} and status = 'paid' returning id`));
 }
 
 /** After the money has been sent back in the payment provider's own dashboard. */
@@ -175,17 +238,17 @@ export async function markRefunded(staffId: string, orderId: string) {
     found(await tx`update orders set status = 'refunded' where id = ${orderId} and status = 'refund_due' returning id`));
 }
 
-export type EventSummary = { id: string; title: string; status: "draft" | "published" | "cancelled"; nextDate: Date | null; capacity: number; sold: number; revenue: number; refundsDue: number };
+export type EventSummary = { id: string; title: string; status: "draft" | "published" | "cancelled"; nextDate: Date | null; /** Set while it is published but not live yet. */ goesLiveAt: Date | null; organizer: string; capacity: number; sold: number; revenue: number; refundsDue: number };
 
 /** Sold is in people. Revenue counts paid bookings only, never held or refunded ones. */
 export async function listEvents(): Promise<EventSummary[]> {
   return db()<EventSummary[]>`
-    select e.id, e.title, e.status, s."nextDate", coalesce(s.capacity, 0)::int as capacity, coalesce(p.people, 0)::int as sold,
+    select e.id, e.title, e.status, case when e.goes_live_at > now() then e.goes_live_at end as "goesLiveAt", coalesce(e.settings->>'organizer', '') as organizer, s."nextDate", coalesce(s.capacity, 0)::int as capacity, coalesce(p.people, 0)::int as sold,
       coalesce(o.revenue, 0)::float8 as revenue, coalesce(o.due, 0)::int as "refundsDue"
     from events e
     left join lateral (select min(starts_at) filter (where starts_at > now()) as "nextDate", sum(capacity) as capacity from event_slots where event_id = e.id) s on true
     left join lateral (
-      select sum(o.total) filter (where o.status = 'paid') as revenue, count(*) filter (where o.status = 'refund_due') as due
+      select sum(o.total - o.fee) filter (where o.status = 'paid') as revenue, count(*) filter (where o.status = 'refund_due') as due
       from orders o join event_slots x on x.id = o.slot_id where x.event_id = e.id) o on true
     left join lateral (
       select sum(i.count * i.admits) as people from orders o join event_slots x on x.id = o.slot_id join order_items i on i.order_id = o.id
@@ -211,15 +274,15 @@ export async function getEventAdmin(id: string): Promise<EventAdmin | undefined>
         coalesce(sum(i.count * i.admits) filter (where o.status = 'paid'), 0)::int as sold,
         (select count(t.checked_in_at) from tickets t join orders p on p.id = t.order_id where p.slot_id = s.id and p.status = 'paid')::int as arrived,
         coalesce(sum(i.count * i.admits) filter (where o.status = 'pending'), 0)::int as held,
-        coalesce(sum(i.count * i.price) filter (where o.status = 'paid'), 0)::float8 as revenue
+        (select coalesce(sum(total - fee), 0) from orders where slot_id = s.id and status = 'paid')::float8 as revenue
       from event_slots s
       left join orders o on o.slot_id = s.id and (o.status = 'paid' or (o.status = 'pending' and o.hold_expires_at > now()))
       left join order_items i on i.order_id = o.id
       where s.event_id = ${id} group by s.id order by s.starts_at`,
     sql<EventAdmin["ticketTypes"]>`
-      select t.id, t.name, t.description, t.price, t.admits, t.quantity,
+      select t.id, t.name, t.description, t.price, t.admits, t.quantity, t.rules,
         coalesce(sum(i.count) filter (where o.status = 'paid'), 0)::int as sold,
-        coalesce(sum(i.count * i.price) filter (where o.status = 'paid'), 0)::float8 as revenue
+        coalesce(sum(i.count * i.price - i.discount) filter (where o.status = 'paid'), 0)::float8 as revenue
       from ticket_types t
       left join order_items i on i.ticket_type_id = t.id left join orders o on o.id = i.order_id
       where t.event_id = ${id} group by t.id order by t.position, t.name`,
@@ -230,13 +293,14 @@ export async function getEventAdmin(id: string): Promise<EventAdmin | undefined>
 export type Booking = {
   id: string; code: string; status: "paid" | "refund_due" | "refunded"; name: string; email: string; phone: string;
   total: number; people: number; arrived: number; startsAt: Date; paidAt: Date; tickets: string; paymentId: string;
+  extras: { name: string; price: number; count: number }[]; answers: { n: number; question: string; value: string }[]; discount: number; fee: number;
 };
 
 /** Bookings that were paid for, newest first. `search` looks in the reference, name, email and phone. */
 export async function listBookings(eventId: string, search = "", limit = 100_000): Promise<Booking[]> {
   const q = search.trim().toLowerCase();
   return db()<Booking[]>`
-    select o.id, o.code, o.status, o.name, o.email, o.phone, o.total, s.starts_at as "startsAt", o.paid_at as "paidAt", o.provider_payment_id as "paymentId",
+    select o.id, o.code, o.status, o.name, o.email, o.phone, o.total, o.extras, o.answers, o.fee, sum(i.discount)::int as discount, s.starts_at as "startsAt", o.paid_at as "paidAt", o.provider_payment_id as "paymentId",
       sum(i.count * i.admits)::int as people, (select count(checked_in_at) from tickets where order_id = o.id)::int as arrived, string_agg(i.name || ' × ' || i.count, ', ' order by i.name) as tickets
     from orders o join event_slots s on s.id = o.slot_id join order_items i on i.order_id = o.id
     where s.event_id = ${eventId} and o.status in ('paid', 'refund_due', 'refunded')

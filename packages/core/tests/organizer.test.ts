@@ -211,3 +211,35 @@ test("attendance counts paid tickets only, the same at the gate and on the dashb
   await org.cancelEvent(me, e.id);
   assert.equal((await listGateSlots()).length, 0);
 });
+
+test("an event from the builder goes on sale whole, and can be changed without losing bookings", async () => {
+  const [one, two, three] = [local(1), local(2), local(3)];
+  const pass = { name: "Couple", description: "", price: "1400", admits: "2", quantity: "3" };
+  const built = { id: null, event, capacity: "10", startsAt: [one, two], settings: {}, liveAt: "", tickets: [{ id: null, input: { ...single, quantity: "" }, rules: {} }, { id: null, input: pass, rules: {} }] };
+  await assert.rejects(org.saveBuiltEvent(me, built, null), /photo/);
+  assert.equal((await sql`select 1 from events`).length, 0); // all or nothing
+  const first = await org.saveBuiltEvent(me, built, photo);
+  assert.equal(first.id, "cafe-night");
+  const [e] = await getEvents(first.id);
+  assert.deepEqual([e.slots.map((s) => s.left), e.ticketTypes.map((t) => t.name)], [[10, 10], ["Single", "Couple"]]);
+
+  const order = await placeOrder({ slotId: e.slots[0].id, items: [{ ticketTypeId: first.tickets[1], count: 2 }], buyer }, "test");
+  const again = { ...built, id: first.id, tickets: [{ id: first.tickets[0], input: single, rules: {} }, { id: first.tickets[1], input: { ...pass, name: "Pair" }, rules: {} }] };
+  await assert.rejects(org.saveBuiltEvent(me, { ...again, startsAt: [two] }, null), /start time you changed has bookings/);
+  await assert.rejects(org.saveBuiltEvent(me, { ...again, tickets: again.tickets.slice(0, 1) }, null), /ticket you removed has bookings/);
+  await assert.rejects(org.saveBuiltEvent(me, { ...again, capacity: "3" }, null), /4 places/);
+  assert.equal((await getEvents(first.id))[0].slots[0].left, 6); // the refused changes left nothing behind
+
+  const second = await org.saveBuiltEvent(me, { ...again, startsAt: [one, three], capacity: "12" }, null);
+  assert.deepEqual(second, first);
+  const [now] = await getEvents(first.id);
+  assert.deepEqual([now.slots.map((s) => s.left), now.ticketTypes.map((t) => t.name)], [[8, 12], ["Single", "Pair"]]);
+  assert.equal((await getOrder(order.token))!.items[0].name, "Couple");
+
+  assert.deepEqual(await org.saveBuiltEvent(me, { ...again, tickets: again.tickets.map((t) => ({ ...t, id: null })) }, null), first); // removed and added again
+  await org.unpublishEvent(me, first.id);
+  await org.saveBuiltEvent(me, again, null);
+  assert.equal((await getEvents(first.id)).length, 1); // back on sale
+  await org.cancelEvent(me, first.id);
+  await assert.rejects(org.saveBuiltEvent(me, again, null), /cancelled/);
+});

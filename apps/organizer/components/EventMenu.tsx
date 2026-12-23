@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import type { Step } from "@/lib/publish";
 import styles from "./builder.module.css";
@@ -13,7 +14,7 @@ const GUESTS: Item[] = [["Bookings", "guests", "bookings"], ["Offline bookings",
 const REPORTS: Item[] = [["Event reports", "reports", ""], ["Analytics", "reports", "analytics"]];
 
 /** Everything for one event. Only pages that work are listed: add new ones here. On phones it folds away, but a draft keeps its three steps in view. */
-export function EventMenu({ live, tickets, step, tab, onGo, onPreview, children }: { live: boolean; tickets: boolean; step: Step; tab: string; onGo: (step: Step, tab?: string) => void; onPreview: () => void; children: ReactNode }) {
+export function EventMenu({ live, site, tickets, step, tab, onGo, onPreview, children }: { live: boolean; /** Its id in the booking system, where its real bookings are. */ site: string; tickets: boolean; step: Step; tab: string; onGo: (step: Step, tab?: string) => void; onPreview: () => void; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const on = ([, to, at]: Item) => step === to && (tab === at || (at === "" && ![...GUESTS, ...REPORTS].some((g) => g[1] === step && g[2] === tab)));
   const item = (x: Item) => <li key={x[0]}><button type="button" className={styles.item} aria-current={on(x) ? "page" : undefined} onClick={() => onGo(x[1], x[2])}>{x[0]}</button></li>;
@@ -28,12 +29,13 @@ export function EventMenu({ live, tickets, step, tab, onGo, onPreview, children 
         {children}
         {tickets && (
           <nav aria-label="Event pages">
-            {live && <ul>{item(["Dashboard", "dashboard", ""])}</ul>}
+            {live && !site && <ul>{item(["Dashboard", "dashboard", ""])}</ul>}
+            {site && <ul>{[["Dashboard", ""], ["Bookings", "/bookings"]].map(([label, at]) => <li key={label}><Link className={`${styles.item} ${styles.out}`} href={`/events/${site}${at}`}>{label}</Link></li>)}</ul>}
             {group("Tickets", TICKETS)}
             {group("Order options", ORDERS)}
             {group("Money", MONEY)}
-            {live && group("Guests", GUESTS)}
-            {live && group("Reports", REPORTS)}
+            {live && !site && group("Guests", GUESTS)}
+            {live && !site && group("Reports", REPORTS)}
             <ul><li><button type="button" className={styles.item} onClick={onPreview}>Preview event page</button></li></ul>
           </nav>
         )}

@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { sure } from "@tavaro/ui/sure";
 import { useEffect, useRef, useState } from "react";
+import { publishBuiltAction, takeOffSaleAction } from "@/app/actions";
+import { forSale, markOf, notYet, siteStops, toSite } from "@/lib/connect";
 import * as P from "@/lib/publish";
 import { loadSettings, saveSettings } from "@/lib/settings";
 import { repeats, whenText } from "@/lib/dates";
@@ -20,34 +22,60 @@ const TYPES = ["Appearance or signing", "Camp, trip or retreat", "Class, trainin
 const CATEGORIES = ["Social & Cultural", "Corporate", "Wellness", "The Golden Society"];
 const options = (list: string[]) => [["", "Choose"], ...list.map((x) => [x, x])];
 const jump = (id: string) => document.getElementById(id)?.scrollIntoView();
+const bookingSite = process.env.NEXT_PUBLIC_BOOKING_URL || (process.env.NODE_ENV === "production" ? "https://tickets.tavaro.in" : "http://localhost:3001");
 const ACCESS = { public: "Anyone can find it", link: "Only people with the link", password: "Only people with the password" };
 
-export function PublishStep({ admin, d, tab, onChange, onGo, onFix, onPreview, onClear }: { admin: boolean; d: Draft; tab: string; onChange: (p: P.Publishing) => void; onGo: (step: P.Step) => void; onFix: (step: P.Step, at?: string) => void; onPreview: () => void; onClear: () => void }) {
+export function PublishStep({ admin, d, tab, onChange, onFix, onPreview, onClear }: { admin: boolean; d: Draft; tab: string; onChange: (p: P.Publishing) => void; onFix: (step: P.Step, at?: string) => void; onPreview: () => void; onClear: () => void }) {
   const p = d.pub;
   const [now, setNow] = useState(T.indiaNow);
   const [settings] = useStored(loadSettings, saveSettings);
   const [asked, setAsked] = useState(false);
   const [box, setBox] = useState<"" | "confirm" | "done">("");
   const [said, setSaid] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
   const list = useRef<HTMLElement>(null);
   const loaded = !!d.title; // the saved event arrives after the first draw and moves things down
   useEffect(() => { if (tab === "refunds") jump("refunds"); }, [tab, loaded]);
   const set = (part: Partial<P.Publishing>) => { onChange({ ...p, ...part }); setSaid(""); };
-  const stops = P.blockers(d, now);
+  const stops = siteStops(d, now);
   const state = P.stateOf(p, now);
   const draft = state === "draft";
   const money = P.takesMoney(d);
   const each = repeats(d) && d.dates.length > 1;
   const by = each ? "" : P.refundBy(d);
+  const sent = !draft && !!p.site;
+  const changed = !stops.length && (!sent || p.sent !== markOf(d));
+  const left = notYet(d);
   const price = P.fromPrice(d, now);
   const people = `${T.capacity(d.setup).toLocaleString("en-IN")} people${each ? " on each date" : ""}`;
 
   /** Checks again at this moment, so a page left open can't publish with a time that has passed. */
-  const check = () => { const at = T.indiaNow(); setNow(at); return P.blockers(d, at).length ? "" : at; };
+  const check = () => { const at = T.indiaNow(); setNow(at); return siteStops(d, at).length ? "" : at; };
   const ask = () => { setAsked(true); if (check()) setBox("confirm"); else requestAnimationFrame(() => { list.current?.focus({ preventScroll: true }); list.current?.scrollIntoView({ block: "center" }); }); };
-  const publish = () => { const at = check(); if (!at) return setBox(""); onChange({ ...p, liveAt: p.when === "later" ? p.at : at }); setBox("done"); };
+  /** Runs one change in the booking system. Only when it worked does this browser's copy follow. */
+  const send = async (work: () => Promise<{ error?: string } | null>) => {
+    setBusy(true); setError("");
+    const failed = await work().then((r) => r?.error, () => "Couldn't reach the booking system. Check your connection and try again.");
+    setBusy(false); setError(failed ?? "");
+    return !failed;
+  };
+  const publish = async () => {
+    const at = check();
+    if (!at) return setBox("");
+    const update = sent;
+    if (!(await send(async () => {
+      const x = toSite(d), mark = markOf(d);
+      const r = await publishBuiltAction(x, d.cover);
+      // The same tickets as in x, in the same order. Real sales replace the sample ones.
+      if (r?.saved) onChange({ ...p, liveAt: p.when === "later" ? p.at : (sent && p.liveAt) || at, site: r.saved.id, siteTickets: Object.fromEntries(forSale(d).map((t, i) => [t.id, r.saved!.tickets[i]])), sent: mark, sample: false });
+      return r;
+    }))) return;
+    if (update) { setBox(""); setSaid("Updated. Guests see the changes now."); } else setBox("done");
+  };
   const offSale = async () => {
     if (state === "published" && !(await sure(`Take "${d.title}" off sale?\nNo one can book it until you publish it again. Nothing you wrote is lost.`, "Take off sale"))) return;
+    if (p.site && !(await send(() => takeOffSaleAction(p.site)))) return;
     set({ liveAt: "" });
     setSaid("Back to a draft. Nothing you wrote was lost.");
   };
@@ -61,7 +89,7 @@ export function PublishStep({ admin, d, tab, onChange, onGo, onFix, onPreview, o
   return (
     <div className={b.main}>
       <div className={b.topbar}>
-        <h1 className="display-3">{draft ? "Publish your event" : state === "scheduled" ? "Publishing is scheduled" : "Published"}</h1>
+        <h1 className="display-3">{state === "scheduled" ? "Publishing is scheduled" : sent ? "Published" : "Publish your event"}</h1>
         <div><button type="button" className="btn outline sm" onClick={onPreview}>Preview</button></div>
       </div>
 
@@ -75,21 +103,22 @@ export function PublishStep({ admin, d, tab, onChange, onGo, onFix, onPreview, o
           <p className={styles.price}>{price}, {people}</p>
           {!draft && (
             <span className={tix.actions}>
-              <button type="button" className={tix.link} onClick={offSale}>{state === "scheduled" ? "Cancel publishing" : "Take off sale"}</button>
-              <button type="button" className={tix.link} onClick={async () => { if (await sure(`Clear "${d.title}" and start a new event?\nIt will be gone from this browser. This can't be undone.`, "Clear and start new", true)) onClear(); }}>Start a new event</button>
+              {(sent || state === "scheduled") && <button type="button" className={tix.link} onClick={offSale} disabled={busy}>{state === "scheduled" ? "Cancel publishing" : "Take off sale"}</button>}
+              <button type="button" className={tix.link} onClick={async () => { if (await sure(`Clear "${d.title}" and start a new event?\n${p.site ? "It stays in the booking system, where you can still change it from the Events page." : "It will be gone from this browser. This can't be undone."}`, "Clear and start new", true)) onClear(); }}>Start a new event</button>
             </span>
           )}
         </div>
         <dl className={styles.terms}>
-          <div><dt>{state === "published" ? "Went live" : "Goes live"}</dt><dd>{draft ? (p.when === "now" ? "As soon as you publish" : p.at ? T.showTime(p.at) : "Time not set") : T.showTime(p.liveAt)}</dd></div>
+          <div><dt>{sent && state !== "scheduled" ? "Went live" : "Goes live"}</dt><dd>{!sent && state !== "scheduled" ? (p.when === "now" ? "As soon as you publish" : p.at ? T.showTime(p.at) : "Time not set") : T.showTime(p.liveAt)}</dd></div>
           <div><dt>Who can see it</dt><dd>{ACCESS[p.access]}</dd></div>
           <div><dt>Refunds</dt><dd>{!money ? "Nothing to refund" : p.refunds === "no" ? "Not allowed" : by ? `Until ${T.showTime(by)}` : "Allowed"}</dd></div>
         </dl>
       </section>
-      {!draft && <p className={b.note}>This is a trial run in your browser. Guests can&apos;t see the event until the booking system is connected.</p>}
+      {!draft && !p.site && <p className={b.note}>This was a trial run in your browser. Guests can&apos;t see the event until you publish it to the booking pages.</p>}
+      {error && box !== "confirm" && <p className={styles.wrong} role="alert">{error}</p>}
 
       {stops.length > 0 && (
-        <section ref={list} tabIndex={-1} className={styles.stops} data-asked={asked || !draft ? "" : undefined} aria-label="To do before publishing">
+        <section ref={list} tabIndex={-1} className={styles.stops} data-asked={asked || sent ? "" : undefined} aria-label="To do before publishing">
           <h2>{stops.length === 1 ? "One thing" : `${stops.length} things`} to do before you publish</h2>
           <ul>{stops.map((s) => <li key={s.text}><span>{s.text}</span><button type="button" className={tix.link} aria-label={`Fix: ${s.text}`} onClick={() => (s.step === "publish" ? jump(s.at!) : onFix(s.step, s.at))}>Fix</button></li>)}</ul>
         </section>
@@ -128,33 +157,37 @@ export function PublishStep({ admin, d, tab, onChange, onGo, onFix, onPreview, o
         )}
 
         <div className={page.foot}>
-          {!draft ? <p><strong>{state === "scheduled" ? `Goes live ${T.showTime(p.liveAt)}` : "Your event is live"}</strong>Changes are saved as you make them.</p>
+          {sent && !stops.length ? <p><strong>{changed ? "Changes not sent" : state === "scheduled" ? `Goes live ${T.showTime(p.liveAt)}` : "Your event is live"}</strong>{changed ? "Guests still get the event as it was." : state === "scheduled" ? "Nobody can see it before then." : "Guests see exactly what is here."}</p>
           : stops.length ? <p><strong>{stops.length} {stops.length === 1 ? "thing" : "things"} left to do</strong>The list is at the top of this page.</p>
           : <p><strong>Ready to publish</strong>{p.when === "later" ? `It goes live ${T.showTime(p.at)}.` : "It goes live as soon as you confirm."}</p>}
-          {draft ? <button type="button" className="btn solid sm" onClick={ask}>{p.when === "later" ? "Schedule event" : "Publish now"}</button>
-          : <button type="button" className="btn solid sm" onClick={() => onGo("dashboard")}>Go to dashboard</button>}
+          {sent && !stops.length && !changed ? <Link className="btn solid sm" href={`/events/${p.site}`}>Open event</Link>
+          : <button type="button" className="btn solid sm" onClick={ask}>{sent ? "Send changes" : p.when === "later" ? "Schedule event" : "Publish now"}</button>}
         </div>
       </div>
 
       {box === "confirm" && (
-        <Box title={p.when === "later" ? "Schedule this event?" : "Publish this event?"} onClose={() => setBox("")}>
+        <Box title={sent ? "Send these changes?" : p.when === "later" ? "Schedule this event?" : "Publish this event?"} onClose={() => setBox("")}>
           <dl className={b.pfacts}>
             <div><dt>Event</dt><dd>{d.title}, {whenText(d, now)}</dd></div>
-            <div><dt>Goes live</dt><dd>{p.when === "later" ? T.showTime(p.at) : "Right away"}</dd></div>
+            <div><dt>Goes live</dt><dd>{p.when === "later" && p.at > now ? T.showTime(p.at) : "Right away"}</dd></div>
             <div><dt>Seen by</dt><dd>{ACCESS[p.access]}</dd></div>
             <div><dt>Tickets</dt><dd>{price}, {people}</dd></div>
             {money && <div><dt>Refunds</dt><dd>{p.refunds === "yes" ? `Until ${T.showTime(by)}` : "Not allowed"}</dd></div>}
           </dl>
-          <button type="button" className="btn solid sm" onClick={publish}>{p.when === "later" ? "Schedule event" : "Publish now"}</button>
+          {p.site && <p>This replaces the details, dates and tickets guests see, including anything changed on the event&apos;s own page.</p>}
+          {left.length > 0 && <div className={styles.left}><p>Guests won&apos;t get these yet:</p><ul>{left.map((x) => <li key={x}>{x}</li>)}</ul></div>}
+          {error && <p className={styles.wrong} role="alert">{error}</p>}
+          <button type="button" className="btn solid sm" onClick={publish} disabled={busy}>{busy ? "Sending…" : sent ? "Send changes" : p.when === "later" ? "Schedule event" : "Publish now"}</button>
         </Box>
       )}
       {box === "done" && (
         <Box title={state === "scheduled" ? "Your event is scheduled" : "Your event is published"} mark onClose={() => setBox("")}>
-          <p>{state === "scheduled" && `It is set to go live ${T.showTime(p.liveAt)}. `}This is a trial run. Guests can see and book it once the booking system is connected.</p>
+          <p>{state === "scheduled" ? `Guests can see and book it from ${T.showTime(p.liveAt)}.` : p.access === "public" ? "It is on the booking pages now, and guests can book it. The Tavaro site shows it within a minute." : "Only people with the link can find it. Send them the address below."}</p>
+          {p.access !== "public" && <p className={styles.link}>{bookingSite}/events/{p.site}</p>}
           {money && settings && !settings.razorpay && (admin
             ? <Link className={styles.paid} href="/settings?tab=payments"><span><strong>Connect Razorpay to take payments</strong><small>Guests can&apos;t pay for tickets until it is connected.</small></span><span aria-hidden="true">›</span></Link>
             : <p>Ask an admin to connect Razorpay. Guests can&apos;t pay for tickets until then.</p>)}
-          <button type="button" className="btn solid sm" onClick={() => onGo("dashboard")}>Open event dashboard</button>
+          <Link className="btn solid sm" href={`/events/${p.site}`}>Open event</Link>
         </Box>
       )}
     </div>

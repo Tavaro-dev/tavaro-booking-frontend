@@ -6,7 +6,8 @@ import { getOrder } from "@tavaro/core/orders";
 import { Notice, Page } from "@/components/Layout";
 import { Stepper } from "@/components/Stepper";
 import { PaymentPanel, PrintButton } from "@/features/ticket-booking/PaymentPanel";
-import { STEPS, TicketSummary } from "@/features/ticket-booking/shared";
+import { AfterBooking } from "@/features/ticket-booking/AfterBooking";
+import { refundText, STEPS, TicketSummary } from "@/features/ticket-booking/shared";
 import { formatWhen } from "@tavaro/ui/format";
 import { CONTACT, SITE_URL } from "@/lib/site";
 import styles from "@/features/ticket-booking/ticket-booking.module.css";
@@ -19,8 +20,8 @@ export default async function OrderPage(props: PageProps<"/orders/[token]">) {
   const { token } = await props.params;
   const order = await load(token);
   if (!order) notFound();
-  const { event } = order;
-  const summary = { title: event.title, startsAt: event.startsAt, venue: event.venue, imageSrc: event.imageSrc, imageAlt: event.imageAlt, items: order.items, total: order.total };
+  const { event, after } = order;
+  const summary = { title: event.title, startsAt: event.startsAt, venue: event.venue, imageSrc: event.imageSrc, imageAlt: event.imageAlt, items: order.items, total: order.total, extras: order.extras, discount: order.discount, fee: order.fee, organizer: after.organizer, gstin: after.gstin, refunds: refundText(after.refundDays, event.startsAt) };
   const again = <a href={`/events/${event.id}`} className="btn solid">Book Again</a>;
 
   if (order.status === "pending") {
@@ -89,6 +90,8 @@ export default async function OrderPage(props: PageProps<"/orders/[token]">) {
         <p className="lede step-lede wide">
           Booking reference <strong className={styles["booking-ref"]}>{order.code}</strong>. Show one QR code per person at the gate.
         </p>
+        {after.done && <p className={`lede step-lede wide ${styles.done}`}>{after.done}</p>}
+        {after.link && <p className="no-print"><a href={after.link} className="btn solid" rel="noreferrer">Join Online</a></p>}
         <p className="lede step-lede no-print">Save or bookmark this page: it is the only place your tickets are shown. Keep its address private.</p>
       </div>
 
@@ -108,6 +111,8 @@ export default async function OrderPage(props: PageProps<"/orders/[token]">) {
         ))}
       </div>
 
+      {after.notes.length > 0 && <div className={styles.notes}>{after.notes.map((n) => <p key={n.name}><strong>{n.name}</strong> {n.note}</p>)}</div>}
+      {after.canAnswer && <div className={styles.notes}><AfterBooking token={token} list={after.questions} given={order.answers} note={after.formNote} /></div>}
       <TicketSummary {...summary} bookedBy={order.buyer.name} />
       {order.provider === "test" && (
         <p className={`${styles["checkout-demo-notice"]} ${styles["ticket-receipt-notice"]}`}>This was a test payment. No money was taken.</p>

@@ -90,6 +90,8 @@ button.step:hover:not(:disabled) { border-color: var(--gold); }
 
 .item { width: 100%; padding: 9px 12px; border: 0; border-left: 2px solid transparent; background: none; color: inherit; font-size: 14px; text-align: left; }
 
+.out { display: block; }
+
 .item:hover { color: var(--accent-ink); }
 
 .item[aria-current] { border-left-color: var(--gold); background: color-mix(in srgb, var(--gold) 12%, transparent); font-weight: 600; }

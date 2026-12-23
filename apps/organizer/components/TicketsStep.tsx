@@ -31,8 +31,8 @@ const promoTitle = (k: T.PromoKind) => PROMOS.find((p) => p.kind === k)!.title;
 
 const put = <X extends { id: string }>(list: X[], x: X) => (list.some((y) => y.id === x.id) ? list.map((y) => (y.id === x.id ? x : y)) : [...list, x]);
 
-/** Step 2. `sold` is how many of each ticket are gone, and `missing` is what stops these tickets from going on sale. */
-export function TicketsStep({ s, dates, start, live, sold, missing, tab: at, onTab, onChange, onNext, onPreview }: { s: T.Setup; /** An event that repeats has this many, each with the full number of places. `sold` is then the busiest one. */ dates: number; start: string; live: boolean; sold: Record<string, number>; missing: string[]; tab: string; onTab: (tab: string) => void; onChange: (s: T.Setup) => void; onNext: () => void; onPreview: () => void }) {
+/** Step 2. `sold` is how many of each ticket are gone, or null when only the booking system knows, and `missing` is what stops these tickets from going on sale. */
+export function TicketsStep({ s, dates, start, live, sold, missing, tab: at, onTab, onChange, onNext, onPreview }: { s: T.Setup; /** An event that repeats has this many, each with the full number of places. `sold` is then the busiest one. */ dates: number; start: string; live: boolean; sold: Record<string, number> | null; missing: string[]; tab: string; onTab: (tab: string) => void; onChange: (s: T.Setup) => void; onNext: () => void; onPreview: () => void }) {
   const tab = TABS.find(([t]) => t === at)?.[0] ?? "tickets";
   const [panel, setPanel] = useState<Panel | null>(null);
   const [last, setLast] = useState<{ text: string; undo?: T.Setup; tab: Tab } | null>(null);
@@ -63,8 +63,8 @@ export function TicketsStep({ s, dates, start, live, sold, missing, tab: at, onT
       : p.is === "promo" ? { ...s, promos: put(s.promos, p.x) }
       : p.is === "hold" ? { ...s, holds: put(s.holds, p.x) }
       : { ...s, ...p.x };
-    const short = next.tickets.find((t) => Number(t.quantity) - T.heldOf(next, t.id) < (sold[t.id] ?? 0));
-    if (short) return `${sold[short.id]} of ${short.name} are already sold. ${p.is === "hold" ? "Hold fewer." : "Set a higher quantity."}`;
+    const short = next.tickets.find((t) => Number(t.quantity) - T.heldOf(next, t.id) < (sold?.[t.id] ?? 0));
+    if (short) return `${sold![short.id]} of ${short.name} are already sold. ${p.is === "hold" ? "Hold fewer." : "Set a higher quantity."}`;
     say(next, p.is === "capacity" ? "Capacity saved." : `${p.x.name} saved.`);
     setPanel(null);
     return "";
@@ -127,14 +127,14 @@ export function TicketsStep({ s, dates, start, live, sold, missing, tab: at, onT
               const shown = T.shownPrice(t, s, start, now);
               const less = t.kind === "paid" && shown < Number(t.price);
               const all = Number(t.quantity) - held;
-              const gone = sold[t.id] ?? 0;
+              const gone = sold?.[t.id] ?? 0;
               return (
                 <Stub key={t.id} name={t.name} line={t.hidden ? "Hidden. Only a promo code shows it." : saleText(t)}
                   facts={[
-                    live ? `${gone.toLocaleString("en-IN")} of ${all.toLocaleString("en-IN")} sold${dates > 1 ? " on your busiest date" : ""}` : `${all.toLocaleString("en-IN")} available${dates > 1 ? " on each date" : ""}`, held > 0 && `${held} held back`, Number(t.admits) > 1 && `Lets in ${t.admits} people`,
+                    live && sold ? `${gone.toLocaleString("en-IN")} of ${all.toLocaleString("en-IN")} sold${dates > 1 ? " on your busiest date" : ""}` : `${all.toLocaleString("en-IN")} available${dates > 1 ? " on each date" : ""}`, held > 0 && `${held} held back`, Number(t.admits) > 1 && `Lets in ${t.admits} people`,
                     t.section && `In ${s.sections.find((x) => x.id === t.section)?.name}`, t.waitlist && "Waitlist on",
                   ]}
-                  full={live && all ? gone / all : undefined}
+                  full={live && sold && all ? gone / all : undefined}
                   was={less ? T.priceLabel(t) : ""} big={less ? T.rupees(shown) : T.priceLabel(t)}
                   onEdit={() => setPanel({ is: "ticket", x: t })} onCopy={() => copy(t)}
                   onRemove={() => (gone ? setSaid({ text: `${t.name} can't be removed because ${gone} ${gone === 1 ? "is" : "are"} already sold. To stop selling it, edit it and set when sales end.` }) : drop(T.removeTicket(s, t.id), t.name))}>
@@ -223,7 +223,7 @@ export function TicketsStep({ s, dates, start, live, sold, missing, tab: at, onT
 
       <div className={page.foot}>
         <p>{missing.length ? <><strong>{missing.length === 1 ? "1 thing" : `${missing.length} things`} to do here</strong>{missing.join(" ")}</> : <><strong>{s.tickets.length} {s.tickets.length === 1 ? "ticket" : "tickets"}, up to {T.capacity(s).toLocaleString("en-IN")} people{dates > 1 && " on each date"}</strong>Saved as you go.</>}</p>
-        <button type="button" className="btn solid sm" disabled={!s.tickets.length} onClick={onNext}>{live ? "Go to dashboard" : "Continue to publish"}</button>
+        <button type="button" className="btn solid sm" disabled={!s.tickets.length} onClick={onNext}>Continue to publish</button>
       </div>
 
       {panel && <Side panel={panel} s={s} start={start} onSave={save} onClose={() => setPanel(null)} />}

@@ -4,7 +4,7 @@ import type { Draft } from "../components/EventBuilder.tsx";
 import { offlineProblems, taxProblems } from "./tax.ts";
 import * as T from "./tickets.ts";
 
-// FRONT END ONLY: "publishing" marks the draft in this browser. No guest can see it until the backend is connected.
+// Publishing sends the event to the booking system (lib/connect.ts). The draft itself stays in this browser.
 export type Publishing = {
   kind: string; category: string; tags: string[]; organizer: string; pin: boolean;
   access: "public" | "link" | "password"; password: string;
@@ -12,10 +12,11 @@ export type Publishing = {
   refunds: "yes" | "no"; refundDays: string; review: "auto" | "manual";
   slug: string; sample: boolean; refunded: string[]; refundedAt: Record<string, string>; // the event dashboard: link ending, made-up sales, and which of those were refunded
   liveAt: string; // when it goes on sale; empty while it is a draft
+  site: string; siteTickets: Record<string, string>; sent: string; // its id in the booking system, its tickets' ids there, and what was last sent
 };
 export const EMPTY_PUBLISHING: Publishing = {
   kind: "", category: "", tags: [], organizer: "Tavaro", pin: false, access: "public", password: "", when: "now", at: "",
-  refunds: "yes", refundDays: "7", review: "manual", slug: "", sample: true, refunded: [], refundedAt: {}, liveAt: "",
+  refunds: "yes", refundDays: "7", review: "manual", slug: "", sample: true, refunded: [], refundedAt: {}, liveAt: "", site: "", siteTickets: {}, sent: "",
 };
 
 export const MAX_TAGS = 10;

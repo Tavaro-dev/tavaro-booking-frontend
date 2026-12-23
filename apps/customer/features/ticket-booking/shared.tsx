@@ -20,10 +20,18 @@ export function QtyStepper({ name, count, max, onChange }: { name: string; count
   );
 }
 
-type Summary = { title: string; startsAt: string; venue: string; imageSrc: string; imageAlt: string; items: Line[]; total: number };
+export const refundText = (days: number | null | undefined, startsAt: string) => {
+  if (days === undefined) return "";
+  if (days === null) return "Tickets can't be refunded.";
+  return `You can ask for a refund until ${formatWhen(new Date(Date.parse(startsAt) - days * 86_400_000).toISOString())}.`;
+};
+
+/** What was taken off and added on, and the terms. */
+export type Extra = { extras?: Line[]; discount?: number; fee?: number; organizer?: string; duration?: string | null; refunds?: string; gstin?: string };
+type Summary = Extra & { title: string; startsAt: string; venue: string; imageSrc: string; imageAlt: string; items: Line[]; total: number };
 
 /** Side panel while booking; with `bookedBy` it becomes the receipt. */
-export function TicketSummary({ title, startsAt, venue, imageSrc, imageAlt, items, total, bookedBy }: Summary & { bookedBy?: string }) {
+export function TicketSummary({ title, startsAt, venue, imageSrc, imageAlt, items, total, bookedBy, extras = [], discount = 0, fee = 0, organizer, duration, refunds, gstin }: Summary & { bookedBy?: string }) {
   const receipt = bookedBy !== undefined;
   return (
     <aside className={receipt ? `order-summary ${styles["ticket-receipt"]}` : "order-summary"}>
@@ -31,14 +39,16 @@ export function TicketSummary({ title, startsAt, venue, imageSrc, imageAlt, item
       <h2 className={`display-3 ${styles["order-summary-title"]}`}>{title}</h2>
       <p className={`order-summary-muted ${styles["order-summary-when"]}`}>{formatWhen(startsAt)}</p>
       <p className="order-summary-muted">{venue}</p>
+      {duration && <p className="order-summary-muted">{duration}</p>}
+      {organizer && <p className="order-summary-muted">Organized by {organizer}</p>}
 
       <p className="order-summary-label">{receipt ? "Your Tickets" : "Tickets"}</p>
       {items.length === 0 ? (
         <p className="order-summary-muted">No tickets selected yet.</p>
       ) : (
         <ul className="order-summary-items">
-          {items.map((line) => (
-            <li key={line.name}>
+          {[...items, ...extras].map((line, i) => (
+            <li key={i}>
               <span>
                 {line.name} ({line.count})
               </span>
@@ -47,6 +57,8 @@ export function TicketSummary({ title, startsAt, venue, imageSrc, imageAlt, item
           ))}
         </ul>
       )}
+      {discount > 0 && <div className="order-summary-row"><span>Discount</span><span>−{formatInr(discount)}</span></div>}
+      {fee > 0 && <div className="order-summary-row"><span>Payment fee</span><span>{formatInr(fee)}</span></div>}
       {receipt && (
         <div className="order-summary-row">
           <span>Booked by</span>
@@ -57,6 +69,8 @@ export function TicketSummary({ title, startsAt, venue, imageSrc, imageAlt, item
         <span>{receipt ? "Paid" : "Total"}</span>
         <span>{formatInr(total)}</span>
       </div>
+      {gstin && <p className={`order-summary-muted ${styles.terms}`}>Prices include GST where it applies. GSTIN {gstin}</p>}
+      {refunds && total > 0 && <p className={`order-summary-muted ${styles.terms}`}>{refunds}</p>}
     </aside>
   );
 }

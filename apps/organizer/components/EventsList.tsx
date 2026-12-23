@@ -34,7 +34,9 @@ export function EventsList({ events, now }: { events: E.Row[]; now: string }) {
   const [settings] = useStored(loadSettings, saveSettings);
 
   const mine = kept?.d && E.ofDraft(kept.d, kept.now);
-  const all = mine ? [...events, mine] : events;
+  const site = kept?.d?.pub.site;
+  const here = !!site && events.some((e) => e.id === site); // already in the booking system: listed once, with the way back to the builder
+  const all = here ? events.map((e) => (e.id === site && e.status !== "cancelled" ? { ...e, menu: [...e.menu, ["Edit in event builder", "/events/build"] satisfies E.Shortcut] } : e)) : mine ? [...events, mine] : events;
   const tabs = FILTERS.map(([f, label]) => ({ f, label, count: all.filter((e) => E.inFilter(e, f)).length })).filter((t) => t.f === "all" || t.count > 0);
   const filter = tabs.some((t) => t.f === picked) ? picked : "all";
   const found = E.arrange(all, filter, q, sort).flatMap(([head, list]) => list.map((e) => ({ head, e })));

@@ -1,3 +1,4 @@
+import { TicketRulesSchema } from "@tavaro/core/offer";
 import { maxCount } from "@tavaro/core/rules";
 import type { Draft } from "../components/EventBuilder.tsx";
 import { CUSTOMERS } from "./dummy.ts";
@@ -9,6 +10,7 @@ export type Order = { code: string; name: string; email: string; phone: string; 
 export type Extra = { id: string; name: string; count: number; price: number };
 
 const DAY = 86_400_000;
+const ANY = TicketRulesSchema.parse({}); // limits per booking and sections are worked out below
 export const dayBefore = (date: string, n: number) => new Date(Date.parse(`${date}T00:00:00Z`) - n * DAY).toISOString().slice(0, 10);
 
 /** The same event always gives the same bookings. They follow the rules real ones do: limits per booking, holds, sections and capacity. */
@@ -20,8 +22,8 @@ export function sampleOrders(d: Draft, now: string, refunded: string[] = []): Or
   const dates = repeats(d) ? datesOf(d) : []; // one date's worth of bookings, spread over them all
   const tickets = s.tickets.filter((t) => !t.hidden);
   if (!tickets.length) return [];
-  const types = tickets.map((t) => ({ id: t.id, name: t.name, description: "", price: 0, admits: Number(t.admits), quantity: Number(t.quantity) - T.heldOf(s, t.id) }));
-  const slot = { id: "", startsAt: "", left: Math.floor(T.capacity(s) * 0.7), sold: {} as Record<string, number> }; // about two thirds sold
+  const types = tickets.map((t) => ({ id: t.id, name: t.name, description: "", price: 0, admits: Number(t.admits), quantity: Number(t.quantity) - T.heldOf(s, t.id), rules: ANY }));
+  const slot = { id: "", startsAt: "", left: Math.floor(T.capacity(s) * 0.7), sold: {} as Record<string, number>, extras: {} }; // about two thirds sold
   const inSection: Record<string, number> = {};
   const out: Order[] = [];
   for (let i = 0; i < 90; i++) {

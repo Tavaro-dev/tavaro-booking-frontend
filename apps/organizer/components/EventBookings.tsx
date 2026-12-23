@@ -26,7 +26,7 @@ export function EventBookings({ list, download }: { list: Guest[]; download: str
   const [picked, setPicked] = useState<Filter>("all");
   const [date, setDate] = useState("");
   const { cut, first } = usePages();
-  if (!list.length) return <section className={tix.blank}><h2>No bookings yet</h2><p>Each guest shows up here as soon as they pay.</p></section>;
+  if (!list.length) return <section className={tix.blank}><h2>No bookings yet</h2><p>Each guest shows up here as soon as they book.</p></section>;
 
   const tabs = FILTERS.map(([f, label]) => ({ f, label, count: list.filter((x) => f === "all" || x.status === f).length })).filter((t) => t.f === "all" || t.count > 0);
   const filter = tabs.some((t) => t.f === picked) ? picked : "all"; // the last refund can be marked as sent while its tab is open
@@ -70,14 +70,15 @@ function Row({ x }: { x: Guest }) {
   return (
     <li data-off={on ? undefined : ""}>
       <div className={site.who}><h3>{x.name}</h3><p><a href={`mailto:${x.email}`}>{x.email}</a></p><p><a href={`tel:${x.phone}`}>{x.phone}</a></p></div>
-      <div><strong>{ticketsText(x.tickets)}</strong><p>{x.code}</p><p>Booked {showTime(x.paid)}</p></div>
+      <div><strong>{ticketsText(x.tickets)}</strong>{x.extras.length > 0 && <p>{x.extras.map((e) => `${e.count} ${e.name}`).join(", ")}</p>}<p>{x.code}</p><p>Booked {showTime(x.paid)}</p>
+        {x.answers.length > 0 && <details><summary>{x.answers.length} {x.answers.length === 1 ? "answer" : "answers"}</summary>{x.answers.map((a, i) => <p key={i}>{a.question}{x.answers.some((o) => o.n > 0 && o.question === a.question) && `, ticket ${a.n + 1}`}: <strong>{a.value}</strong></p>)}</details>}</div>
       <div className={site.came}>
         {on && x.people <= 10 && <span aria-hidden="true">{Array.from({ length: x.people }, (_, i) => <i key={i} data-in={i < x.arrived ? "" : undefined} />)}</span>}
         {on ? <p>{x.arrived} of {x.people} arrived</p> : <p>Tickets stopped</p>}
       </div>
-      <div className={site.paid}><strong>{formatInr(x.total)}</strong><Status of={x.status} />{x.status === "refund_due" && <p>Payment {x.paymentId}</p>}</div>
+      <div className={site.paid}><strong>{x.total ? formatInr(x.total) : "Free"}</strong>{x.discount > 0 && <p>{formatInr(x.discount)} off</p>}{x.fee > 0 && <p>With {formatInr(x.fee)} fee</p>}<Status of={x.status} />{x.status === "refund_due" && <p>Payment {x.paymentId}</p>}</div>
       <div className={site.act}>
-        {on && <ActionForm key="cancel" action={cancelBookingAction} id={x.id} submit="Cancel" yes="Cancel booking" plain danger confirm={`Cancel ${x.name}'s booking?\nTheir tickets stop working and ${formatInr(x.total)} becomes due as a refund. This can't be undone.`} />}
+        {on && <ActionForm key="cancel" action={cancelBookingAction} id={x.id} submit="Cancel" yes="Cancel booking" plain danger confirm={`Cancel ${x.name}'s booking?\nTheir tickets stop working${x.total ? ` and ${formatInr(x.total)} becomes due as a refund` : ""}. This can't be undone.`} />}
         {x.status === "refund_due" && <ActionForm key="refund" action={markRefundedAction} id={x.id} submit="Mark refunded" plain confirm={`Mark ${x.name}'s booking as refunded?\nOnly do this after sending ${formatInr(x.total)} back in Razorpay.`} />}
       </div>
     </li>

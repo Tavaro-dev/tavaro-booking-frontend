@@ -4,13 +4,17 @@ import { getEvents } from "@tavaro/core/events";
 import { paymentProvider } from "@tavaro/core/payments";
 import { Notice, Page } from "@/components/Layout";
 import { TicketBooking } from "@/features/ticket-booking/TicketBooking";
+import { indiaNow } from "@tavaro/core/offer";
+import { PasswordGate } from "@/features/ticket-booking/PasswordGate";
+import { hasPass } from "@/lib/pass";
 import { CONTACT, SITE_URL } from "@/lib/site";
 
 const getEvent = cache(async (id: string) => (await getEvents(id)).at(0));
 
 export async function generateMetadata(props: PageProps<"/events/[id]">): Promise<Metadata> {
   const event = await getEvent((await props.params).id);
-  return event ? { title: `Book Tickets — ${event.title} | Tavaro`, description: event.description } : {};
+  if (event && !(await hasPass(event.id, event.pass))) return { title: "Private event | Tavaro", robots: { index: false, follow: false } };
+  return event ? { ...(event.settings.access !== "public" && { robots: { index: false, follow: false } }), title: `Book Tickets — ${event.title} | Tavaro`, description: event.description } : {};
 }
 
 export default async function BookPage(props: PageProps<"/events/[id]">) {
@@ -25,6 +29,7 @@ export default async function BookPage(props: PageProps<"/events/[id]">) {
       </Page>
     );
   }
+  if (!(await hasPass(event.id, event.pass))) return <Page><PasswordGate id={event.id} /></Page>;
   if (paymentProvider() === "off") {
     return (
       <Page>
@@ -36,10 +41,11 @@ export default async function BookPage(props: PageProps<"/events/[id]">) {
   }
   return (
     <Page>
-      <a href={`${SITE_URL}/experiences/${event.id}`} className="text-link tw:mb-[40px] tw:inline-flex">
-        ← Back to {event.title}
+      <a href={event.settings.access === "public" ? `${SITE_URL}/experiences/${event.id}` : `${SITE_URL}/experiences`} className="text-link tw:mb-[40px] tw:inline-flex">
+        ← Back to {event.settings.access === "public" ? event.title : "Experiences"}
       </a>
-      <TicketBooking event={event} />
+      {/* The pass must never reach the browser from here. */}
+      <TicketBooking event={Object.assign({ ...event }, { pass: "" })} now={indiaNow()} />
     </Page>
   );
 }

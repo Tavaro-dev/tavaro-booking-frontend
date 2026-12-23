@@ -1,9 +1,36 @@
 "use server";
 
-import { cancelOrder, confirmPayment, getOrder, OrderError, placeOrder, setProviderOrder } from "@tavaro/core/orders";
+import { cookies } from "next/headers";
+import { hasPass, passName } from "@/lib/pass";
+import { openEvent } from "@tavaro/core/access";
+import { useCode as findCode } from "@tavaro/core/events";
+import { answerQuestions, cancelOrder, confirmPayment, getOrder, OrderError, placeOrder, setProviderOrder } from "@tavaro/core/orders";
 import { confirmFromBrowser, openPayment, paymentProvider } from "@tavaro/core/payments";
 
 const FAILED = "Something went wrong on our side. Please try again.";
+
+export async function openEventAction(id: string, password: string): Promise<boolean> {
+  const pass = await openEvent(String(id), String(password));
+  if (pass) (await cookies()).set({ name: passName(String(id)), value: pass, httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 30 * 86_400 });
+  return !!pass;
+}
+
+export async function useCodeAction(id: string, code: string) {
+  const found = await findCode(String(id), String(code).slice(0, 60));
+  if (!found || !(await hasPass(String(id), found.pass))) return undefined;
+  return { promo: found.promo, ticketTypes: found.ticketTypes };
+}
+
+export async function answerAction(token: string, answers: unknown): Promise<{ error?: string }> {
+  try {
+    await answerQuestions(String(token), answers);
+    return {};
+  } catch (e) {
+    if (e instanceof OrderError) return { error: e.message };
+    console.error(e);
+    return { error: FAILED };
+  }
+}
 
 /** Holds the tickets and opens the payment. Every value is checked and priced again in placeOrder. */
 export async function placeOrderAction(request: unknown): Promise<{ token: string } | { error: string }> {
@@ -11,8 +38,10 @@ export async function placeOrderAction(request: unknown): Promise<{ token: strin
   if (provider === "off") return { error: "Online booking isn't open yet." };
   let token: string | undefined;
   try {
-    const order = await placeOrder(request, provider);
+    const { eventId, ...rest } = Object(request) as { eventId?: unknown };
+    const order = await placeOrder(rest, provider, (await cookies()).get(passName(String(eventId)))?.value);
     token = order.token;
+    if (order.total === 0) return { token }; // booked already
     await setProviderOrder(order.id, await openPayment(provider, order));
     return { token };
   } catch (e) {

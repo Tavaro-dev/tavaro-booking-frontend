@@ -26,12 +26,14 @@ import { EMPTY, KEY, loadDraft } from "@/lib/draft";
 import { loadSettings, newDraft, profileOf, saveSettings } from "@/lib/settings";
 import { busiest, type Guests } from "@/lib/guests";
 import type { Options } from "@/lib/options";
+import type { EventSummary } from "@tavaro/core/organizer";
 import { TEMPLATES } from "@/lib/templates";
+import { markOf } from "@/lib/connect";
 import * as P from "@/lib/publish";
 import { waysOn, withTax } from "@/lib/tax";
 import * as T from "@/lib/tickets";
 
-// FRONT END ONLY: nothing here is sent anywhere. The draft is kept in this browser until the backend is connected.
+// The draft is kept in this browser. Publishing sends it to the booking system; everything else here stays local until the backend has a place for it.
 export type Draft = {
   title: string; summary: string; cover: string; type: "single" | "days" | "recurring";
   startDate: string; startTime: string; endDate: string; endTime: string; /** For an event that repeats: the days it is on, soonest first. */ dates: string[];
@@ -40,8 +42,10 @@ export type Draft = {
   faqs: { q: string; a: string }[]; lineup: string[]; agenda: { time: string; title: string }[]; setup: T.Setup; pub: P.Publishing; options: Options; guests: Guests;
 };
 
-export function EventBuilder({ template, admin }: { template?: string; admin: boolean }) {
+/** `statuses`: every event in the booking system, so a draft published before opens as it is there now. */
+export function EventBuilder({ template, admin, statuses }: { template?: string; admin: boolean; statuses: Record<string, EventSummary["status"]> }) {
   const [d, setD] = useState<Draft>({ ...EMPTY, ...(template ? TEMPLATES[template] : {}) });
+  const [first] = useState(statuses); // publishing refreshes the page, and that must not read an older draft back in
   const [saved, setSaved] = useState<"" | "yes" | "full">("");
   const [other, setOther] = useState<string | null>(null); // a template must not write over a saved event until told to
   const [now, setNow] = useState(T.indiaNow);
@@ -57,9 +61,11 @@ export function EventBuilder({ template, admin }: { template?: string; admin: bo
   useEffect(() => {
     // A template starts a fresh page. The saved draft and settings are only known after hydration.
     const kept = loadDraft();
+    if (kept?.pub.site && first[kept.pub.site] !== "published") kept.pub.liveAt = ""; // taken off sale or cancelled on its own page
+    if (kept?.pub.site && !kept.pub.liveAt && first[kept.pub.site] === "published") kept.pub.liveAt = T.indiaNow();
     setD((!template && kept) || newDraft(loadSettings(), template ? TEMPLATES[template] : {})); // eslint-disable-line react-hooks/set-state-in-effect
     setOther(template && kept ? kept.title.trim() || "Untitled event" : null);
-  }, [template]);
+  }, [template, first]);
 
   const missing = P.blockers(d, now).filter((x) => x.step === "page");
   const ready = missing.every((x) => x.at === "cover");
@@ -70,7 +76,7 @@ export function EventBuilder({ template, admin }: { template?: string; admin: bo
   };
   /** Works on the newest draft, because a photo can finish loading after more was typed. */
   const change = (part: Partial<Draft>) => { const x = { ...latest.current, ...part }; latest.current = x; setD(x); setNow(T.indiaNow()); if (other === null) keep(x); };
-  const replace = async () => { if (!(await sure(`Delete ${other} and keep this event instead?\nThis can't be undone.`, "Replace it", true))) return false; setOther(null); keep(latest.current); return true; };
+  const replace = async () => { if (!(await sure(`Delete ${other} and keep this event instead?\nThis can't be undone. If it is in the booking system, it stays there with its bookings.`, "Replace it", true))) return false; setOther(null); keep(latest.current); return true; };
   // Turning on one ticket's waitlist replaces the list for the whole event.
   const saveSetup = (setup: T.Setup) => {
     const { waitlist: w, tax, offline } = d.options;
@@ -90,6 +96,7 @@ export function EventBuilder({ template, admin }: { template?: string; admin: bo
   const start = lastStart(d); // ticket sales run until then
   const state = P.stateOf(d.pub, now);
   const hasTickets = d.setup.tickets.length > 0;
+  const away = !!d.pub.site && (step === "dashboard" || step === "guests" || step === "reports" || (step === "offline" && tab === "bookings"));
 
   return (
     <div className={styles.wrap}>
@@ -98,9 +105,9 @@ export function EventBuilder({ template, admin }: { template?: string; admin: bo
         <div className={styles.summary}>
           <h2>{d.title.trim() || "Untitled event"}</h2>
           <p>{whenText(d, now)}</p>
-          <p><span className={styles.flag}>{state === "draft" ? "Draft" : state === "scheduled" ? "Scheduled" : "Published"}</span></p>
+          <p><span className={styles.flag}>{state === "draft" ? "Draft" : state === "scheduled" ? "Scheduled" : !d.pub.site ? "Trial" : d.pub.sent !== markOf(d) ? "Changes not sent" : "Published"}</span></p>
         </div>
-        <EventMenu live={state !== "draft"} tickets={hasTickets} step={step} tab={tab} onGo={go} onPreview={() => setPreview(true)}>
+        <EventMenu live={state !== "draft"} site={d.pub.site} tickets={hasTickets} step={step} tab={tab} onGo={go} onPreview={() => setPreview(true)}>
         <ol className={styles.steps} aria-label="Steps">
           <li><button type="button" className={styles.step} aria-current={step === "page" ? "step" : undefined} data-done={ready ? "" : undefined} onClick={() => go("page")}><span className={styles.dot}>{ready ? "✓" : 1}</span><span>Build event page<small>Add the details people need to decide</small></span></button>
             {step === "page" && <ul className={styles.parts}>{partsOf(d, missing).map((x) => <li key={x.id}><a href={`#${x.id}`} data-done={x.done ? "" : undefined}>{x.label}{x.done && <span aria-label="done">✓</span>}</a></li>)}</ul>}</li>
@@ -112,7 +119,13 @@ export function EventBuilder({ template, admin }: { template?: string; admin: bo
 
       {preview && <Preview d={d} start={start} onClose={closePreview} />}
 
-      {step === "tickets" ? <TicketsStep s={d.setup} dates={dates} start={start} live={state !== "draft"} sold={busiest(d, now)} missing={P.blockers(d, now).filter((x) => x.step === "tickets").map((x) => x.text)} tab={tab} onTab={toTab} onChange={saveSetup} onNext={() => go(state === "draft" ? "publish" : "dashboard")} onPreview={() => setPreview(true)} />
+      {away ? (
+        <div className={styles.main}>
+          <h1 className="display-3">Real bookings</h1>
+          <section className={tix.blank}><h2>This event is in the booking system</h2><p>Its sales, bookings and guests are on its own page.</p><Link className="btn solid sm" href={`/events/${d.pub.site}`}>Open event</Link></section>
+        </div>
+      )
+      : step === "tickets" ? <TicketsStep s={d.setup} dates={dates} start={start} live={state !== "draft"} sold={d.pub.site ? null : busiest(d, now)} missing={P.blockers(d, now).filter((x) => x.step === "tickets").map((x) => x.text)} tab={tab} onTab={toTab} onChange={saveSetup} onNext={() => go("publish")} onPreview={() => setPreview(true)} />
       : step === "dashboard" ? <EventDashboard admin={admin} d={d} onChange={(pub) => change({ pub })} onGo={go} />
       : step === "guests" ? <GuestPages d={d} tab={tab} onChange={change} onGo={go} />
       : step === "reports" ? <Reports d={d} tab={tab} onChange={change} onGo={go} />
@@ -124,7 +137,7 @@ export function EventBuilder({ template, admin }: { template?: string; admin: bo
       : step === "confirmation" ? <Confirmation {...options} />
       : step === "changes" ? <Changes {...options} />
       : step === "waitlist" ? <Waitlist {...options} tab={tab} onTab={toTab} onSetup={(setup, o) => change({ setup, options: o })} />
-      : step === "publish" ? <PublishStep admin={admin} d={d} tab={tab} onChange={(pub) => change({ pub })} onGo={go} onFix={fix} onPreview={() => setPreview(true)} onClear={clear} />
+      : step === "publish" ? <PublishStep admin={admin} d={d} tab={tab} onChange={(pub) => change({ pub })} onFix={fix} onPreview={() => setPreview(true)} onClear={clear} />
       : <PageStep d={d} missing={missing} saved={saved} other={other} onChange={change} onReplace={replace} onPreview={() => setPreview(true)} onNext={() => go("tickets")} />}
     </div>
   );

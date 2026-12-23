@@ -46,6 +46,25 @@ export async function changePasswordAction(_: Result, form: FormData): Promise<R
   });
 }
 
+/** Publishes an event from the builder. `cover` is the photo the browser keeps, as a data address. */
+export async function publishBuiltAction(input: unknown, cover: string): Promise<Result & { saved?: { id: string; tickets: string[] } }> {
+  let saved: { id: string; tickets: string[] } | undefined;
+  const result = await run(async (me) => {
+    const [, data] = /^data:image\/[a-z]+;base64,(.+)$/.exec(String(cover)) ?? [];
+    if (!data) throw new OrderError("Choose the cover photo again.");
+    saved = await org.saveBuiltEvent(me.id, input, { bytes: new Uint8Array(Buffer.from(data, "base64")) });
+    return "Published.";
+  });
+  return { ...result, saved };
+}
+
+export async function takeOffSaleAction(eventId: string): Promise<Result> {
+  return run(async (me) => {
+    await org.unpublishEvent(me.id, String(eventId));
+    return "Off sale.";
+  });
+}
+
 export async function saveEventAction(_: Result, form: FormData): Promise<Result> {
   return run(async (me) => {
     const input = Object.fromEntries(form);

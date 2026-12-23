@@ -1,5 +1,9 @@
 import { useId, type FormEvent } from "react";
-import { HOLD_MINUTES, PHONE_PATTERN, POSTAL_PATTERN, TEXT_PATTERN, type Buyer } from "@tavaro/core/rules";
+import type { asked } from "@tavaro/core/offer";
+import { PHONE_PATTERN, POSTAL_PATTERN, TEXT_PATTERN, type Buyer } from "@tavaro/core/rules";
+import { Questions, readQuestions } from "./Questions";
+
+export type Given = ReturnType<typeof readQuestions>;
 
 type Field = {
   name: keyof Buyer;
@@ -27,15 +31,25 @@ const BILLING: Field[] = [
 
 export function DetailsStep({
   details,
+  questions,
+  given,
+  note,
+  minutes,
+  free,
   busy,
   error,
   onSubmit,
   onBack,
 }: {
   details: Buyer;
+  questions: ReturnType<typeof asked>;
+  given: Given;
+  note: string;
+  minutes: number;
+  free: boolean;
   busy: boolean;
   error: string | null;
-  onSubmit: (d: Buyer) => void;
+  onSubmit: (d: Buyer, answers: Given) => void;
   onBack: () => void;
 }) {
   // Per-instance ids so the component stays safe to mount more than once.
@@ -45,7 +59,7 @@ export function DetailsStep({
     e.preventDefault();
     const form = new FormData(e.currentTarget);
     const read = (k: keyof Buyer) => String(form.get(k) ?? "");
-    onSubmit({ name: read("name"), email: read("email"), phone: read("phone"), address: read("address"), city: read("city"), state: read("state"), postal: read("postal") });
+    onSubmit({ name: read("name"), email: read("email"), phone: read("phone"), address: read("address"), city: read("city"), state: read("state"), postal: read("postal") }, readQuestions(questions, form));
   };
 
   const grid = (fields: Field[]) => (
@@ -63,13 +77,21 @@ export function DetailsStep({
     <form onSubmit={handleSubmit}>
       <p className="eyebrow">Step 3</p>
       <h1 className="display-2 step-title">Enter your details</h1>
-      <p className="lede step-lede">Next, we&apos;ll hold your tickets for {HOLD_MINUTES} minutes while you pay.</p>
+      <p className="lede step-lede">{free ? "There is nothing to pay. Your tickets are ready as soon as you book." : `Next, we'll hold your tickets for ${minutes} minutes while you pay.`}</p>
 
       <p className="order-summary-label">Personal &amp; Contact</p>
       {grid(CONTACT)}
 
       <p className="order-summary-label">Billing Address</p>
       {grid(BILLING)}
+
+      {questions.length > 0 && (
+        <>
+          <p className="order-summary-label">About Your Visit</p>
+          {note && <p className="order-summary-muted">{note}</p>}
+          <Questions list={questions} given={given} />
+        </>
+      )}
 
       {error && (
         <div className="checkout-error" role="alert">
@@ -82,7 +104,7 @@ export function DetailsStep({
           Back
         </button>
         <button type="submit" className="btn solid" disabled={busy}>
-          {busy ? "Holding your tickets..." : "Continue to Payment"}
+          {busy ? "Holding your tickets..." : free ? "Book Now" : "Continue to Payment"}
         </button>
       </div>
     </form>

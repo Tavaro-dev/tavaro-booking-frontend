@@ -58,7 +58,7 @@ function builderMenu(d: Draft, now: string, live: boolean): Shortcut[] {
   return all.filter((x) => x !== false);
 }
 
-/** The event kept in this browser, once it has a name or a date. */
+/** The event kept in this browser, once it has a name or a date. One in the booking system is listed from there instead. */
 export function ofDraft(d: Draft, now: string): Row | null {
   const start = startOf(d, now);
   if (!d.title.trim() && !start) return null;

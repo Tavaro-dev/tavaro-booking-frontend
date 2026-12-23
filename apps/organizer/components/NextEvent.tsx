@@ -12,14 +12,14 @@ import styles from "./home.module.css";
 
 const part = (at: string, o: Intl.DateTimeFormatOptions) => new Date(`${at}:00Z`).toLocaleDateString("en-IN", { timeZone: "UTC", ...o });
 
-/** The soonest event as a ticket: one on sale in the booking system, or the one published in this browser. */
+/** The soonest event as a ticket: one on sale in the booking system, or an older one published only in this browser. */
 export function NextEvent({ booked, now: loaded }: { booked: H.Upcoming | null; now: string }) {
   const [e, setE] = useState(booked);
   const [now, setNow] = useState(loaded);
   useEffect(() => {
     const at = T.indiaNow();
     const d = loadDraft();
-    const mine = d && H.fromDraft(d, at, G.totals(d, at).people, allPlaces(d));
+    const mine = d && !d.pub.site && H.fromDraft(d, at, G.totals(d, at).people, allPlaces(d));
     setNow(at); // eslint-disable-line react-hooks/set-state-in-effect -- the browser's saved event is only known after hydration
     if (mine && (!booked || mine.start < booked.start)) setE(mine);
   }, [booked]);

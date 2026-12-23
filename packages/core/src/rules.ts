@@ -1,6 +1,8 @@
 /** Booking rules shared by the browser and the server. Nothing here may import server code. */
 import { z } from "zod";
 
+import type { Settings, TicketRules } from "./offer.ts";
+
 export const MAX_TICKETS = 10; // per order
 export const HOLD_MINUTES = 10;
 
@@ -28,37 +30,52 @@ export type Buyer = z.infer<typeof BuyerSchema>;
 export const OrderRequestSchema = z.strictObject({
   slotId: z.uuid(),
   items: z
-    .array(z.strictObject({ ticketTypeId: z.uuid(), count: z.number().int().min(1).max(MAX_TICKETS) }))
+    .array(z.strictObject({ ticketTypeId: z.uuid(), count: z.number().int().min(1).max(MAX_TICKETS), amount: z.number().int().min(0).max(100_000_000).optional() }))
     .min(1)
     .refine((items) => new Set(items.map((i) => i.ticketTypeId)).size === items.length, "Duplicate ticket type")
     .refine((items) => items.reduce((n, i) => n + i.count, 0) <= MAX_TICKETS, `At most ${MAX_TICKETS} tickets per booking`),
   buyer: BuyerSchema,
+  extras: z.array(z.strictObject({ id: z.string().max(40), count: z.number().int().min(1).max(MAX_TICKETS), amount: z.number().int().min(0).max(100_000_000).optional() })).max(70).default([]),
+  code: z.string().max(60).default(""),
+  answers: z.array(z.strictObject({ id: z.string().max(40), n: z.number().int().min(0).max(MAX_TICKETS), value: z.string().trim().max(1000) })).max(500).default([]),
 });
 export type OrderRequest = z.infer<typeof OrderRequestSchema>;
 
-export type TicketType = { id: string; name: string; description: string; price: number; admits: number; quantity: number | null };
+export type TicketType = { id: string; name: string; description: string; price: number; admits: number; quantity: number | null; rules: TicketRules };
 /** `left` is in people; `sold` is tickets sold or held, by ticket type. */
-export type Slot = { id: string; startsAt: string; left: number; sold: Record<string, number> };
+export type Slot = { id: string; startsAt: string; left: number; sold: Record<string, number>; /** Add-ons sold or held. */ extras: Record<string, number> };
 export type EventInfo = {
   id: string;
   title: string;
   description: string;
+  about: string;
   category: string;
   venue: string;
   duration: string | null;
   imageSrc: string; // a path on the booking site
   imageAlt: string;
   slots: Slot[];
-  ticketTypes: TicketType[];
+  ticketTypes: TicketType[]; // without the hidden ones
+  settings: Settings;
+  codes: boolean; // there is a code a guest could type
 };
 
-/** How many of `type` can be in the cart, given the rest of it (`counts`: tickets by type). */
-export function maxCount(type: TicketType, types: readonly TicketType[], slot: Slot, counts: Record<string, number>): number {
-  const others = types.filter((t) => t.id !== type.id);
-  const tickets = others.reduce((n, t) => n + (counts[t.id] ?? 0), 0);
-  const people = others.reduce((n, t) => n + (counts[t.id] ?? 0) * t.admits, 0);
+/** How many of `type` are still free, given the rest of the cart (`counts`: tickets by type). */
+export function ticketsLeft(type: TicketType, types: readonly TicketType[], slot: Slot, counts: Record<string, number> = {}): number {
+  const { section, places } = type.rules;
+  const inCart = (t: TicketType) => (t.id === type.id ? 0 : (counts[t.id] ?? 0));
+  const people = types.reduce((n, t) => n + inCart(t) * t.admits, 0);
   const ofType = type.quantity === null ? Infinity : type.quantity - (slot.sold[type.id] ?? 0);
-  return Math.max(0, Math.min(MAX_TICKETS - tickets, ofType, Math.floor((slot.left - people) / type.admits)));
+  const inSection = section && places !== null
+    ? places - types.filter((t) => t.rules.section === section).reduce((n, t) => n + ((slot.sold[t.id] ?? 0) + inCart(t)) * t.admits, 0) : Infinity;
+  return Math.max(0, Math.min(ofType, Math.floor(Math.min(slot.left - people, inSection) / type.admits)));
+}
+
+/** How many of `type` can be in the cart, given the rest of it. */
+export function maxCount(type: TicketType, types: readonly TicketType[], slot: Slot, counts: Record<string, number>): number {
+  const others = types.reduce((n, t) => n + (t.id === type.id ? 0 : (counts[t.id] ?? 0)), 0);
+  const most = Math.max(0, Math.min(MAX_TICKETS - others, type.rules.max, ticketsLeft(type, types, slot, counts)));
+  return most < type.rules.min ? 0 : most;
 }
 
 export type Role = "admin" | "organizer" | "gate";
@@ -89,6 +106,11 @@ export const TicketTypeInputSchema = z.object({
   admits: whole("People per ticket", 1, 20),
   quantity: z.string().trim().transform((v) => v || null).pipe(whole("Quantity", 0, 100_000).nullable()),
 });
+/** From the builder a ticket can also be free. */
+export const BuiltTicketSchema = TicketTypeInputSchema.extend({
+  price: z.string().regex(/^\d{1,7}(\.\d{1,2})?$/, "Enter the price in rupees, e.g. 800").transform((v) => Math.round(Number(v) * 100)).refine((n) => n === 0 || n >= 100, "The price must be at least ₹1, or free"),
+});
+
 
 export const StaffInputSchema = z.object({
   name: text("Name", 100),

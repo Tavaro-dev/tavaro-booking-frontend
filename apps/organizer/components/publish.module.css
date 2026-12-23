@@ -70,6 +70,14 @@
 
 .stops li { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; padding: 8px 0; border-top: 1px solid var(--surface-line); font-size: 15px; }
 
+.wrong, .box .wrong { margin-top: 14px; color: var(--danger); font-size: 14px; }
+
+.link { margin-top: 12px; overflow-wrap: anywhere; user-select: all; }
+
+.left { margin-top: 18px; padding: 14px 18px; border: 1px solid var(--gold); font-size: 14px; }
+
+.left ul { margin: 6px 0 0; padding-left: 18px; }
+
 .box { position: fixed; width: min(520px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); margin: auto; padding: 32px clamp(20px, 5vw, 36px); border: 1px solid var(--gold); background: var(--surface); color: var(--on-surface); overflow-y: auto; }
 
 .box::backdrop { background: rgb(0 0 0 / 0.6); }
