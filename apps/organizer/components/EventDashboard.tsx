@@ -11,7 +11,6 @@ import * as S from "@/lib/sales";
 import { allPlaces, datesOf, endOf, lastStart, whenText } from "@/lib/dates";
 import * as T from "@/lib/tickets";
 import type { Draft } from "./EventBuilder";
-import { NotConnected } from "./Payments";
 import { Room } from "./Room";
 import { Field } from "./TicketsStep";
 import b from "./builder.module.css";
@@ -23,7 +22,7 @@ const BASE = "tavaro.in/experiences/";
 const inr = (n: number) => T.rupees(n);
 const day = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-IN", { timeZone: "UTC", day: "numeric", month: "short" });
 
-export function EventDashboard({ d, admin: isAdmin, onChange, onGo }: { d: Draft; admin: boolean; onChange: (p: P.Publishing) => void; onGo: (step: P.Step, tab?: string) => void }) {
+export function EventDashboard({ d, onChange, onGo }: { d: Draft; onChange: (p: P.Publishing) => void; onGo: (step: P.Step, tab?: string) => void }) {
   const p = d.pub;
   const [now] = useState(T.indiaNow);
   const [said, setSaid] = useState("");
@@ -87,8 +86,6 @@ export function EventDashboard({ d, admin: isAdmin, onChange, onGo }: { d: Draft
           <div><dt>Page views</dt><dd>{views.toLocaleString("en-IN")}</dd><dd>{(orders.length * 3).toLocaleString("en-IN")} people saved the event</dd></div>
         </dl>
       </section>
-      {P.takesMoney(d) && <NotConnected admin={isAdmin} />}
-
       <Trend orders={orders} now={now} />
 
       <div className={ev.pair}>

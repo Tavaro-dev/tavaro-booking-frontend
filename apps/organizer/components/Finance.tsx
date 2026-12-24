@@ -12,7 +12,6 @@ import * as R from "@/lib/reports";
 import * as T from "@/lib/tickets";
 import { Problem, what } from "./GuestPages";
 import { usePages } from "./Pages";
-import { NotConnected } from "./Payments";
 import { Dates } from "./Reports";
 import { useKept } from "./useKept";
 import b from "./builder.module.css";
@@ -65,8 +64,6 @@ export function Finance({ isAdmin }: { isAdmin: boolean }) {
   return (
     <div className={site.page}>
       <Top>{!refunds && <button type="button" className="btn outline sm" disabled={!found.length} onClick={file}>Download</button>}</Top>
-      <div className={styles.alert}><NotConnected admin={isAdmin} /></div>
-
       {next && (
         <div className={`${ev.house} ${styles.desk}`}>
           <Cheque p={next} title={<h2>{next.status === "way" ? `Your next payout arrives ${inDays(next.date, now)}` : "Your last payout has arrived"}</h2>}>

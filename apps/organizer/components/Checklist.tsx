@@ -11,7 +11,7 @@ export function Checklist({ admin, onSale }: { admin: boolean; onSale: boolean }
   const me = mainProfile(settings);
   const items = [
     { done: onSale, title: "Put an event on sale", text: "Publish an event so people can book it.", href: "/events/build" },
-    ...(admin ? [{ done: !!me.logo && !!me.bio, title: "Set up your organizer profile", text: "Add your name, logo and a short bio.", href: `/organizers?id=${me.id}` }, { done: settings.razorpay, title: "Connect Razorpay", text: "It takes the payments and sends you the money.", href: "/settings?tab=payments" }] : []),
+    ...(admin ? [{ done: !!me.logo && !!me.bio, title: "Set up your organizer profile", text: "Add your name, logo and a short bio.", href: `/organizers?id=${me.id}` }] : []),
   ];
   const left = items.filter((c) => !c.done).length;
   if (left === 0) {

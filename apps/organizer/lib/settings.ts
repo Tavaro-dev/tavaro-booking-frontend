@@ -2,7 +2,7 @@ import type { Draft } from "../components/EventBuilder.tsx";
 import { EMPTY } from "./draft.ts";
 import { okEmail } from "./options.ts";
 import { EMPTY_PUBLISHING, type Publishing } from "./publish.ts";
-import { okGstin } from "./tax.ts";
+import { EMPTY_TAX, okGstin, type Tax } from "./tax.ts";
 
 // FRONT END ONLY: kept in this browser until the backend stores them. Team accounts are already real and live in the staff table.
 /** Someone who runs events. The second line is for the team only: never send it to the event page. */
@@ -11,11 +11,11 @@ export type Profile = {
   person: string; phone: string; mail: string; address: string; gstin: string; notes: string;
 };
 export type Refunds = Pick<Publishing, "refunds" | "refundDays" | "review">;
-export type Settings = { org: { name: string; email: string; phone: string; address: string }; profiles: Profile[]; /** The profile new events start with. */ main: string; refunds: Refunds; coverFee: boolean; /** Trial only: the server will know this from its Razorpay keys. */ razorpay: boolean; /** The "ready to sell" message was closed. */ readySeen: boolean };
+export type Settings = { org: { name: string; email: string; phone: string; address: string }; profiles: Profile[]; /** The profile new events start with. */ main: string; refunds: Refunds; coverFee: boolean; tax: Tax; /** Trial only: the server will know this from its Razorpay keys. */ razorpay: boolean; /** The "ready to sell" message was closed. */ readySeen: boolean };
 
 export const newProfile = (): Profile => ({ id: "", name: "", logo: "", bio: "", website: "", instagram: "", email: "", person: "", phone: "", mail: "", address: "", gstin: "", notes: "" });
 export const REFUNDS: Refunds = { refunds: EMPTY_PUBLISHING.refunds, refundDays: EMPTY_PUBLISHING.refundDays, review: EMPTY_PUBLISHING.review };
-export const DEFAULTS: Settings = { org: { name: "Tavaro", email: "", phone: "", address: "" }, profiles: [{ ...newProfile(), id: "tavaro", name: "Tavaro" }], main: "tavaro", refunds: REFUNDS, coverFee: false, razorpay: false, readySeen: false };
+export const DEFAULTS: Settings = { org: { name: "Tavaro", email: "", phone: "", address: "" }, profiles: [{ ...newProfile(), id: "tavaro", name: "Tavaro" }], main: "tavaro", refunds: REFUNDS, coverFee: false, tax: EMPTY_TAX, razorpay: false, readySeen: false };
 
 /* ---------- Checks ---------- */
 
@@ -71,12 +71,23 @@ export function removeProfile(s: Settings, id: string): Settings {
 /** A new event, with these settings already filled in. */
 export const newDraft = (s: Settings, part: Partial<Draft> = {}): Draft => {
   const d = { ...EMPTY, ...part };
-  return { ...d, pub: { ...d.pub, ...s.refunds, organizer: mainProfile(s).name }, options: { ...d.options, confirm: { ...d.options.confirm, replyTo: s.org.email } } };
+  return { ...d, pub: { ...d.pub, ...s.refunds, organizer: mainProfile(s).name }, options: { ...d.options, confirm: { ...d.options.confirm, replyTo: s.org.email }, tax: s.tax } };
 };
 
 const KEY = "tavaro-settings";
+const draftTax = () => {
+  try { return JSON.parse(localStorage.getItem("tavaro-event-draft") ?? "null")?.options?.tax; } catch { return undefined; }
+};
 export function loadSettings(): Settings {
   const x = JSON.parse(localStorage.getItem(KEY) ?? "{}");
-  return { ...DEFAULTS, ...x, profiles: (x.profiles ?? DEFAULTS.profiles).map((p: Partial<Profile>) => ({ ...newProfile(), ...p })), org: { ...DEFAULTS.org, ...x.org }, refunds: { ...REFUNDS, ...x.refunds } };
+  return { ...DEFAULTS, ...x, profiles: (x.profiles ?? DEFAULTS.profiles).map((p: Partial<Profile>) => ({ ...newProfile(), ...p })), org: { ...DEFAULTS.org, ...x.org }, refunds: { ...REFUNDS, ...x.refunds }, tax: { ...EMPTY_TAX, ...(x.tax ?? draftTax()) } };
 }
-export const saveSettings = (s: Settings) => localStorage.setItem(KEY, JSON.stringify(s));
+export function saveSettings(s: Settings) {
+  localStorage.setItem(KEY, JSON.stringify(s));
+  try {
+    const raw = localStorage.getItem("tavaro-event-draft");
+    if (!raw) return;
+    const d = JSON.parse(raw);
+    localStorage.setItem("tavaro-event-draft", JSON.stringify({ ...d, options: { ...(d.options ?? {}), tax: s.tax } }));
+  } catch { /* the event stays as it was */ }
+}

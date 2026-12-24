@@ -1,6 +1,6 @@
 import { cache } from "react";
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { staffSession } from "@tavaro/core/api";
 import { getStaff, type Staff } from "@tavaro/core/auth";
 import type { Role } from "@tavaro/core/rules";
 
@@ -11,7 +11,7 @@ export const SCANNER_URL = process.env.SCANNER_URL || (process.env.NODE_ENV === 
 
 /** Anyone signed in, door staff included. Only the login page needs this. */
 export const current = cache(async (): Promise<Staff | undefined> => {
-  const token = (await cookies()).get(COOKIE)?.value;
+  const token = await staffSession();
   return token ? getStaff(token) : undefined;
 });
 

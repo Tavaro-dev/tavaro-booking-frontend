@@ -61,7 +61,7 @@ export function PageStep({ d, missing, saved, other, onChange, onReplace, onPrev
       <div className={b.topbar}>
         <h1 className="display-3">Build your event page</h1>
         <div>
-          <span className={b.note} role="status">{saved === "full" ? <span className={opt.warn}>This browser couldn&apos;t save. Free up some space.</span> : saved ? "Saved in this browser" : other === null && "Saves as you type"}</span>
+          <span className={b.note} role="status">{saved === "full" ? <span className={opt.warn}>This browser couldn&apos;t save. Free up some space.</span> : saved ? "Changes are saved" : other === null && "Saves as you type"}</span>
           <button type="button" className="btn outline sm" onClick={onPreview}>Preview</button>
         </div>
       </div>

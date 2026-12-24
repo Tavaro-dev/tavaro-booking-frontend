@@ -4,28 +4,17 @@ import Link from "next/link";
 import { useState } from "react";
 import { eventMoney } from "@/lib/finance";
 import * as P from "@/lib/publish";
-import { loadSettings, saveSettings } from "@/lib/settings";
 import { gstOn } from "@/lib/tax";
 import * as T from "@/lib/tickets";
 import type { Draft } from "./EventBuilder";
-import { useStored } from "./useKept";
 import b from "./builder.module.css";
 import tix from "./tickets.module.css";
 import opt from "./options.module.css";
 import styles from "./payments.module.css";
 
-/** Shown until Razorpay is connected. Only admins can open Settings. */
-export function NotConnected({ admin }: { admin: boolean }) {
-  const [settings] = useStored(loadSettings, saveSettings);
-  if (!settings || settings.razorpay) return null;
-  return <p className={styles.alert}>Guests can&apos;t pay yet, because Razorpay isn&apos;t connected. {admin ? <Link className={tix.link} href="/settings?tab=payments">Connect Razorpay</Link> : "Ask an admin to connect it."}</p>;
-}
-
-export function Payments({ d, admin, onGo }: { d: Draft; admin: boolean; onGo: (step: P.Step, tab?: string) => void }) {
-  const p = d.pub;
+export function Payments({ d, onGo }: { d: Draft; onGo: (step: P.Step, tab?: string) => void }) {
   const [now] = useState(T.indiaNow);
   const paid = P.takesMoney(d);
-  const live = P.stateOf(p, now) !== "draft";
   const money = eventMoney(d, now);
   const guestsPay = d.setup.tickets.some((t) => t.kind !== "free" && !t.coverFee);
 
@@ -34,7 +23,7 @@ export function Payments({ d, admin, onGo }: { d: Draft; admin: boolean; onGo: (
       <div className={opt.head}><h1 className="display-3">Payments and payouts</h1><p>How guests pay you, and when the money reaches your bank.</p></div>
       <div className={opt.cols}>
         <div className={opt.stack}>
-          {paid ? <NotConnected admin={admin} /> : <p className={opt.note}>This event is free, so there is nothing to pay out.</p>}
+          {!paid && <p className={opt.note}>This event is free, so there is nothing to pay out.</p>}
           <section className={b.card}>
             <h2>Money from this event</h2>
             <dl className={styles.total}>

@@ -13,9 +13,9 @@ const save = (n: number) => { try { localStorage.setItem(KEY, String(n)); } catc
 export function usePages() {
   const [per = MIN, setPer] = useStored(load, save);
   const [at, setAt] = useState(0);
-  const cut = (total: number) => {
+  const cut = (total: number, always = false) => {
     const p = pageOf(total, per, at);
-    return { ...p, pager: total > MIN && <Pager {...p} total={total} per={per} go={setAt} setPer={(n) => { setPer(n); setAt(Math.floor(p.from / n)); }} /> };
+    return { ...p, pager: (always ? total > 0 : total > MIN) && <Pager {...p} total={total} per={per} go={setAt} setPer={(n) => { setPer(n); setAt(Math.floor(p.from / n)); }} /> };
   };
   return { cut, first: () => setAt(0) };
 }

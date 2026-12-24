@@ -149,6 +149,11 @@
 
 @media (min-width: 760px) { .form { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
+/* GST sits beside the sample ticket, so these fields stay in one column. */
+.gstFields { display: grid; gap: 18px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+
+.gstFields > div:first-child :global(input) { letter-spacing: 0.06em; font-variant-numeric: tabular-nums; }
+
 .steps { list-style: none; counter-reset: step; display: grid; margin: 0; padding: 0; border-top: 1px solid var(--gold); }
 
 .steps li { counter-increment: step; display: grid; grid-template-columns: 44px minmax(0, 1fr); padding: 18px 0; border-bottom: 1px solid var(--surface-line); }

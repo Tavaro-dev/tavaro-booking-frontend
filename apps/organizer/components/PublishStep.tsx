@@ -6,12 +6,10 @@ import { useEffect, useRef, useState } from "react";
 import { publishBuiltAction, takeOffSaleAction } from "@/app/actions";
 import { forSale, markOf, notYet, siteStops, toSite } from "@/lib/connect";
 import * as P from "@/lib/publish";
-import { loadSettings, saveSettings } from "@/lib/settings";
 import { repeats, whenText } from "@/lib/dates";
 import * as T from "@/lib/tickets";
 import type { Draft } from "./EventBuilder";
 import { Field, Icon, Moment, Part, Radios, Select, Switch } from "./TicketsStep";
-import { useStored } from "./useKept";
 import b from "./builder.module.css";
 import page from "./page.module.css";
 import tix from "./tickets.module.css";
@@ -25,10 +23,9 @@ const jump = (id: string) => document.getElementById(id)?.scrollIntoView();
 const bookingSite = process.env.NEXT_PUBLIC_BOOKING_URL || (process.env.NODE_ENV === "production" ? "https://tickets.tavaro.in" : "http://localhost:3001");
 const ACCESS = { public: "Anyone can find it", link: "Only people with the link", password: "Only people with the password" };
 
-export function PublishStep({ admin, d, tab, onChange, onFix, onPreview, onClear }: { admin: boolean; d: Draft; tab: string; onChange: (p: P.Publishing) => void; onFix: (step: P.Step, at?: string) => void; onPreview: () => void; onClear: () => void }) {
+export function PublishStep({ d, tab, onChange, onFix, onPreview, onClear }: { d: Draft; tab: string; onChange: (p: P.Publishing) => void; onFix: (step: P.Step, at?: string) => void; onPreview: () => void; onClear: () => void }) {
   const p = d.pub;
   const [now, setNow] = useState(T.indiaNow);
-  const [settings] = useStored(loadSettings, saveSettings);
   const [asked, setAsked] = useState(false);
   const [box, setBox] = useState<"" | "confirm" | "done">("");
   const [said, setSaid] = useState("");
@@ -181,12 +178,10 @@ export function PublishStep({ admin, d, tab, onChange, onFix, onPreview, onClear
         </Box>
       )}
       {box === "done" && (
-        <Box title={state === "scheduled" ? "Your event is scheduled" : "Your event is published"} mark onClose={() => setBox("")}>
+        <Box title={state === "scheduled" ? "Successfully scheduled" : "Successfully created"} mark cheer onClose={() => setBox("")}>
+          <p className={styles.cheer}>{d.title.trim() || "Your event"} is ready.</p>
           <p>{state === "scheduled" ? `Guests can see and book it from ${T.showTime(p.liveAt)}.` : p.access === "public" ? "It is on the booking pages now, and guests can book it. The Tavaro site shows it within a minute." : "Only people with the link can find it. Send them the address below."}</p>
           {p.access !== "public" && <p className={styles.link}>{bookingSite}/events/{p.site}</p>}
-          {money && settings && !settings.razorpay && (admin
-            ? <Link className={styles.paid} href="/settings?tab=payments"><span><strong>Connect Razorpay to take payments</strong><small>Guests can&apos;t pay for tickets until it is connected.</small></span><span aria-hidden="true">›</span></Link>
-            : <p>Ask an admin to connect Razorpay. Guests can&apos;t pay for tickets until then.</p>)}
           <Link className="btn solid sm" href={`/events/${p.site}`}>Open event</Link>
         </Box>
       )}
@@ -229,12 +224,13 @@ export function RefundRules({ p, set, by = "" }: { p: Pick<P.Publishing, "refund
   );
 }
 
-export function Box({ title, mark, onClose, children }: { title: string; mark?: boolean; onClose: () => void; children: React.ReactNode }) {
+export function Box({ title, mark, cheer, onClose, children }: { title: string; mark?: boolean; cheer?: boolean; onClose: () => void; children: React.ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => { ref.current?.showModal(); }, []);
   return (
-    <dialog ref={ref} className={styles.box} onClose={onClose} aria-labelledby="box-title">
+    <dialog ref={ref} className={styles.box} data-cheer={cheer ? "" : undefined} onClose={onClose} aria-labelledby="box-title">
       <button type="button" className={tix.close} aria-label="Close" onClick={() => ref.current?.close()}><Icon of="close" /></button>
+      {cheer && <span className={styles.sparks} aria-hidden="true">{[0, 1, 2, 3, 4, 5, 6, 7].map((n) => <i key={n} />)}</span>}
       {mark && <span className={styles.mark}><Icon of="free" /></span>}
       <h2 id="box-title">{title}</h2>
       {children}

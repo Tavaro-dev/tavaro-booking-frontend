@@ -14,7 +14,7 @@ import { GuestPages } from "./GuestPages";
 import { OrderForm } from "./OrderForm";
 import { PageStep, partsOf } from "./PageStep";
 import { Changes, Confirmation, Waitlist } from "./OrderOptions";
-import { OfflinePayments, TaxSettings } from "./MoneyOptions";
+import { OfflinePayments } from "./MoneyOptions";
 import { OfflineBookings } from "./OfflineBookings";
 import { Payments } from "./Payments";
 import { PublishStep } from "./PublishStep";
@@ -43,7 +43,7 @@ export type Draft = {
 };
 
 /** `statuses`: every event in the booking system, so a draft published before opens as it is there now. */
-export function EventBuilder({ template, admin, statuses }: { template?: string; admin: boolean; statuses: Record<string, EventSummary["status"]> }) {
+export function EventBuilder({ template, statuses }: { template?: string; admin?: boolean; statuses: Record<string, EventSummary["status"]> }) {
   const [d, setD] = useState<Draft>({ ...EMPTY, ...(template ? TEMPLATES[template] : {}) });
   const [first] = useState(statuses); // publishing refreshes the page, and that must not read an older draft back in
   const [saved, setSaved] = useState<"" | "yes" | "full">("");
@@ -53,10 +53,11 @@ export function EventBuilder({ template, admin, statuses }: { template?: string;
   const [preview, setPreview] = useState(query.has("preview")); // the Events page links straight to it
   const tab = query.get("tab") ?? "";
   const asked = query.get("step"); // in the address, so Back and refresh work
-  const step: P.Step = P.STEPS.find((x) => x === asked) ?? "page";
+  const step: P.Step = asked === "tax" ? "page" : P.STEPS.find((x) => x === asked) ?? "page";
   const latest = useRef(d);
   const part = useRef("");
   useEffect(() => { latest.current = d; }, [d]);
+  useEffect(() => { if (asked === "tax") window.location.replace("/settings?tab=payments"); }, [asked]);
 
   useEffect(() => {
     // A template starts a fresh page. The saved draft and settings are only known after hydration.
@@ -89,7 +90,7 @@ export function EventBuilder({ template, admin, statuses }: { template?: string;
   const toTab = (at: string) => window.history.pushState(null, "", `?step=${step}&tab=${at}`); // tabs on the page itself keep the scroll position
   const go = async (to: P.Step, at?: string) => { if (other === null) keep(d); else if (!(await replace())) return; show(to, at); };
   /** Opens a step at the part that needs work. On the tickets step, `at` is a tab. */
-  const fix = (to: P.Step, at?: string) => { if (to === "page") part.current = at ?? ""; go(to, to === "page" ? undefined : at); };
+  const fix = (to: P.Step, at?: string) => { if (to === "tax") { window.location.assign("/settings?tab=payments"); return; } if (to === "page") part.current = at ?? ""; go(to, to === "page" ? undefined : at); };
   useEffect(() => { if (step === "page" && part.current) { document.getElementById(part.current)?.scrollIntoView(); part.current = ""; } }, [step]);
   const clear = () => { localStorage.removeItem(KEY); setD(newDraft(loadSettings())); setSaved(""); show("page"); };
   const dates = repeats(d) ? d.dates.length : 1;
@@ -126,18 +127,17 @@ export function EventBuilder({ template, admin, statuses }: { template?: string;
         </div>
       )
       : step === "tickets" ? <TicketsStep s={d.setup} dates={dates} start={start} live={state !== "draft"} sold={d.pub.site ? null : busiest(d, now)} missing={P.blockers(d, now).filter((x) => x.step === "tickets").map((x) => x.text)} tab={tab} onTab={toTab} onChange={saveSetup} onNext={() => go("publish")} onPreview={() => setPreview(true)} tax={d.options.tax} />
-      : step === "dashboard" ? <EventDashboard admin={admin} d={d} onChange={(pub) => change({ pub })} onGo={go} />
+      : step === "dashboard" ? <EventDashboard d={d} onChange={(pub) => change({ pub })} onGo={go} />
       : step === "guests" ? <GuestPages d={d} tab={tab} onChange={change} onGo={go} />
       : step === "reports" ? <Reports d={d} tab={tab} onChange={change} onGo={go} />
-      : step === "payments" ? <Payments d={d} admin={admin} onGo={go} />
+      : step === "payments" ? <Payments d={d} onGo={go} />
       : step === "offline" && tab === "bookings" ? <OfflineBookings {...options} onGo={go} />
       : step === "offline" ? <OfflinePayments {...options} onGo={go} />
-      : step === "tax" ? <TaxSettings {...options} />
       : step === "form" ? <OrderForm {...options} tab={tab} onTab={toTab} />
       : step === "confirmation" ? <Confirmation {...options} />
       : step === "changes" ? <Changes {...options} />
       : step === "waitlist" ? <Waitlist {...options} tab={tab} onTab={toTab} onSetup={(setup, o) => change({ setup, options: o })} />
-      : step === "publish" ? <PublishStep admin={admin} d={d} tab={tab} onChange={(pub) => change({ pub })} onFix={fix} onPreview={() => setPreview(true)} onClear={clear} />
+      : step === "publish" ? <PublishStep d={d} tab={tab} onChange={(pub) => change({ pub })} onFix={fix} onPreview={() => setPreview(true)} onClear={clear} />
       : <PageStep d={d} missing={missing} saved={saved} other={other} onChange={change} onReplace={replace} onPreview={() => setPreview(true)} onNext={() => go("tickets")} />}
     </div>
   );

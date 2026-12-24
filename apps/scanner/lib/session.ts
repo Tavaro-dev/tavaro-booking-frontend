@@ -1,6 +1,6 @@
 import { cache } from "react";
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { staffSession } from "@tavaro/core/api";
 import { getStaff, type Staff } from "@tavaro/core/auth";
 
 export const COOKIE = "tavaro_staff"; // the same in the organizer and the scanner, so one sign in opens both
@@ -11,7 +11,7 @@ export const LOGIN_URL = `${process.env.ORGANIZER_URL || (process.env.NODE_ENV =
 
 /** Who is signed in. Any member of staff may work the gate. */
 export const maybeStaff = cache(async (): Promise<Staff | undefined> => {
-  const token = (await cookies()).get(COOKIE)?.value;
+  const token = await staffSession();
   return token ? getStaff(token) : undefined;
 });
 

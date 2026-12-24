@@ -43,7 +43,7 @@ export function Organizers({ events }: { events: Row[] }) {
   const [form, setForm] = useState<X.Profile | null>(null);
   const [note, setSaid] = useState({ at: "", text: "" }); // a message stays on the page it was about
   const said = note.at === (id ?? "") ? note.text : "";
-  const top = <div className={admin.head}><h1 className="display-3">Organizers<span className={admin.sample}>Saved in this browser</span></h1>{s && <button type="button" className="btn solid sm" onClick={() => setForm(X.newProfile())}>Add organizer</button>}</div>;
+  const top = <div className={admin.head}><h1 className="display-3">Organizers<span className={admin.sample}></span></h1>{s && <button type="button" className="btn solid sm" onClick={() => setForm(X.newProfile())}>Add organizer</button>}</div>;
   if (!s || !kept) return id ? null : top;
 
   const mine = kept.d && ofDraft(kept.d, kept.now);

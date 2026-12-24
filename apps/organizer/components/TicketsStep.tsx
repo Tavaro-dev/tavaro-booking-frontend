@@ -355,7 +355,7 @@ function TicketFields({ x, s, tax, set }: { x: T.Ticket; s: T.Setup; tax: X.Tax;
       {x.kind !== "free" && <Check label="I'll pay the Razorpay fee" hint="The guest pays the ticket price only. Leave this off to add the Razorpay fee at checkout." on={x.coverFee} set={(coverFee) => set({ coverFee })} />}
       {x.kind !== "free" && <Switch label="Charge GST on this ticket" on={x.gst !== false} set={(gst) => set({ gst })} />}
       {x.kind !== "free" && tax.on && x.gst !== false && Number(x.price) > 0 && <p className={b.note}>{taxed.gst ? `${T.rupees(taxed.base)} + ${T.rupees(taxed.gst)} GST = ${T.rupees(taxed.total)}` : "GST is on for this event, but this ticket is not charged it."}</p>}
-      {x.kind !== "free" && !tax.on && <p className={b.note}>This ticket can have GST on. Turn GST on in <a href="?step=tax">Tax settings</a> to charge it. Guests will then see GST separately from the ticket price.</p>}
+      {x.kind !== "free" && !tax.on && <p className={b.note}>This ticket can have GST on. Turn GST on in <a href="/settings?tab=payments">Settings, Payments</a> to charge it. Guests will then see GST separately from the ticket price.</p>}
       <Field label="People per ticket" number value={x.admits} set={(admits) => set({ admits })} hint="1 for a normal ticket, 2 for a couple pass, more for a group or table." />
       {s.sections.length > 0 && <Select label="Section" value={x.section} set={(section) => set({ section })} options={[["", "No section"], ...s.sections.map((y): [string, string] => [y.id, y.name])]} />}
       <Times from={x.from} to={x.to} set={set} />

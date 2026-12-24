@@ -5,7 +5,7 @@ import type { Step } from "@/lib/publish";
 import * as T from "@/lib/tickets";
 import * as X from "@/lib/tax";
 import type { Draft } from "./EventBuilder";
-import { Area, Check, Field, Radios, Switch } from "./TicketsStep";
+import { Area, Check, Field, Switch } from "./TicketsStep";
 import b from "./builder.module.css";
 import opt from "./options.module.css";
 import tix from "./tickets.module.css";
@@ -20,61 +20,6 @@ function Which({ tickets, all, to, set, problem }: { tickets: T.Ticket[]; all: b
       <Switch label="All paid tickets" on={all} set={(on) => set({ all: on })} />
       {!all && tickets.map((t) => <Check key={t.id} label={t.name} hint={T.priceLabel(t)} on={to.includes(t.id)} set={(on) => set({ to: on ? [...to, t.id] : to.filter((y) => y !== t.id) })} />)}
       <Problem text={problem} />
-    </div>
-  );
-}
-
-/* ---------- GST ---------- */
-
-const WHY: Record<X.Sum["why"], string> = { "": "", off: "GST not charged", free: "Free, so no GST", small: "₹500 or less each, so no GST", unset: "Enter the rate first" };
-
-export function TaxSettings({ d, onChange }: Props) {
-  const x = d.options.tax;
-  const set = (part: Partial<X.Tax>) => onChange({ ...d.options, tax: { ...x, ...part } });
-  const bad = X.taxProblems(x);
-  const paid = d.setup.tickets.filter((t) => t.kind === "paid");
-  return (
-    <div className={b.main}>
-      <div className={opt.head}><h1 className="display-3">Tax settings</h1><p>Charge GST on your tickets if you are registered for it.</p></div>
-      <section className={b.card}>
-        <h2>Do you need to charge GST for this event?</h2>
-        <div className={opt.space}><Radios label="GST for this event" value={x.on ? "yes" : "no"} set={(v) => set({ on: v === "yes" })} options={[["no", "No, I don't need to charge GST"], ["yes", "Yes, I'm registered and need to charge GST"]]} /></div>
-        <p className={`${b.note} ${opt.space}`}>GST you collect is paid to you with your ticket money. You then file it and pay it to the government. If you&apos;re not sure, ask your accountant.</p>
-      </section>
-      {x.on && (
-        <>
-          <section className={b.card}>
-            <h2>Your GST details</h2>
-            <div className={`${opt.space} ${styles.gst}`}>
-              <div><Field label="GSTIN" value={x.gstin} set={(v) => set({ gstin: v.toUpperCase() })} hint={bad.gstin ? undefined : "The number looks right. Guests see it on their invoice."} /><Problem text={bad.gstin} /></div>
-              <div><Field label="Business name" value={x.name} max={100} set={(name) => set({ name })} hint="As written on your GST certificate." /><Problem text={bad.name} /></div>
-              <div><Field label="GST rate, %" money value={x.rate} set={(rate) => set({ rate })} hint="18% is usual for event tickets. Some sports events, such as the IPL, are charged 40%." /><Problem text={bad.rate} /></div>
-            </div>
-          </section>
-          <section className={b.card}>
-            <h2>How GST is charged</h2>
-            <div className={opt.space}>
-              <Radios label="Who pays the GST?" value={x.mode} set={(mode) => set({ mode })} options={[["add", "Add it to the ticket price", "Guests pay the ticket price plus GST"], ["include", "It's already in my ticket price", "Guests pay the ticket price, and GST comes out of what you earn"]]} />
-              <Check label="This event is a show or a sports event" hint="Concerts, music, dance, drama, circus, pageants, award shows and most sport have no GST when a ticket is ₹500 or less for each person. Leave this off for workshops, dinners, parties and conferences." on={x.exempt} set={(exempt) => set({ exempt })} />
-            </div>
-          </section>
-          <section className={b.card}>
-            <h2>Which tickets?</h2>
-            <p className={`${b.note} ${opt.space}`}>Turn GST on or off on each ticket. Guests then see the ticket price and GST as separate amounts.</p>
-            {paid.length ? <ul className={styles.sums}>{paid.map((t) => <li key={t.id}><span>{t.name}<small>{t.gst === false ? "GST off" : "GST on"}</small></span><strong>{t.gst === false ? "Off" : "On"}</strong></li>)}</ul> : <p className={`${b.note} ${opt.space}`}>You have no paid tickets yet.</p>}
-          </section>
-          <section className={b.card}>
-            <h2>What guests will pay</h2>
-            {paid.length ? (
-              <ul className={styles.sums}>{paid.map((t) => {
-                const s = X.withTax(x, t, Number(t.price));
-                return <li key={t.id}><span>{t.name}<small>{s.gst ? `${T.rupees(s.base)} + ${T.rupees(s.gst)} GST` : WHY[s.why]}</small></span><strong>{T.rupees(s.total)}</strong></li>;
-              })}</ul>
-            ) : <p className={`${b.note} ${opt.space}`}>You have no paid tickets yet, so there is no GST to work out.</p>}
-            <p className={`${b.note} ${opt.space}`}>Before any discounts. Donations and add-ons aren&apos;t included here, so ask your accountant about those.</p>
-          </section>
-        </>
-      )}
     </div>
   );
 }

@@ -9,7 +9,7 @@ import styles from "./builder.module.css";
 type Item = [label: string, step: Step, tab: string];
 const TICKETS: Item[] = [["Promotions", "tickets", "promotions"], ["Held tickets", "tickets", "holds"], ["Ticket settings", "tickets", "settings"]];
 const ORDERS: Item[] = [["Order form", "form", ""], ["Confirmation", "confirmation", ""], ["Ticket changes", "changes", ""], ["Waitlist", "waitlist", ""]];
-const MONEY: Item[] = [["Payments and payouts", "payments", ""], ["Offline payments", "offline", ""], ["Tax settings", "tax", ""], ["Refund policy", "publish", "refunds"]];
+const MONEY: Item[] = [["Payments and payouts", "payments", ""], ["Offline payments", "offline", ""], ["Refund policy", "publish", "refunds"]];
 const GUESTS: Item[] = [["Bookings", "guests", "bookings"], ["Offline bookings", "offline", "bookings"], ["Add a guest", "guests", "add"], ["Guest lists", "guests", "lists"], ["Emails to guests", "guests", "emails"], ["Attendee list", "guests", "attendees"], ["Check-in", "guests", "checkin"]];
 
 const REPORTS: Item[] = [["Event reports", "reports", ""], ["Analytics", "reports", "analytics"]];

@@ -90,9 +90,41 @@
 
 .box > :global(.btn) { margin-top: 18px; }
 
-.mark { display: inline-block; margin-bottom: 8px; }
+.mark { display: inline-block; margin-bottom: 8px; color: var(--gold); }
 
 .mark svg { width: 48px; height: 48px; }
+
+.box[data-cheer] { text-align: center; overflow: hidden; }
+
+.box[data-cheer] > h2 { padding-right: 0; }
+
+.box[data-cheer] .mark { display: grid; place-items: center; width: 72px; height: 72px; margin: 8px auto 14px; border: 1px solid var(--gold); border-radius: 50%; background: color-mix(in srgb, var(--gold) 14%, transparent); animation: pop 0.45s ease-out; }
+
+.box[data-cheer] .cheer { margin-bottom: 8px; font-size: 17px; color: var(--on-surface); }
+
+.box[data-cheer] > :global(.btn) { margin-top: 22px; }
+
+.sparks { position: absolute; inset: 0; pointer-events: none; }
+
+.sparks i { position: absolute; top: 46%; left: 50%; width: 8px; height: 8px; border-radius: 1px; background: var(--gold); animation: burst 0.9s ease-out both; }
+
+.sparks i:nth-child(1) { --x: -92px; --y: -78px; background: #e3c98f; }
+.sparks i:nth-child(2) { --x: 86px; --y: -70px; animation-delay: 0.04s; }
+.sparks i:nth-child(3) { --x: -110px; --y: 18px; width: 6px; height: 6px; background: #c9a45a; animation-delay: 0.08s; }
+.sparks i:nth-child(4) { --x: 108px; --y: 12px; animation-delay: 0.02s; }
+.sparks i:nth-child(5) { --x: -48px; --y: -108px; width: 5px; height: 10px; animation-delay: 0.1s; }
+.sparks i:nth-child(6) { --x: 42px; --y: -112px; width: 10px; height: 5px; background: #e3c98f; }
+.sparks i:nth-child(7) { --x: -70px; --y: 72px; animation-delay: 0.06s; }
+.sparks i:nth-child(8) { --x: 74px; --y: 68px; width: 6px; height: 6px; background: #c9a45a; animation-delay: 0.12s; }
+
+@keyframes pop { from { transform: scale(0.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+@keyframes burst { from { transform: translate(-50%, -50%) scale(0.4); opacity: 1; } to { transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) rotate(40deg); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .box[data-cheer] .mark, .sparks i { animation: none; }
+  .sparks { display: none; }
+}
 
 .paid { width: 100%; background: none; color: inherit; text-align: left; display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-top: 20px; padding: 18px 20px; border: 1px solid var(--surface-line); font-size: 22px; }
 

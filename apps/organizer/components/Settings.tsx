@@ -7,10 +7,11 @@ import admin from "@tavaro/ui/admin.module.css";
 import { sure } from "@tavaro/ui/sure";
 import { feeOn, FEE, FEE_GST } from "@/lib/finance";
 import * as X from "@/lib/settings";
-import { rupees } from "@/lib/tickets";
+import * as Tax from "@/lib/tax";
+import { newTicket, rupees } from "@/lib/tickets";
 import { Said } from "./GuestPages";
 import { RefundRules } from "./PublishStep";
-import { Area, Field, Radios } from "./TicketsStep";
+import { Area, Check, Field, Radios } from "./TicketsStep";
 import { FULL, useStored } from "./useKept";
 import opt from "./options.module.css";
 import tix from "./tickets.module.css";
@@ -18,7 +19,7 @@ import styles from "./settings.module.css";
 
 const TABS = [["profile", "Business"], ["team", "Team"], ["payments", "Payments"], ["refunds", "Refunds"], ["plan", "Plan"]] as const;
 export type Tab = (typeof TABS)[number][0];
-type Edit = Partial<Pick<X.Settings, "org" | "refunds" | "coverFee">>;
+type Edit = Partial<Pick<X.Settings, "org" | "refunds" | "coverFee" | "tax">>;
 
 /** One subject: what it is on the left, what to do about it on the right. */
 export const Part = ({ title, text, children }: { title: React.ReactNode; text: React.ReactNode; children: React.ReactNode }) => (
@@ -30,7 +31,7 @@ export function SettingsTop({ on, unsaved, tag = true }: { on: Tab; unsaved?: bo
   const router = useRouter();
   return (
     <>
-      <div className={admin.head}><h1 className="display-3">Settings{tag && <span className={admin.sample}>Saved in this browser</span>}</h1></div>
+      <div className={admin.head}><h1 className="display-3">Settings{tag && <span className={admin.sample}></span>}</h1></div>
       <nav className={`${tix.tabs} ${styles.tabs}`} aria-label="Settings">
         {TABS.map(([v, t]) => (
           <Link key={v} href={v === "team" ? "/staff" : `/settings?tab=${v}`} aria-current={on === v ? "page" : undefined}
@@ -60,8 +61,8 @@ export function Settings() {
   const top = <SettingsTop on={tab} unsaved={unsaved} />;
   if (!s) return top;
   const set = (part: Edit) => { setEdit({ ...edit, ...part }); setSaid(""); };
-  const bad = { org: X.checkOrg(s.org) as Partial<Record<keyof X.Settings["org"], string>>, refunds: X.checkRefunds(s.refunds) };
-  const problem = Object.keys(bad.org).length ? "Fix your business details on the Business tab." : bad.refunds;
+  const bad = { org: X.checkOrg(s.org) as Partial<Record<keyof X.Settings["org"], string>>, refunds: X.checkRefunds(s.refunds), tax: Tax.taxProblems(s.tax) };
+  const problem = Object.keys(bad.org).length ? "Fix your business details on the Business tab." : Object.keys(bad.tax).length ? "Fix your GST details on the Payments tab." : bad.refunds;
   /** Writes over what is stored now, so a change from another tab is kept. */
   const write = (change: (x: X.Settings) => X.Settings, text: string) => {
     try { setSaved(change(X.loadSettings())); setSaid(text); return true; } catch { setSaid(FULL); return false; }
@@ -80,7 +81,7 @@ export function Settings() {
           <Business org={s.org} bad={tried ? bad.org : {}} set={(part) => set({ org: { ...s.org, ...part } })} />
         )}
         {tab === "payments" && <>
-          <Razorpay on={s.razorpay} set={(razorpay) => write((x) => ({ ...x, razorpay }), razorpay ? "Razorpay is marked as connected." : "Razorpay is marked as not connected.")} />
+          <Gst tax={s.tax} bad={tried ? bad.tax : {}} set={(part) => set({ tax: { ...s.tax, ...part } })} />
           <Part title="Payment fee" text={`Razorpay usually takes ${FEE * 100}% of each payment, plus ${FEE_GST * 100}% GST on that fee. Your account may have a different rate, and foreign cards cost more. Free tickets have no fee.`}>
             <div className={styles.both}>
               <div className={styles.rules}>
@@ -139,25 +140,42 @@ function Business({ org, bad, set }: { org: X.Settings["org"]; bad: Partial<Reco
 /* ---------- Payments ---------- */
 
 const EXAMPLE = 800;
-/** Keys are never typed here: they belong on the server. */
-function Razorpay({ on, set }: { on: boolean; set: (on: boolean) => void }) {
+const WHY: Record<Tax.Sum["why"], string> = { "": "", off: "GST not charged", free: "Free, so no GST", small: "₹500 or less each, so no GST", unset: "Enter the rate first" };
+function Gst({ tax, bad, set }: { tax: Tax.Tax; bad: ReturnType<typeof Tax.taxProblems>; set: (part: Partial<Tax.Tax>) => void }) {
+  const why = (k: keyof typeof bad) => bad[k] && <p className={opt.warn}>{bad[k]}</p>;
   return (
-    <Part title={on ? "Razorpay is connected" : "Connect Razorpay"} text={on ? "Guests pay through Razorpay. It sends the money to the bank account saved in your Razorpay account, so you change your bank details there." : "Guests can't pay yet. Razorpay takes their payments and sends the money to your bank. Do these steps once."}>
-      {!on && (
-        <ol className={styles.steps}>
-          <li><strong>Open a Razorpay account</strong><span>Razorpay asks for your business papers and bank account, then checks them.</span></li>
-          <li><strong>Add the test keys to the booking server</strong><span>Whoever runs booking-backend puts them on that server. Don&apos;t send keys in a message or type them on this page.</span></li>
-          <li><strong>Turn on payment updates</strong><span>In Razorpay, add this webhook address for the event payment.captured:</span><code>https://booking-api.tavaro.in/api/v1/payments/webhooks/razorpay</code></li>
-          <li><strong>Make a test booking</strong><span>If it shows as paid, swap the test keys for the live ones.</span></li>
-        </ol>
-      )}
-      <div className={styles.links}>
-        {!on && <button type="button" className="btn solid sm" onClick={() => set(true)}>Mark as connected</button>}
-        <a className="btn outline sm" href="https://dashboard.razorpay.com" target="_blank" rel="noreferrer">Open Razorpay</a>
-        {on && <button type="button" className={tix.link} onClick={() => set(false)}>Mark as not connected</button>}
+    <Part title="GST" text="Charge GST on your tickets if you are registered for it. Turn GST on or off on each ticket.">
+      <div className={styles.both}>
+        <div className={styles.rules}>
+          <Radios label="Do you need to charge GST?" value={tax.on ? "yes" : "no"} set={(v) => set({ on: v === "yes" })} options={[["no", "No, I don't need to charge GST"], ["yes", "Yes, I'm registered and need to charge GST"]]} />
+          {tax.on && <>
+            <div className={styles.gstFields}>
+              <div><Field label="GSTIN" value={tax.gstin} max={15} set={(v) => set({ gstin: Tax.tidyGstin(v) })} hint={Tax.okGstin(tax.gstin) ? "The number looks right. Guests see it on their invoice." : "15 characters, as on your GST certificate."} />{why("gstin")}</div>
+              <div><Field label="Business name" value={tax.name} max={100} set={(name) => set({ name })} hint="As written on your GST certificate." />{why("name")}</div>
+              <div><Field label="GST rate, %" money value={tax.rate} set={(rate) => set({ rate })} hint="18% is usual for event tickets. Some sports events, such as the IPL, are charged 40%." />{why("rate")}</div>
+            </div>
+            <Radios label="Who pays the GST?" value={tax.mode} set={(mode) => set({ mode })} options={[["add", "Add it to the ticket price", "Guests pay the ticket price plus GST"], ["include", "It's already in my ticket price", "Guests pay the ticket price, and GST comes out of what you earn"]]} />
+            <Check label="This is a show or a sports event" hint="Concerts, music, dance, drama, circus, pageants, award shows and most sport have no GST when a ticket is ₹500 or less for each person. Leave this off for workshops, dinners, parties and conferences." on={tax.exempt} set={(exempt) => set({ exempt })} />
+          </>}
+          <p className={styles.small}>GST you collect is paid to you with your ticket money. You then file it and pay it to the government. If you&apos;re not sure, ask your accountant.</p>
+        </div>
+        <GstSample tax={tax} />
       </div>
-      <p className={styles.small}>You mark this yourself for now. It will update by itself once the booking system is connected.</p>
     </Part>
+  );
+}
+function GstSample({ tax }: { tax: Tax.Tax }) {
+  const ticket = { ...newTicket("paid"), price: String(EXAMPLE), gst: true };
+  const s = Tax.withTax(tax, ticket, EXAMPLE);
+  return (
+    <div className={styles.shown} aria-live="polite">
+      <h3>On an {rupees(EXAMPLE)} ticket</h3>
+      <dl>
+        <div><dt>Ticket</dt><dd>{rupees(s.base)}</dd></div>
+        <div><dt>GST</dt><dd>{s.gst ? rupees(s.gst) : WHY[s.why] || "Not charged"}</dd></div>
+        <div><dt>Total</dt><dd>{rupees(s.total)}</dd></div>
+      </dl>
+    </div>
   );
 }
 

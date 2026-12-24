@@ -33,6 +33,10 @@ test("a new event starts with the settings, and keeps its template", () => {
   const d = X.newDraft({ ...S, main: "b", org: { ...S.org, email: "hi@example.com" }, refunds: { refunds: "no", refundDays: "7", review: "auto" } }, { title: "Comedy night" });
   assert.deepEqual([d.title, d.pub.organizer, d.pub.refunds, d.pub.review, d.options.confirm.replyTo], ["Comedy night", "Tavaro Live", "no", "auto", "hi@example.com"]);
 });
+test("a new event starts with the GST settings", () => {
+  const tax = { ...X.DEFAULTS.tax, on: true, gstin: "27AAPFU0939F1ZV", name: "Tavaro" };
+  assert.deepEqual(X.newDraft({ ...S, tax }).options.tax, tax);
+});
 
 test("an organizer's private details are checked and tidied", () => {
   const full = { ...P, person: " Asha ", phone: "+91 98490 12345", mail: "asha@example.com", gstin: "27 aapfu0939f1zv" };
