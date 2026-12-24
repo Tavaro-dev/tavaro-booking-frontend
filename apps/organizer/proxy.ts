@@ -9,11 +9,8 @@ export async function proxy(request: NextRequest) {
 
   const next = await refreshStaffTokens(refresh);
   if (!next) {
-    const out = NextResponse.next();
-    const clear = { path: "/", ...(process.env.COOKIE_DOMAIN ? { domain: process.env.COOKIE_DOMAIN } : {}) };
-    out.cookies.delete({ name: STAFF_ACCESS, ...clear });
-    out.cookies.delete({ name: STAFF_REFRESH, ...clear });
-    return out;
+    // Keep the cookies. A failed refresh can be a race or a brief API outage, and wiping them signs the user out.
+    return NextResponse.next();
   }
 
   request.cookies.set(STAFF_ACCESS, next.accessToken);

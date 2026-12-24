@@ -169,6 +169,7 @@ export function changeLists(lists: GuestList[], x: ListChange): GuestList[] {
     const next = { name: x.name, limit: x.most === null ? "" : String(x.most) };
     return x.id ? lists.map((l) => (l.id === x.id ? { ...l, ...next } : l)) : [...lists, { id: newId(), ...next, guests: [] }];
   }
+  if (x.do !== "add" && x.do !== "remove") return lists;
   return lists.map((l) => (l.id !== x.id ? l : { ...l, guests: x.do === "add" ? [...l.guests, ...x.guests.map((g) => ({ ...g, id: newId() }))] : l.guests.filter((g) => g.id !== x.guest) }));
 }
 

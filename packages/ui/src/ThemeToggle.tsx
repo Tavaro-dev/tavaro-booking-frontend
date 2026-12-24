@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { useTheme } from "next-themes";
+import { useTheme } from "./Theme";
 import styles from "./layout.module.css";
 
 const emptySubscribe = () => () => {};

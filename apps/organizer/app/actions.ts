@@ -108,12 +108,22 @@ export async function addTicketTypeAction(_: Result, form: FormData) {
 export async function updateTicketTypeAction(_: Result, form: FormData) {
   return run(async (me) => (await org.updateTicketType(me.id, id(form), Object.fromEntries(form)), "Saved."));
 }
+export async function saveLiveTicketAction(eventId: string, ticketId: string, input: unknown) {
+  return run(async (me) => {
+    if (ticketId) await org.updateTicketType(me.id, ticketId, input);
+    else await org.addTicketType(me.id, String(eventId), input);
+    return ticketId ? "Saved." : "Ticket added.";
+  });
+}
 export async function deleteTicketTypeAction(_: Result, form: FormData) {
   return run(async (me) => (await org.deleteTicketType(me.id, id(form)), "Deleted."));
 }
 
 export async function guestListsAction(eventId: string, change: ListChange) {
-  return run(async (me) => (await org.changeGuestLists(me.id, String(eventId), change), "Saved."));
+  return run(async (me) => {
+    const result = await org.changeGuestLists(me.id, String(eventId), change);
+    return result && typeof result === "object" && result.payUrl ? result.payUrl : "Saved.";
+  });
 }
 
 export async function cancelBookingAction(_: Result, form: FormData) {

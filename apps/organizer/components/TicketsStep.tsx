@@ -307,17 +307,18 @@ function Settings({ s, start, each, onChange }: { s: T.Setup; start: string; eac
 
 const TITLES: Record<Panel["is"], string> = { ticket: "Ticket", section: "Section", capacity: "Event capacity", addon: "Add-on", donation: "Donation", promo: "Promotion", hold: "Hold" };
 
-function Side({ panel, s, start, tax, onSave, onClose }: { panel: Panel; s: T.Setup; start: string; tax: X.Tax; onSave: (p: Panel) => string; onClose: () => void }) {
+function Side({ panel, s, start, tax, onSave, onClose }: { panel: Panel; s: T.Setup; start: string; tax: X.Tax; onSave: (p: Panel) => string | Promise<string>; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [p, setP] = useState(panel);
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
   const old = [...s.tickets, ...s.sections, ...s.addons, ...s.donations, ...s.promos, ...s.holds].some((x) => "id" in panel.x && x.id === panel.x.id);
   const title = p.is === "promo" ? promoTitle(p.x.kind) : TITLES[p.is];
   useEffect(() => { ref.current?.showModal(); }, []);
   const set = (part: object) => { setP((old) => ({ ...old, x: { ...old.x, ...part } }) as Panel); setError(""); };
   return (
     <dialog ref={ref} className={styles.side} onClose={onClose} aria-labelledby="side-title">
-      <form noValidate onSubmit={(e) => { e.preventDefault(); setError(onSave(p)); }}>
+      <form noValidate onSubmit={async (e) => { e.preventDefault(); setBusy(true); setError(await onSave(p)); setBusy(false); }}>
         <header><h2 id="side-title">{p.is === "capacity" ? title : `${old ? "Edit" : "New"} ${title.toLowerCase()}`}</h2><button type="button" className={styles.close} aria-label="Close" onClick={() => ref.current?.close()}><Icon of="close" /></button></header>
         <div className={styles.fields}>
           {p.is === "ticket" && <TicketFields x={p.x} s={s} tax={tax} set={set} />}
@@ -331,11 +332,16 @@ function Side({ panel, s, start, tax, onSave, onClose }: { panel: Panel; s: T.Se
         <footer>
           <p role="alert">{error}</p>
           <button type="button" className="btn outline sm" onClick={() => ref.current?.close()}>Cancel</button>
-          <button type="submit" className="btn solid sm">Save</button>
+          <button type="submit" className="btn solid sm" disabled={busy}>{busy ? "Saving..." : "Save"}</button>
         </footer>
       </form>
     </dialog>
   );
+}
+
+/** The same ticket panel as the event builder, for a ticket already in the booking system. */
+export function TicketSide({ ticket, s, start, tax, onSave, onClose }: { ticket: T.Ticket; s: T.Setup; start: string; tax: X.Tax; onSave: (ticket: T.Ticket) => string | Promise<string>; onClose: () => void }) {
+  return <Side panel={{ is: "ticket", x: ticket }} s={s} start={start} tax={tax} onSave={(p) => (p.is === "ticket" ? onSave(p.x) : "")} onClose={onClose} />;
 }
 
 type Set = (part: object) => void;

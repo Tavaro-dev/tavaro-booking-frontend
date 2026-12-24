@@ -118,10 +118,32 @@ const listInfo = { name: text("Name of the list", 60), most: z.number().int().mi
 export const GuestListSchema = z.object({ ...listInfo, guests: z.array(listed).max(2000) });
 /** One change to an event's guest lists. `id` is the list's, empty for a new one. */
 export const ListChangeSchema = z.discriminatedUnion("do", [
-  z.object({ do: z.literal("save"), id: z.string(), ...listInfo }),
+  z.object({ do: z.literal("save"), id: z.string(), ...listInfo, kind: z.enum(["free", "paid"]).optional() }),
   z.object({ do: z.literal("delete"), id: z.string() }),
   z.object({ do: z.literal("add"), id: z.string(), guests: z.array(listed).min(1).max(2000) }),
   z.object({ do: z.literal("remove"), id: z.string(), guest: z.string() }),
+  z.object({
+    do: z.literal("paid"),
+    id: z.uuid("That no longer exists, or has changed. Please refresh the page."),
+    name: text("Name of the list", 60).optional(),
+    most: z.number().int().min(1).max(99_999).nullable().optional(),
+    contactName: text("Ticket hold name", 100),
+    contactPhone: z.string().trim().max(50).refine((v) => {
+      const digits = v.replace(/\D/g, "").length;
+      return /^\+?[\d\s().-]+$/.test(v) && digits >= 7 && digits <= 15;
+    }, "Enter a full phone number."),
+    contactEmail: z.string().trim().toLowerCase().max(100).regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, "Enter a full email address, like name@example.com."),
+    slotId: z.uuid("Choose a date."),
+    ticketTypeId: z.uuid("Select a ticket."),
+    quantity: z.number().int().min(1).max(1000),
+    unitPriceMinor: z.number().int().min(0).refine((n) => n === 0 || n >= 100, "The price must be at least ₹1, or free"),
+    payHours: z.number().int().min(1).max(168),
+    collect: z.boolean(),
+  }),
+  z.object({ do: z.literal("link"), id: z.string() }),
+  z.object({ do: z.literal("collect"), id: z.string() }),
+  z.object({ do: z.literal("tickets"), id: z.string() }),
+  z.object({ do: z.literal("cancel"), id: z.string() }),
 ]);
 export type ListChange = z.input<typeof ListChangeSchema>;
 /** Turn on once booking-backend has the endpoints in docs/backend-gate-guests.md: guest lists, and finding, letting in and undoing guests at the gate. */

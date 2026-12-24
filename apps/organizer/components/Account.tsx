@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
-import { useTheme } from "next-themes";
+import { useTheme } from "@tavaro/ui/Theme";
 import { ActionForm } from "@tavaro/ui/ActionForm";
 import { shareTheme } from "@tavaro/ui/ThemeToggle";
 import { changePasswordAction } from "@/app/actions";

@@ -71,20 +71,30 @@ async function jarTokens() {
   };
 }
 
+function cookiesWritable(jar: Awaited<ReturnType<typeof cookies>>) {
+  try {
+    const refresh = jar.get(REFRESH)?.value;
+    if (!refresh) return false;
+    jar.set({ name: REFRESH, value: refresh, ...staffCookie() });
+    return true;
+  } catch {
+    // Server Components cannot write cookies. Rotating here would replace the refresh token
+    // without saving it, and the next visit would look like a stolen session.
+    return false;
+  }
+}
+
 async function refreshAccess(): Promise<string | undefined> {
   const { jar, refresh } = await jarTokens();
   if (!refresh) return undefined;
+  if (!cookiesWritable(jar)) return undefined;
   const data = await refreshStaffTokens(refresh);
   if (!data) return undefined;
   const slot = held();
   slot.access = data.accessToken;
   slot.refresh = data.refreshToken;
-  try {
-    jar.set({ name: ACCESS, value: data.accessToken, ...staffCookie() });
-    jar.set({ name: REFRESH, value: data.refreshToken, ...staffCookie() });
-  } catch {
-    // Server Components cannot always write cookies; proxy writes them on the next navigation.
-  }
+  jar.set({ name: ACCESS, value: data.accessToken, ...staffCookie() });
+  jar.set({ name: REFRESH, value: data.refreshToken, ...staffCookie() });
   return data.accessToken;
 }
 

@@ -4,7 +4,9 @@ export const STAFF_ACCESS = "tavaro_staff";
 export const STAFF_REFRESH = "tavaro_staff_rt";
 
 const SKEW_SECONDS = 60;
-const pending = new Map<string, Promise<{ accessToken: string; refreshToken: string } | undefined>>();
+type RefreshResult = { accessToken: string; refreshToken: string } | undefined;
+const refreshStore = globalThis as { __tavaroStaffRefresh?: Map<string, Promise<RefreshResult>> };
+const pending = (refreshStore.__tavaroStaffRefresh ??= new Map());
 
 type Envelope<T> = { success?: boolean; data?: T; error?: { message?: string } };
 

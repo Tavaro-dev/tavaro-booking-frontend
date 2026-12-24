@@ -1,6 +1,6 @@
 /** Organizer dashboard actions through booking-backend. */
 import { staffApi } from "./api.ts";
-import { BuiltEventSchema } from "./offer.ts";
+import { BuiltEventSchema, TicketRulesSchema } from "./offer.ts";
 import { OrderError } from "./orders.ts";
 import {
   EventInputSchema,
@@ -8,7 +8,7 @@ import {
   ListChangeSchema,
   SlotInputSchema,
   StaffInputSchema,
-  TicketTypeInputSchema,
+  BuiltTicketSchema,
   type Role,
   type TicketType,
 } from "./rules.ts";
@@ -85,8 +85,10 @@ export async function deleteSlot(_staffId: string, slotId: string) {
   await staffApi(`/store/manage/slots/${slotId}`, { method: "DELETE" });
 }
 
+const LiveTicketSchema = BuiltTicketSchema.extend({ rules: TicketRulesSchema.optional() });
+
 export async function addTicketType(_staffId: string, eventId: string, input: unknown) {
-  const type = read(TicketTypeInputSchema, input);
+  const type = read(LiveTicketSchema, input);
   await staffApi(`/store/manage/events/${encodeURIComponent(eventId)}/tickets`, {
     method: "POST",
     body: JSON.stringify(type),
@@ -94,7 +96,7 @@ export async function addTicketType(_staffId: string, eventId: string, input: un
 }
 
 export async function updateTicketType(_staffId: string, id: string, input: unknown) {
-  const type = read(TicketTypeInputSchema, input);
+  const type = read(LiveTicketSchema, input);
   await staffApi(`/store/manage/tickets/${id}`, { method: "PATCH", body: JSON.stringify(type) });
 }
 
@@ -143,6 +145,7 @@ export type EventAdmin = {
   about: string;
   imageId: string | null;
   imageAlt: string;
+  settings?: { gstRate: number; gstin: string; gstMode: "add" | "include"; gstExempt: boolean };
   slots: { id: string; startsAt: Date; capacity: number; sold: number; arrived: number; held: number; revenue: number }[];
   ticketTypes: (TicketType & { sold: number; revenue: number })[];
 };
@@ -195,14 +198,48 @@ export async function listBookings(eventId: string, search = "", _limit = 100_00
   }));
 }
 
-export type GuestList = { id: string; name: string; most: number | null; guests: { id: string; name: string; email: string; plus: number; /** People let in, over every date. */ arrived: number }[] };
+export type GuestList = {
+  id: string;
+  name: string;
+  most: number | null;
+  kind?: "free" | "paid";
+  contactName?: string;
+  contactPhone?: string;
+  contactEmail?: string;
+  ticketName?: string;
+  quantity?: number | null;
+  unitPrice?: number | null;
+  total?: number;
+  payHours?: number | null;
+  payBy?: string | null;
+  paidAt?: string | null;
+  status?: "unpaid" | "paid" | "late" | "cancelled" | null;
+  payUrl?: string;
+  startsAt?: string | null;
+  guests: { id: string; name: string; email: string; plus: number; /** People let in, over every date. */ arrived: number }[];
+  holds?: {
+    id: string;
+    contactName: string;
+    contactPhone: string;
+    contactEmail: string;
+    ticketName: string;
+    quantity: number | null;
+    unitPrice: number | null;
+    total: number;
+    payHours: number | null;
+    payBy: string | null;
+    paidAt: string | null;
+    status: "unpaid" | "paid" | "late" | "cancelled" | null;
+    payUrl: string;
+  }[];
+};
 
 export async function listGuestLists(eventId: string): Promise<GuestList[]> {
   return staffApi(`/store/manage/events/${encodeURIComponent(eventId)}/guest-lists`);
 }
 
 export async function changeGuestLists(_staffId: string, eventId: string, input: unknown) {
-  await staffApi(`/store/manage/events/${encodeURIComponent(eventId)}/guest-lists`, { method: "POST", body: JSON.stringify(read(ListChangeSchema, input)) });
+  return staffApi<{ payUrl?: string } | void>(`/store/manage/events/${encodeURIComponent(eventId)}/guest-lists`, { method: "POST", body: JSON.stringify(read(ListChangeSchema, input)) });
 }
 
 export type StaffRow = { id: string; name: string; email: string; role: Role; active: boolean };

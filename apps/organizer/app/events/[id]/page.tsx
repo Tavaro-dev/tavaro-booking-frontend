@@ -5,6 +5,7 @@ import { ActionForm, Field } from "@tavaro/ui/ActionForm";
 import { formatInr } from "@tavaro/ui/format";
 import { datesOf, EventFrame } from "@/components/EventFrame";
 import { EventForm } from "@/components/EventForm";
+import { LiveTickets } from "@/components/LiveTickets";
 import { Paged } from "@/components/Pages";
 import { Room } from "@/components/Room";
 import { Part } from "@/components/TicketsStep";
@@ -160,52 +161,9 @@ function Dates({ event, open }: Props) {
 
 /* ---------- Tickets ---------- */
 
-function TicketFields({ type }: { type?: EventAdmin["ticketTypes"][number] }) {
-  return (
-    <>
-      <Field label="Name" name="name" required maxLength={80} defaultValue={type?.name} />
-      <Field label="Price (₹)" name="price" required inputMode="decimal" defaultValue={type && String(type.price / 100)} />
-      <Field label="Description" name="description" maxLength={200} defaultValue={type?.description} full />
-      <Field label="People per ticket" name="admits" type="number" min={1} max={20} required defaultValue={type?.admits ?? 1} />
-      <Field label="Limit per date" name="quantity" type="number" min={0} placeholder="No limit" defaultValue={type?.quantity ?? ""} />
-    </>
-  );
-}
-
 function Tickets({ event, open }: Props) {
-  return (
-    <>
-      <div className={b.topbar}><h1 className="display-3">Tickets</h1></div>
-      {event.ticketTypes.length ? (
-        <ul className={tix.stubs}>{event.ticketTypes.map((t) => (
-          <li key={t.id}>
-            <div className={tix.ticket}>
-              <div className={tix.body}>
-                <h2>{t.name}</h2>
-                {t.description && <p>{t.description}</p>}
-                <ul className={tix.facts}><li>{n(t.sold)} sold</li><li>{formatInr(t.revenue)} in sales</li><li>{t.quantity === null ? "No limit" : `Up to ${n(t.quantity)} on each date`}</li></ul>
-              </div>
-              <div className={tix.stub}><strong>{t.price ? formatInr(t.price) : "Free"}</strong><small>{t.admits === 1 ? "for 1 person" : `for ${t.admits} people`}</small></div>
-            </div>
-            {open && (
-              <details className={site.edit}>
-                <summary>Edit {t.name}</summary>
-                <ActionForm action={act.updateTicketTypeAction} id={t.id} submit="Save ticket" small className={site.form}><TicketFields type={t} /></ActionForm>
-                {t.sold ? <p>This ticket has been sold, so it can&apos;t be deleted.</p> : <div className={site.danger}><ActionForm action={act.deleteTicketTypeAction} id={t.id} submit="Delete ticket" plain danger confirm={`Delete ${t.name}?`} /></div>}
-              </details>
-            )}
-          </li>
-        ))}</ul>
-      ) : <p className={b.note}>No tickets yet. {open && "Add the first one below."}</p>}
-      {open && (
-        <div className={site.last}>
-          <Part id="add" title="Add a ticket" text="New prices apply to new bookings only.">
-            <ActionForm action={act.addTicketTypeAction} id={event.id} submit="Add ticket" small clear className={site.form}><TicketFields /></ActionForm>
-          </Part>
-        </div>
-      )}
-    </>
-  );
+  const { next, all } = datesOf(event);
+  return <LiveTickets event={event} open={open} start={next || all[0] || ""} />;
 }
 
 /* ---------- Details ---------- */

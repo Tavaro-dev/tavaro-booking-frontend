@@ -59,7 +59,7 @@ export async function cancelOrderAction(token: string) {
 export async function payTestAction(token: string) {
   if ((await paymentProvider()) !== "test") throw new Error("Test payments are off");
   const order = await getOrder(String(token));
-  if (order?.provider !== "test" || !order.providerOrderId) return;
+  if (order?.provider !== "test") return;
   await payTest(String(token));
 }
 
