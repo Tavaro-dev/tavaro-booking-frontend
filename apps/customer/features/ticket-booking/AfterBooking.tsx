@@ -26,7 +26,7 @@ export function AfterBooking({ token, list, given, note }: { token: string; list
       <Questions list={list} given={given} />
       {said?.error && <div className="checkout-error" role="alert"><p>{said.error}</p></div>}
       {said && !said.error && <p role="status">Thank you. Your answers are saved.</p>}
-      <div className="step-actions"><button type="submit" className="btn solid" disabled={busy}>{busy ? "Saving..." : "Send Answers"}</button></div>
+      <div className="step-actions"><button type="submit" className="btn solid" disabled={busy}>{busy ? "Saving..." : "Send answers"}</button></div>
     </form>
   );
 }

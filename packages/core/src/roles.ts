@@ -1,4 +1,4 @@
-import type { Role } from "@tavaro/core/rules";
+import type { Role } from "./rules";
 
 export const ROLES: Record<Role, string> = { admin: "Admin", organizer: "Organizer", gate: "Gate" };
 /** What each role can open. It matches the requireStaff checks on the pages, and the scanner app lets every role in. */

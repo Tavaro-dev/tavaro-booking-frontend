@@ -65,23 +65,7 @@
 
 :global([data-theme="dark"]) .page { --error: #ffb4ab; }
 
-.nav { display: flex; align-items: center; gap: 12px clamp(14px, 2.4vw, 30px); flex-wrap: wrap; justify-content: flex-end; font-size: 13px; }
-
-
-/* Header links, as on the Tavaro site: small spaced capitals. The current page is gold with a bar; Sign out is an outlined button. */
-.navlink { position: relative; padding-block: 12px; font-size: 11.5px; letter-spacing: 0.16em; text-transform: uppercase; transition: color 0.3s; }
-
-.navlink:hover { color: var(--accent-ink); }
-
-.navlink[aria-current="page"] { color: var(--accent-ink); }
-
-.navlink[aria-current="page"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: 4px; height: 2px; background: var(--gold); }
-
-.nav .link { padding: 8px 14px; border: 1px solid var(--surface-line); font-size: 11.5px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--on-surface); text-decoration: none; transition: border-color 0.3s, color 0.3s; }
-
-.nav .link:hover { border-color: var(--gold); color: var(--accent-ink); }
-
-/* CRM frame: sidebar beside the content on wide screens; on phones a full-screen menu stands in for it. */
+/* The staff frame: sidebar beside the content on wide screens; on phones a full-screen menu stands in for it. */
 .frame { display: block; }
 
 .side { display: none; }
@@ -91,8 +75,6 @@
 /* Phones and tablets: a slim fixed bar with the menu button, in place of the full navigation. */
 @media (max-width: 959px) {
   .page { padding-top: 88px; }
-
-  .wide { display: none; }
 }
 
 @media (min-width: 960px) {
@@ -112,10 +94,6 @@
   .content > :global(.container) { padding-inline: clamp(24px, 3vw, 48px); }
 
   .frame:has([data-collapsed]) .content { margin-left: 68px; }
-}
-
-@media (max-width: 959px) {
-  .nav { overflow-x: auto; scrollbar-width: none; }
 }
 
 /* Dashboard and customers (dummy data for now). */

@@ -20,7 +20,7 @@ async function photo(form: FormData): Promise<org.Photo> {
   return { bytes: new Uint8Array(await file.arrayBuffer()) };
 }
 
-/** The one sign in for all staff. Door staff go to the scanner, and so does anyone who came from it. */
+/** The one sign in for all staff. Door staff go to the scanner, everyone else to the dashboard. */
 export async function signInAction(_: Result, form: FormData): Promise<Result> {
   const session = await signIn(text(form, "email"), text(form, "password"));
   if (!session) return { error: "That email and password don't match. After five wrong tries, wait 15 minutes." };
@@ -32,7 +32,7 @@ export async function signInAction(_: Result, form: FormData): Promise<Result> {
     name: "tavaro_staff_rt", path: COOKIE_SCOPE.path, domain: COOKIE_SCOPE.domain, value: session.refresh, httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", expires: session.expires,
   });
   const staff = await getStaff(session.token);
-  redirect(staff?.role === "gate" || text(form, "to") === "scanner" ? SCANNER_URL : "/dashboard");
+  redirect(staff?.role === "gate" ? SCANNER_URL : "/dashboard");
 }
 
 export async function signOutAction() {
@@ -115,6 +115,12 @@ export async function saveLiveTicketAction(eventId: string, ticketId: string, in
     return ticketId ? "Saved." : "Ticket added.";
   });
 }
+export async function saveFormAction(eventId: string, input: unknown): Promise<Result> {
+  return run(async (me) => (await org.saveForm(me.id, String(eventId), input), "Updated."));
+}
+export async function saveCustomerNoteAction(_: Result, form: FormData) {
+  return run(async (me) => (await org.saveCustomerNote(me.id, id(form), text(form, "note")), "Note saved."));
+}
 export async function deleteTicketTypeAction(_: Result, form: FormData) {
   return run(async (me) => (await org.deleteTicketType(me.id, id(form)), "Deleted."));
 }
@@ -129,6 +135,9 @@ export async function guestListsAction(eventId: string, change: ListChange) {
 export async function cancelBookingAction(_: Result, form: FormData) {
   return run(async (me) => (await org.cancelBooking(me.id, id(form)), "Cancelled."));
 }
+export async function sendTicketsAction(_: Result, form: FormData) {
+  return run(async (me) => (await org.sendTickets(me.id, id(form)), "Tickets sent."));
+}
 export async function markRefundedAction(_: Result, form: FormData) {
   return run(async (me) => (await org.markRefunded(me.id, id(form)), "Marked as refunded."));
 }
@@ -138,6 +147,9 @@ export async function addStaffAction(_: Result, form: FormData) {
     const password = await org.addStaff(me.id, Object.fromEntries(form));
     return `Added. Their first password is ${password} — copy it now, it won't be shown again. Ask them to change it.`;
   }, "admin");
+}
+export async function resetStaffPasswordAction(_: Result, form: FormData) {
+  return run(async () => `New password: ${await org.resetStaffPassword(id(form))} — copy it now, it won't be shown again. Ask them to change it.`, "admin");
 }
 export async function setStaffActiveAction(_: Result, form: FormData) {
   return run(async (me) => (await org.setStaffActive(me.id, id(form), text(form, "active") === "yes"), "Saved."), "admin");

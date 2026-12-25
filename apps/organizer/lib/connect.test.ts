@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { BuiltEventSchema } from "@tavaro/core/offer";
+import { BuiltEventSchema, FormSchema } from "@tavaro/core/offer";
 import type { Draft } from "../components/EventBuilder.tsx";
 import * as C from "./connect.ts";
 import { EMPTY } from "./draft.ts";
@@ -78,3 +78,13 @@ test("a change after publishing is noticed, saving it is not", () => {
 });
 
 test("what guests don't get yet is said", () => assert.deepEqual(C.notYet(event({ setup: { ...setup, qr: "24" } })).map((x) => x.split(".")[0]), ["QR codes sent later"]));
+
+test("a live event's order form opens as it was sent", () => {
+  const form = { who: "each" as const, canEdit: false, minutes: "20", note: "Names as on ID.", questions: [
+    { ...newQuestion("Meal"), kind: "one" as const, choices: ["Veg", "Jain"], required: true, when: "before" as const },
+    { ...newQuestion("Table"), all: false, to: ["b"] },
+  ] };
+  const sent = toWire(C.formOf(form));
+  assert.deepEqual(FormSchema.parse(sent), sent);
+  assert.deepEqual(C.formFrom(sent), form);
+});

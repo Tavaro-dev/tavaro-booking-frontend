@@ -1,6 +1,6 @@
 /** Organizer dashboard actions through booking-backend. */
 import { staffApi } from "./api.ts";
-import { BuiltEventSchema, TicketRulesSchema } from "./offer.ts";
+import { BuiltEventSchema, FormSchema, TicketRulesSchema, type FormSettings } from "./offer.ts";
 import { OrderError } from "./orders.ts";
 import {
   EventInputSchema,
@@ -50,6 +50,10 @@ export async function saveBuiltEvent(_staffId: string, input: unknown, photo: Ph
   form.set("payload", JSON.stringify(built));
   form.set("photo", new Blob([Uint8Array.from(photo.bytes)]), "photo");
   return staffApi("/store/manage/built", { method: "POST", body: form });
+}
+
+export async function saveForm(_staffId: string, id: string, input: unknown) {
+  await staffApi(`/store/manage/events/${encodeURIComponent(id)}/form`, { method: "PATCH", body: JSON.stringify(read(FormSchema, input)) });
 }
 
 export async function publishEvent(_staffId: string, id: string) {
@@ -108,6 +112,10 @@ export async function cancelBooking(_staffId: string, orderId: string) {
   await staffApi(`/store/manage/bookings/${orderId}/cancel`, { method: "POST" });
 }
 
+export async function sendTickets(_staffId: string, orderId: string) {
+  await staffApi(`/store/manage/bookings/${orderId}/tickets`, { method: "POST" });
+}
+
 export async function markRefunded(_staffId: string, orderId: string) {
   await staffApi(`/store/manage/bookings/${orderId}/refunded`, { method: "POST" });
 }
@@ -145,7 +153,7 @@ export type EventAdmin = {
   about: string;
   imageId: string | null;
   imageAlt: string;
-  settings?: { gstRate: number; gstin: string; gstMode: "add" | "include"; gstExempt: boolean };
+  settings: { gstRate: number; gstin: string; gstMode: "add" | "include"; gstExempt: boolean } & FormSettings;
   slots: { id: string; startsAt: Date; capacity: number; sold: number; arrived: number; held: number; revenue: number }[];
   ticketTypes: (TicketType & { sold: number; revenue: number })[];
 };
@@ -170,6 +178,10 @@ export type Booking = {
   name: string;
   email: string;
   phone: string;
+  address: string;
+  city: string;
+  state: string;
+  postal: string;
   total: number;
   people: number;
   arrived: number;
@@ -177,26 +189,44 @@ export type Booking = {
   paidAt: Date;
   tickets: string;
   paymentId: string;
+  /** online, one of PAID_BY, offline when nobody recorded how, or empty for a free booking. */
+  paidBy: string;
   extras: { name: string; price: number; count: number }[];
-  answers: { n: number; question: string; value: string }[];
+  answers: { id: string; n: number; question: string; value: string }[];
   discount: number;
   fee: number;
 };
 
+const booking = <B extends Booking>(row: B): B => ({
+  ...row,
+  code: row.code ?? "",
+  name: row.name ?? "",
+  email: row.email ?? "",
+  phone: row.phone ?? "",
+  address: row.address ?? "",
+  city: row.city ?? "",
+  state: row.state ?? "",
+  postal: row.postal ?? "",
+  paidBy: row.paidBy ?? "",
+  startsAt: asDate(row.startsAt)!,
+  paidAt: asDate(row.paidAt) ?? new Date(0),
+});
+
 export async function listBookings(eventId: string, search = "", _limit = 100_000): Promise<Booking[]> {
-  const rows = await staffApi<Booking[]>(
+  return (await staffApi<Booking[]>(
     `/store/manage/events/${encodeURIComponent(eventId)}/bookings${search ? `?q=${encodeURIComponent(search)}` : ""}`,
-  );
-  return rows.map((row) => ({
-    ...row,
-    code: row.code ?? "",
-    name: row.name ?? "",
-    email: row.email ?? "",
-    phone: row.phone ?? "",
-    startsAt: asDate(row.startsAt)!,
-    paidAt: asDate(row.paidAt) ?? new Date(0),
-  }));
+  )).map(booking);
 }
+
+/** What the team wrote about whoever made this booking. */
+export const getCustomerNote = async (bookingId: string) => (await staffApi<{ note: string }>(`/store/manage/bookings/${encodeURIComponent(bookingId)}/customer-note`)).note;
+
+export async function saveCustomerNote(_staffId: string, bookingId: string, note: string) {
+  await staffApi(`/store/manage/bookings/${encodeURIComponent(bookingId)}/customer-note`, { method: "PUT", body: JSON.stringify({ note }) });
+}
+
+/** The bookings of all your events, newest first. */
+export const listAllBookings = async () => (await staffApi<(Booking & { event: string; eventId: string })[]>("/store/manage/bookings")).map(booking);
 
 export type GuestList = {
   id: string;
@@ -231,6 +261,10 @@ export type GuestList = {
     paidAt: string | null;
     status: "unpaid" | "paid" | "late" | "cancelled" | null;
     payUrl: string;
+    tickets: string;
+    paidBy: string;
+    /** The date their tickets are for. Null once the booking is gone. */
+    startsAt: string | null;
   }[];
 };
 
@@ -255,6 +289,11 @@ export async function addStaff(_byId: string | null, input: unknown): Promise<st
     body: JSON.stringify(person),
   });
   return data.password;
+}
+
+/** Gives a team member a new password and returns it. The old one stops working. */
+export async function resetStaffPassword(id: string): Promise<string> {
+  return (await staffApi<{ password: string }>(`/store/staff/${id}/password`, { method: "POST" })).password;
 }
 
 export async function setStaffActive(_byId: string, id: string, active: boolean) {

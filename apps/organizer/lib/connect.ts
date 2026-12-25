@@ -1,8 +1,8 @@
-import type { BuiltEvent } from "@tavaro/core/offer";
+import type { BuiltEvent, FormSettings } from "@tavaro/core/offer";
 import { tidyGstin, waysOn } from "./tax.ts";
 import type { Draft } from "../components/EventBuilder.tsx";
 import { addDays, datesOf, endAt, startAt } from "./dates.ts";
-import { hasChoices } from "./options.ts";
+import { hasChoices, type Options } from "./options.ts";
 import { blockers, takesMoney, type Blocker } from "./publish.ts";
 import * as T from "./tickets.ts";
 
@@ -36,6 +36,16 @@ const paise = (rupees: string) => Math.round(Number(rupees || 0) * 100);
 const span = (x: { from: string; to: string }) => ({ from: x.from, to: x.to });
 const perBooking = (x: { min: string; max: string }) => ({ min: Number(x.min), max: Number(x.max) });
 
+/** The order form as the booking system keeps it, and back. */
+export const formOf = (form: Options["form"]): FormSettings => ({
+  minutes: Number(form.minutes), formNote: form.note, each: form.who === "each", canEdit: form.canEdit,
+  questions: form.questions.map((q) => ({ id: q.id, text: q.text, kind: q.kind, choices: hasChoices(q.kind) ? q.choices : [], required: q.required, when: q.when, to: q.all ? null : q.to })),
+});
+export const formFrom = (s: FormSettings): Options["form"] => ({
+  minutes: String(s.minutes), note: s.formNote, who: s.each ? "each" : "buyer", canEdit: s.canEdit,
+  questions: s.questions.map(({ to, ...q }) => ({ ...q, all: !to, to: to ?? [] })),
+});
+
 /** Everything but dates and tickets. Discounts, add-ons and questions point at tickets by the builder's ids, sent along as each ticket's key. */
 function settingsOf(d: Draft): BuiltEvent["settings"] {
   const { setup: s, pub: p, options: { form, confirm, tax } } = d;
@@ -43,8 +53,7 @@ function settingsOf(d: Draft): BuiltEvent["settings"] {
     access: p.access, password: p.access === "password" ? p.password : "", organizer: p.organizer, kind: p.kind, tags: p.tags, pin: p.pin,
     ...(takesMoney(d) && { refundDays: p.refunds === "yes" ? Number(p.refundDays) : null }),
     link: d.where === "online" ? d.link.trim() : "", showLeft: s.showLeft, button: s.button, endedNote: s.endedNote, gstin: tax.on ? tidyGstin(tax.gstin) : "", gstRate: tax.on ? Number(tax.rate) || 0 : 0, gstMode: tax.mode, gstExempt: tax.exempt,
-    minutes: Number(form.minutes), formNote: form.note, each: form.who === "each", canEdit: form.canEdit,
-    questions: form.questions.map((q) => ({ id: q.id, text: q.text, kind: q.kind, choices: hasChoices(q.kind) ? q.choices : [], required: q.required, when: q.when, to: q.all ? null : q.to })),
+    ...formOf(form),
     done: [confirm.page.trim(), confirm.email.trim()].filter(Boolean).join("\n\n"), // no emails yet, so the booking page says both
     addons: s.addons.filter((a) => !a.hidden).map((a) => ({ id: a.id, name: a.name, description: a.description, note: a.note, price: paise(a.price), quantity: Number(a.quantity), needs: a.needs, ...perBooking(a), ...span(a) })),
     donations: s.donations.map((x) => ({ id: x.id, name: x.name, description: x.description, amount: paise(x.amount), fixed: x.mode === "fixed", ...span(x) })),

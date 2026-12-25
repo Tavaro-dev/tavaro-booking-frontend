@@ -39,11 +39,39 @@
 
 .page .holder p { margin-top: 14px; }
 
+/* ---------- One part of a settings page: what it is on the left, the controls on the right ---------- */
+
+.part { container-type: inline-size; display: grid; gap: 24px; padding: 38px 0; border-bottom: 1px solid var(--surface-line); }
+
+.part:last-of-type { border-bottom: 0; }
+
+.part > * { min-width: 0; }
+
+.part > header h2 { font-size: 26px; line-height: 1.15; }
+
+.part > header p { max-width: 52ch; margin-top: 10px; font-size: 14px; line-height: 1.55; color: var(--on-surface-muted); }
+
+@media (min-width: 1200px) { .part { gap: 56px; grid-template-columns: 270px minmax(0, 1fr); } }
+
+.part > div { container-type: inline-size; }
+
+.part :is(a, button):focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
 /* ---------- Password ---------- */
 
 .form { display: grid; gap: 20px; }
 
 .form > * { min-width: 0; }
+
+.field { display: grid; gap: 6px; font-size: 14px; color: var(--on-surface-muted); }
+
+.field input { width: 100%; padding: 12px 14px; border: 1px solid var(--surface-line); background: transparent; color: var(--on-surface); font: inherit; font-size: 15px; }
+
+.field input:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
+
+.check { display: flex; align-items: center; gap: 12px; padding: 4px 0; font-size: 15px; cursor: pointer; }
+
+.check input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--gold); }
 
 @container (min-width: 600px) {
   .form { grid-template-columns: repeat(2, minmax(0, 1fr)); }

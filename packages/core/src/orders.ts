@@ -31,8 +31,9 @@ export async function setProviderOrder(_orderId: string, _providerOrderId: strin
   // booking-backend opens the provider order when the hold is placed.
 }
 
-export async function cancelOrder(token: string) {
-  await api("/store/orders/current/cancel", { method: "POST", headers: { "x-order-token": token } });
+/** The order as it now stands: a payment can land just before the cancelling. */
+export async function cancelOrder(token: string): Promise<OrderView> {
+  return api("/store/orders/current/cancel", { method: "POST", headers: { "x-order-token": token } });
 }
 
 export async function confirmPayment(_payment: { provider: Provider; providerOrderId: string; paymentId: string; amount: number }) {
@@ -73,8 +74,8 @@ export async function payTest(token: string) {
   await api("/store/orders/current/pay-test", { method: "POST", headers: { "x-order-token": token } });
 }
 
-export async function verifyPay(token: string, razorpay_order_id: string, razorpay_payment_id: string, razorpay_signature: string) {
-  await api("/store/orders/current/verify", {
+export async function verifyPay(token: string, razorpay_order_id: string, razorpay_payment_id: string, razorpay_signature: string): Promise<OrderView> {
+  return api("/store/orders/current/verify", {
     method: "POST",
     headers: { "x-order-token": token },
     body: JSON.stringify({ razorpay_order_id, razorpay_payment_id, razorpay_signature }),

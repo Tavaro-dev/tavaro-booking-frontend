@@ -3,11 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { isOn } from "@tavaro/ui/NavLink";
-import { ThemeToggle } from "@tavaro/ui/ThemeToggle";
-import type { Role } from "@tavaro/core/rules";
-import { ROLES } from "@/lib/roles";
-import { signOutAction } from "@/app/actions";
+import { isOn } from "./PhoneMenu";
+import { ThemeToggle } from "./ThemeToggle";
 import styles from "./sidebar.module.css";
 
 const I = {
@@ -23,27 +20,13 @@ const I = {
   collapse: <path d="M14 6l-6 6 6 6" />,
 };
 
-type Item = { href: string; label: string; icon: keyof typeof I; also?: string[] };
-
-/** The main pages, grouped by job: today, the events and their people, the money, and setup. Account has its own place in each menu. */
-export const groups = (admin: boolean): Item[][] => [
-  [{ href: "/dashboard", label: "Dashboard", icon: "dashboard" }],
-  [
-    { href: "/", label: "Events", icon: "events", also: ["/events"] },
-    { href: "/bookings", label: "Bookings", icon: "bookings" },
-    { href: "/customers", label: "Customers", icon: "customers" },
-    { href: "/organizers", label: "Organizers", icon: "organizers" },
-  ],
-  [
-    { href: "/finance", label: "Finance", icon: "finance" },
-    { href: "/reports", label: "Reports", icon: "reports" },
-  ],
-  admin ? [{ href: "/settings", label: "Settings", icon: "settings", also: ["/staff"] }] : [],
-];
+export type Item = { href: string; label: string; icon: keyof typeof I; also?: string[] };
+export type Menu = { app: string; staff: { name: string; role: string }; groups: Item[][]; signOut: () => Promise<void> };
 
 const initials = (name: string) => name.split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase();
 
-export function Sidebar({ name, role }: { name: string; role: Role }) {
+/** The menu beside the page in the organizer and the scanner. Each app gives its own links, in groups; the last group sits at the bottom. */
+export function Sidebar({ app, staff: { name, role }, groups, signOut }: Menu) {
   const path = usePathname();
   const [collapsed, setCollapsed] = useState(false);
   useEffect(() => {
@@ -54,13 +37,13 @@ export function Sidebar({ name, role }: { name: string; role: Role }) {
   return (
     <div className={styles.bar} data-collapsed={collapsed ? "" : undefined}>
       <div className={styles.top}>
-        <Link href="/" className={styles.brand} aria-label="Tavaro Organizer home"><span className="logo-art" aria-hidden="true" /></Link>
+        <Link href="/" className={styles.brand} aria-label={`Tavaro ${app} home`}><span className="logo-art" aria-hidden="true" /></Link>
         <button type="button" className={styles.fold} onClick={flip} aria-expanded={!collapsed} aria-label={collapsed ? "Expand menu" : "Collapse menu"} title={collapsed ? "Expand menu" : "Collapse menu"}>
           <svg viewBox="0 0 24 24" aria-hidden="true">{I.collapse}</svg>
         </button>
       </div>
       <nav aria-label="Main">
-        {groups(role === "admin").map((g, n) => (
+        {groups.map((g, n) => (
           <div key={n} className={styles.group}>
             {g.map((i) => (
               <Link key={i.href} href={i.href} className={styles.item} aria-current={isOn(path, i.href, i.also) ? "page" : undefined} aria-label={i.label} title={collapsed ? i.label : undefined}>
@@ -74,10 +57,10 @@ export function Sidebar({ name, role }: { name: string; role: Role }) {
       <div className={styles.foot}>
         <Link href="/account" className={styles.pass} aria-current={isOn(path, "/account") ? "page" : undefined} aria-label={`Your account, ${name}`} title={collapsed ? "Your account" : undefined}>
           <span className={styles.stub} aria-hidden="true">{initials(name)}</span>
-          <span className={styles.who}><strong>{name}</strong><span>{ROLES[role]}</span></span>
+          <span className={styles.who}><strong>{name}</strong><span>{role}</span></span>
         </Link>
         <div className={styles.tools}>
-          <form action={signOutAction}>
+          <form action={signOut}>
             <button type="submit" className={styles.item} aria-label="Sign out" title={collapsed ? "Sign out" : undefined}>
               <svg viewBox="0 0 24 24" aria-hidden="true">{I.out}</svg><span className={styles.text}>Sign out</span>
             </button>

@@ -1,10 +1,11 @@
 import type { Draft } from "../components/EventBuilder.tsx";
+import type { Booking } from "@tavaro/core/organizer";
 import { GUESTS_READY } from "@tavaro/core/rules";
 import { allPlaces, datesOf, endOf } from "./dates.ts";
 import { totals } from "./guests.ts";
 import { daysTo } from "./home.ts";
 import { blockers, startOf, stateOf } from "./publish.ts";
-import { showTime } from "./tickets.ts";
+import { indiaAt, showTime } from "./tickets.ts";
 
 /** One event on the Events page. `start` is India time, `YYYY-MM-DDTHH:mm`, or empty. Revenue is in paise. */
 export type Row = {
@@ -43,8 +44,10 @@ export function siteMenu(id: string, status: Row["status"]): Shortcut[] {
   const page = `/events/${id}`;
   const all: (Shortcut | false)[] = [
     status !== "draft" && ["Bookings and attendees", `${page}/bookings`],
+    status !== "draft" && ["Answers", `${page}?tab=answers`],
     GUESTS_READY && status !== "cancelled" && ["Guest lists", `${page}/guest-lists`],
     ["Dates", `${page}?tab=dates`], ["Tickets", `${page}?tab=tickets`],
+    status !== "cancelled" && ["Order form", `${page}?tab=form`],
     status !== "cancelled" && ["Event details", `${page}?tab=details`],
   ];
   return all.filter((x) => x !== false);
@@ -76,6 +79,10 @@ export function ofDraft(d: Draft, now: string): Row | null {
 const bit = (at: string, o: Intl.DateTimeFormatOptions) => new Date(`${at}:00Z`).toLocaleDateString("en-IN", { timeZone: "UTC", ...o });
 /** A date in the pieces a page sets in different sizes. */
 export const dateParts = (at: string) => ({ day: bit(at, { day: "numeric" }), month: bit(at, { month: "long", year: "numeric" }), weekday: bit(at, { weekday: "long" }), time: showTime(at).split(", ").at(-1)! });
+
+/** A booking for the browser: `at` and `paid` are India time, `YYYY-MM-DDTHH:mm`. */
+export type Guest = Omit<Booking, "startsAt" | "paidAt"> & { at: string; paid: string };
+export const guestsOf = <B extends Booking>(list: B[]) => list.map(({ startsAt, paidAt, ...x }) => ({ ...x, at: indiaAt(startsAt.getTime()), paid: indiaAt(paidAt.getTime()) }));
 
 /** "Couple Ticket × 1, Single Ticket × 2" as people say it: "1 Couple Ticket, 2 Single Ticket". */
 export const ticketsText = (list: string) => list.replace(/(^|, )(.+?) × (\d+)(?=, |$)/g, "$1$3 $2");

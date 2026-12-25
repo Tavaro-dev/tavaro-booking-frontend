@@ -1,13 +1,14 @@
 import { listStaff } from "@tavaro/core/organizer";
 import { ActionForm, Field } from "@tavaro/ui/ActionForm";
 import { Paged } from "@/components/Pages";
-import { Part, SettingsTop } from "@/components/Settings";
+import { SettingsTop } from "@/components/Settings";
+import { Part } from "@tavaro/ui/Account";
 import styles from "@/components/settings.module.css";
 import site from "@/components/site.module.css";
 import type { Role } from "@tavaro/core/rules";
-import { CAN, ROLES } from "@/lib/roles";
+import { CAN, ROLES } from "@tavaro/core/roles";
 import { requireStaff } from "@/lib/session";
-import { addStaffAction, setStaffActiveAction } from "../actions";
+import { addStaffAction, resetStaffPasswordAction, setStaffActiveAction } from "../actions";
 
 const ORDER: Role[] = ["organizer", "gate", "admin"];
 
@@ -28,6 +29,9 @@ export default async function StaffPage() {
                 <h3>{s.name}</h3>
                 <p>{ROLES[s.role as Role]}{s.id === me.id && ", you"}{!s.active && ", account closed"}</p>
                 <p>{s.email}</p>
+                {s.id !== me.id && s.active && (
+                  <ActionForm action={resetStaffPasswordAction} id={s.id} submit="New password" plain yes="Make new password" confirm={`Give ${s.name} a new password?\nThe old one stops working and they are signed out everywhere. You'll see the new one here to pass on.`} />
+                )}
                 {s.id !== me.id && (
                   <ActionForm action={setStaffActiveAction} id={s.id} submit={s.active ? "Close account" : "Reopen"} plain confirm={s.active ? `Close ${s.name}'s account?\nThey will be signed out at once.` : undefined}>
                     <input type="hidden" name="active" value={s.active ? "no" : "yes"} />

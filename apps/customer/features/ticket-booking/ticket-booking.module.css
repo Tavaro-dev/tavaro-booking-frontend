@@ -2,134 +2,222 @@
 
 @layer components {
 
-.checkout-demo-notice {
-  margin: 30px 0;
-  padding: 16px 18px;
-  border: 1px solid var(--surface-line);
-  font-size: 12.5px;
-  color: var(--on-surface-muted);
-  line-height: 1.6;
-}
-
-.ticket-confirm { padding: 20px 0 40px; }
-
-.order-summary-title { font-size: 22px; }
-
-.order-summary-when { margin-top: 8px; }
-
-.booking-ref { color: var(--gold); }
-
-.ticket-tabs { margin-bottom: 24px; }
-
-.ticket-line-controls { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-
-.ticket-receipt { max-width: 560px; margin: 0 auto; position: static; }
-
-.ticket-receipt-actions { margin-top: 36px; }
-
-.ticket-receipt-notice { max-width: 560px; margin: 36px auto 0; }
-
-.terms-check { display: flex; gap: 12px; align-items: flex-start; margin-top: 30px; font-size: 13.5px; }
-
-.terms-check input { margin-top: 4px; }
-
-.pay-method { cursor: pointer; }
-
-.pay-method :global(.enhance-item-name),
-.pay-method :global(.enhance-item-desc) { display: block; }
-
-.pay-method input { accent-color: var(--gold); width: 18px; height: 18px; flex-shrink: 0; }
-
-.events-tabs {
-  display: flex;
-  gap: 12px;
-  margin-bottom: 40px;
-  flex-wrap: wrap;
-}
-
-.events-tab {
-  padding: 10px 22px;
-  border: 1px solid var(--surface-line);
-  background: transparent;
-  color: var(--on-surface-muted);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition: border-color 0.3s, background 0.3s, color 0.3s;
-}
-
-.events-tab:hover:not(:global(.active)) {
-  border-color: var(--gold);
-  color: var(--gold);
-}
-
-.events-tab:global(.active) {
-  background: var(--on-surface);
-  border-color: var(--on-surface);
-  color: var(--surface);
-}
-
-.events-tab:disabled { opacity: 0.45; cursor: not-allowed; }
-
+/* The list of events. */
 .event-photo { position: relative; aspect-ratio: 16 / 9; margin-bottom: 22px; overflow: hidden; }
-
 .event-photo img { object-fit: cover; }
-
 .event-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 40px; margin-top: 48px; }
 
-.ticket-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 24px; margin: 48px 0; }
+/* Every step's heading. */
+.title { text-wrap: balance; }
+.when { margin: 12px 0 32px; color: var(--on-surface-muted); font-size: 17px; line-height: 1.6; }
 
-.ticket { padding: 22px; border: 1px solid var(--surface-line); text-align: center; break-inside: avoid; }
+/* Dates and times to choose from. */
+.tabs { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 28px; }
+.tabs button { min-height: 48px; padding: 10px 18px; border: 1px solid var(--edge); border-radius: var(--radius); background: var(--box); color: var(--on-surface); font-size: 15px; }
+.tabs button:hover:not(:disabled) { border-color: var(--go); }
+.tabs button[aria-pressed="true"] { border-color: var(--go); background: var(--go); color: var(--go-ink); font-weight: 600; }
+.tabs button:focus-visible { outline: 2px solid var(--go); outline-offset: 3px; }
+.tabs button:disabled { opacity: 0.5; cursor: not-allowed; }
 
-/* A QR needs dark squares on white with a clear edge, whatever the theme. */
-.ticket img { width: 100%; max-width: 220px; margin: 14px auto; padding: 10px; background: #fff; }
+/* One thing to buy: what it is, then its price and how many. */
+.row { display: flex; align-items: center; justify-content: space-between; gap: 16px 28px; margin-top: 14px; padding: 22px 24px; border: 1px solid var(--hair); border-radius: var(--radius); background: var(--box); transition: border-color 0.2s, box-shadow 0.2s; }
+.row[data-picked] { border-color: var(--go); box-shadow: inset 0 0 0 1px var(--go); }
+.what { min-width: 0; }
+.what h2 { font-family: var(--font-display); font-size: 22px; line-height: 1.25; overflow-wrap: anywhere; }
+.what > p { max-width: 56ch; margin-top: 6px; color: var(--on-surface-muted); font-size: 14px; line-height: 1.55; }
+.what > button { margin-top: 10px; }
+.side { flex: none; display: flex; min-height: 48px; align-items: center; gap: 24px; }
+.price { min-width: 56px; font-size: 18px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.price s { color: var(--on-surface-muted); font-weight: 400; }
 
-.ticket-code { font-size: 13px; letter-spacing: 0.08em; font-variant-numeric: tabular-nums; }
+.qty.qty { gap: 0; padding: 0; border-color: var(--edge); border-radius: var(--radius); background: var(--surface); font-size: 16px; font-weight: 600; }
+.qty.qty button { width: 46px; height: 46px; padding: 0; font-size: 21px; }
+.qty.qty button:hover:not(:disabled) { background: color-mix(in srgb, var(--on-surface) 8%, transparent); }
+.qty.qty button:disabled { opacity: 0.35; cursor: not-allowed; }
+.qty.qty button:focus-visible { outline: 2px solid var(--go); outline-offset: -3px; }
+.qty.qty > span { min-width: 30px; text-align: center; font-variant-numeric: tabular-nums; }
 
-/* In the PDF: a maroon ticket with its QR on a white stub. */
-@media print {
-  .ticket-confirm.ticket-confirm { max-width: none; padding: 0; text-align: left; }
-  .ticket-confirm > :global(.eyebrow) { display: none; }
-  .ticket-confirm > * { margin-inline: 0; max-width: none; }
-  .ticket-grid.ticket-grid { grid-template-columns: 1fr; gap: 16px; margin: 24px 0; }
-  .ticket-receipt.ticket-receipt { max-width: none; padding: 20px 24px; border: 1px solid var(--surface-line); break-inside: avoid; }
-  .ticket.ticket {
-    position: relative; display: grid; align-content: center; min-height: 192px; padding: 0 190px 0 0; border: 1px solid var(--brand-maroon);
-    background: var(--brand-maroon); text-align: left; -webkit-print-color-adjust: exact; print-color-adjust: exact;
-  }
-  .ticket > p { margin: 0; padding: 0 28px; font-size: 13px; line-height: 1.7; color: #f7f2e7; }
-  .ticket > p:first-child { padding-bottom: 8px; font-size: 27px; line-height: 1.2; }
-  .ticket > .ticket-code { padding-top: 10px; color: #e3c98f; }
-  .ticket.ticket img { position: absolute; inset: 0 0 0 auto; width: 190px; margin: 0; padding: 16px; border-left: 2px dashed var(--brand-maroon); }
-}
+/* What most guests don't need stays folded. */
+.more { margin-top: 32px; border-bottom: 1px solid var(--hair); }
+.more > * { margin: 0; border-top: 1px solid var(--hair); }
+.more summary { display: flex; align-items: center; justify-content: space-between; min-height: 54px; font-size: 15px; font-weight: 600; cursor: pointer; list-style: none; }
+.more summary::-webkit-details-marker { display: none; }
+.more summary::after { content: "+"; font-size: 21px; font-weight: 400; }
+.more [open] > summary::after { content: "\2212"; }
+.more summary:focus-visible { outline: 2px solid var(--go); outline-offset: 2px; }
+.more details > p { max-width: 68ch; padding-bottom: 18px; color: var(--on-surface-muted); font-size: 15px; line-height: 1.65; white-space: pre-line; }
 
-.about { margin: 26px 0 30px; padding: 16px 18px; border: 1px solid var(--surface-line); }
-.about summary { cursor: pointer; font-weight: 600; }
-.about p { margin-top: 12px; line-height: 1.65; white-space: pre-line; }
-
-.code { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px; margin-top: 30px; }
-.code > :global(.field) { flex: 0 1 260px; margin: 0; }
+.code { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 4px 0 20px; font-size: 15px; }
+p.code { padding-block: 16px; }
+.code > :global(.field) { flex: 0 1 280px; }
+.code > :global(.btn) { min-height: 50px; }
 .code > [role="alert"] { flex-basis: 100%; color: var(--danger); font-size: 14px; }
+.code > [role="alert"]:empty { display: none; }
+
+.sum { margin-left: 10px; padding-left: 20px; border-left: 1px solid color-mix(in srgb, currentColor 40%, transparent); font-variant-numeric: tabular-nums; }
+
+/* The ticket beside each step. Paper and maroon in both themes, like the one it becomes. */
+.pass { overflow: hidden; border-radius: var(--radius); background: var(--brand-maroon); color: #f7f2e7; box-shadow: 0 18px 40px -22px rgb(40 8 18 / 0.55); }
+.pass .event-photo { aspect-ratio: 2 / 1; margin: 0; }
+.passFace { padding: 20px 28px 24px; font-size: 15px; line-height: 1.6; }
+.passFace h2 { margin-bottom: 8px; font-family: var(--font-display); font-size: 32px; line-height: 1.15; overflow-wrap: anywhere; }
+.passFace p { color: #e9dccb; }
+/* As tall as it is with a first ticket and its fee, so adding one doesn't stretch it. */
+.passStub { position: relative; display: flex; flex-direction: column; min-height: 179px; padding: 18px 28px; border-top: 2px dashed var(--brand-maroon); background: #fffdf8; color: #1d1512; font-size: 15px; }
+.passStub .sums { flex: 1; display: flex; flex-direction: column; }
+.passStub .sums div { padding: 3px 0; }
+.passStub .sums div:last-child { margin-top: auto; padding: 10px 0 0; }
+.passStub .sums div:nth-last-child(2) { margin-bottom: 9px; }
+.passStub .terms { margin-top: 6px; }
+
+/* Where a ticket tears: a notch at each end. */
+.passStub::before, .passStub::after, .ticket::before, .ticket::after { content: ""; position: absolute; width: 22px; height: 22px; border-radius: 50%; background: var(--surface); }
+.passStub::before { top: -12px; left: -11px; }
+.passStub::after { top: -12px; right: -11px; }
+
+.sums { margin: 0; }
+.sums div { display: flex; justify-content: space-between; gap: 20px; padding: 7px 0; font-size: 15px; line-height: 1.5; }
+.sums dt { min-width: 0; overflow-wrap: anywhere; }
+.sums dd { flex: none; margin: 0; font-variant-numeric: tabular-nums; }
+.sums div:last-child { align-items: baseline; margin-top: 10px; padding: 14px 0 0; border-top: 1px solid #d9c9a8; font-family: var(--font-display); font-size: 25px; }
+.terms { margin-top: 12px; color: #6c6353; font-size: 13px; line-height: 1.55; }
+
+/* Details, kept to about one screen: name and email, phone and address, then the rest of the address. */
+.fields { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 11px 20px; margin-top: 26px; }
+.fields > * { grid-column: span 2; }
+.fields > [data-size="half"] { grid-column: span 3; }
+.fields > [data-size="long"] { grid-column: span 4; }
+.details .fields > * { gap: 5px; }
+.details .bar { margin-top: 18px; }
+.details.details :global(.order-summary-label) { margin: 12px 0 10px; }
+@media (max-width: 640px) {
+  .fields { column-gap: 14px; }
+  .fields > *, .fields > [data-size] { grid-column: 1 / -1; }
+  .fields > :nth-last-child(-n + 3) { grid-column: span 3; }
+}
+/* The empty line is for an error: without it the button would jump away from a click. */
+.help { min-height: 20px; color: var(--on-surface-muted); font-size: 13px; line-height: 1.5; }
+.fix { display: none; color: var(--danger); }
+input:user-invalid + .help > * { display: none; }
+input:user-invalid + .help > .fix { display: block; }
 
 .gate { max-width: 480px; }
+.gate :global(.field) { margin-top: 28px; }
+.amount { max-width: 220px; margin-top: 14px; }
+.amount span { font-size: 13px; }
 
-.amount { max-width: 220px; margin-top: 12px; }
-.amount span { font-size: 13px; opacity: 0.75; }
+.pick.pick { display: flex; flex-direction: row; align-items: flex-start; gap: 12px; color: inherit; font-size: 15px; font-weight: 400; }
+.pick.pick input { flex: none; width: 20px; height: 20px; margin-top: 1px; accent-color: var(--go); }
+.picks { display: grid; gap: 12px; margin: 0; padding: 0; border: 0; }
+.picks legend { margin-bottom: 12px; padding: 0; font-size: 14px; font-weight: 600; }
 
-.pick.pick { color: inherit; display: flex; align-items: flex-start; gap: 12px; font-size: 15px; letter-spacing: normal; text-transform: none; }
-.pick.pick input { flex: none; width: 18px; height: 18px; margin-top: 2px; accent-color: var(--gold); }
-.picks { display: grid; gap: 10px; margin: 0; padding: 0; border: 0; }
-.picks legend { margin-bottom: 10px; padding: 0; font-size: 14px; }
+/* Payment: the time left is the one thing to notice. */
+.held { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-top: 24px; padding: 20px 24px; border: 1px solid var(--hair); border-radius: var(--radius); background: var(--box); font-size: 16px; line-height: 1.5; }
+.held .hold { color: var(--go); font-family: var(--font-display); font-size: 44px; line-height: 1; font-variant-numeric: tabular-nums; }
+.held[data-soon] { border-color: var(--danger); }
+.held[data-soon] .hold { color: var(--danger); }
 
-.terms { margin-top: 14px; font-size: 13px; line-height: 1.55; }
+.facts { margin: 20px 0 0; }
+.facts div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 20px; padding: 15px 0; border-bottom: 1px solid var(--hair); font-size: 16px; }
+.facts dt { color: var(--on-surface-muted); }
+.facts dd { margin: 0; overflow-wrap: anywhere; }
 
+.note { max-width: 62ch; margin-top: 22px; color: var(--on-surface-muted); font-size: 14px; line-height: 1.6; }
+
+/* The finished booking. */
+.ref { color: var(--on-surface); white-space: nowrap; }
 .done { white-space: pre-line; }
+.notes { margin-top: 40px; padding-top: 28px; border-top: 1px solid var(--hair); }
+.notes > p + p { margin-top: 10px; }
+.notes > p { line-height: 1.6; }
 
-.notes { max-width: 560px; margin: 0 auto 36px; }
-.notes > p { margin-top: 10px; line-height: 1.6; }
+.ticket-list { display: grid; gap: 24px; margin-top: 32px; }
+/* One ticket at a time, with the edge of the next one showing. */
+.reel { display: flex; gap: 16px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.reel > .ticket { flex: 0 0 calc(100% - 40px); scroll-snap-align: start; scroll-snap-stop: always; }
+.reel:focus-visible { outline: 2px solid var(--go); outline-offset: 4px; }
+@media (prefers-reduced-motion: no-preference) { .reel { scroll-behavior: smooth; } }
+.turn { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; font-size: 15px; font-variant-numeric: tabular-nums; }
 
-.hold { font-variant-numeric: tabular-nums; }
+.ticket {
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 272px; border-radius: var(--radius); background: var(--brand-maroon); color: #f7f2e7; break-inside: avoid;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+.ticket::before { top: -11px; right: 261px; }
+.ticket::after { bottom: -11px; right: 261px; }
+
+.face { position: relative; display: flex; flex-direction: column; min-width: 0; padding: 30px 32px 28px; }
+.face .mark { position: absolute; top: 30px; right: 30px; width: 76px; color: var(--brand-gold); }
+.face h2 { padding-right: 96px; font-family: var(--font-display); font-size: clamp(30px, 3vw, 42px); line-height: 1.12; overflow-wrap: anywhere; }
+.face dl { display: flex; flex-wrap: wrap; gap: 14px 32px; margin: 22px 0; }
+.face dt { color: #dcb98a; font-size: 13px; line-height: 1.5; }
+.face dd { margin: 0; font-size: 16px; line-height: 1.5; overflow-wrap: anywhere; }
+.kind { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 20px; margin-top: auto; padding-top: 16px; border-top: 1px solid rgb(212 163 98 / 0.4); font-size: 15px; font-weight: 600; }
+
+/* A QR needs dark squares on white, whatever the theme. Its white edge is part of the picture. */
+.stub { display: grid; align-content: center; justify-items: center; padding: 12px 20px 18px; border-left: 2px dashed var(--brand-maroon); border-radius: 0 var(--radius) var(--radius) 0; background: #fff; color: #1d1512; font-size: 14px; line-height: 1.55; text-align: center; }
+.stub img { width: 232px; height: auto; }
+.ticket-code { font-size: 14px; font-weight: 600; letter-spacing: 0.05em; font-variant-numeric: tabular-nums; }
+
+.save { display: flex; }
+.save > * { flex: 1 1 auto; }
+.receipt { margin-top: 28px; padding: 28px; border: 1px solid var(--hair); border-radius: var(--radius); background: var(--box); break-inside: avoid; }
+.receipt h2 { margin-bottom: 8px; font-family: var(--font-display); font-size: 25px; line-height: 1.2; }
+.receipt > p { color: var(--on-surface-muted); font-size: 14px; line-height: 1.65; }
+.receipt .terms { color: var(--on-surface-muted); }
+.receipt .sums { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--hair); }
+.receipt .sums div:last-child { border-color: var(--hair); }
+
+/* At the top, clear of the ticket's QR. */
+.paid { position: fixed; inset: 24px 24px auto auto; width: min(380px, calc(100vw - 32px)); margin: 0; padding: 18px 12px 18px 22px; border: 0; border-radius: var(--radius); background: var(--brand-maroon); color: #f7f2e7; box-shadow: 0 14px 36px rgb(0 0 0 / 0.3); font-size: 15px; line-height: 1.5; transition: opacity 0.25s, translate 0.25s; }
+.paid:popover-open { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.paid strong { font-family: var(--font-display); font-size: 22px; line-height: 1.3; }
+.paid button { flex: none; min-height: 44px; margin: -8px 0; padding: 0 10px; border: 0; background: none; color: inherit; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
+@starting-style { .paid:popover-open { opacity: 0; translate: 0 -10px; } }
+@media (prefers-reduced-motion: reduce) { .paid, .row { transition: none; } }
+
+@media (max-width: 640px) {
+  .when { margin-bottom: 24px; }
+  .row { padding: 18px; }
+  .side { flex-direction: column; align-items: flex-end; gap: 10px; }
+  .held { padding: 16px 18px; font-size: 15px; }
+  .held .hold { font-size: 36px; }
+
+  .ticket { grid-template-columns: minmax(0, 1fr); }
+  .ticket::before, .ticket::after { display: none; }
+  .face { padding: 24px 22px 20px; }
+  .face .mark { top: 24px; right: 22px; width: 62px; }
+  .face h2 { padding-right: 76px; }
+  .face dl { margin: 18px 0; }
+  .stub { position: relative; padding: 10px 16px 20px; border-top: 2px dashed var(--brand-maroon); border-left: 0; border-radius: 0 0 var(--radius) var(--radius); }
+  .stub img { width: min(100%, 300px); }
+
+  /* The way forward stays under the thumb while the list scrolls. */
+  .paid { inset: 12px 16px auto; }
+  .bar { position: sticky; bottom: 0; z-index: 2; flex-wrap: nowrap; gap: 10px; margin-inline: -20px; padding: 12px 20px max(12px, env(safe-area-inset-bottom)); border-top: 1px solid var(--hair); background: var(--surface); }
+  .bar :global(.btn.solid) { flex: 1; }
+}
+
+/* Four tickets to an A4 page, each QR 3 cm wide: smaller ones scan slowly at the gate. */
+@media print {
+  .finish.finish { display: block; }
+  .finish h1 { font-size: 30px; }
+  .finish :global(.lede) { margin-top: 6px; font-size: 14px; }
+  .ticket-list { display: grid; gap: 16px; overflow: visible; margin: 16px 0; }
+  .ticket { grid-template-columns: minmax(0, 1fr) 190px; border: 1px solid var(--brand-maroon); border-radius: 0; }
+  .ticket:nth-child(4n):not(:last-child) { break-after: page; }
+  .ticket::before, .ticket::after { display: none; }
+  .face { padding: 14px 24px; }
+  .face h2 { padding: 0; font-size: 25px; }
+  .face dl { flex-wrap: nowrap; gap: 24px; margin: 10px 0; }
+  .face dt { font-size: 10.5px; }
+  .face dd { font-size: 12.5px; }
+  .kind { padding-top: 9px; font-size: 12.5px; }
+  .stub { padding: 2px 10px 8px; }
+  .stub img { width: 160px; }
+  .ticket-code { margin-top: -8px; font-size: 10px; line-height: 1.3; letter-spacing: 0; white-space: nowrap; }
+  .receipt { margin: 0; padding: 20px 24px; border-color: #d9c9a8; }
+  .notes { margin: 0 0 16px; padding: 0; border: 0; }
+}
 
 }

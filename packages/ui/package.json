@@ -4,6 +4,7 @@
   "private": true,
   "exports": {
     "./globals.css": "./src/globals.css",
+    "./account.module.css": "./src/account.module.css",
     "./admin.module.css": "./src/admin.module.css",
     "./layout.module.css": "./src/layout.module.css",
     "./format": "./src/format.ts",

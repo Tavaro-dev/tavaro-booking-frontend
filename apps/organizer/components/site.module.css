@@ -10,7 +10,7 @@
 .rail a { display: block; }
 
 @media (max-width: 1099px) {
-  /* Only five pages, so they are all in view and there is no menu to open. */
+  /* Only a few pages, so they are all in view and there is no menu to open. */
   .rail nav { margin: 6px 0 -4px; }
 
   .rail ul { display: flex; flex-wrap: wrap; gap: 0 20px; }
@@ -22,9 +22,10 @@
 
 /* ---------- Bookings ---------- */
 
-.bar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 28px; margin-top: 18px; border-bottom: 1px solid var(--surface-line); }
+.bar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 28px; min-width: 0; margin-top: 18px; border-bottom: 1px solid var(--surface-line); }
 
-.tabs.tabs { margin-bottom: -1px; border-bottom: 0; }
+/* More tabs than fit slide sideways, and never widen the page. */
+.tabs.tabs { min-width: 0; max-width: 100%; margin-bottom: -1px; border-bottom: 0; }
 
 .tabs span { margin-left: 4px; opacity: 0.75; }
 
@@ -61,48 +62,13 @@
 
 .night li p { margin-top: 3px; font-size: 14px; color: var(--on-surface-muted); overflow-wrap: anywhere; }
 
-.who a { text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 3px; }
-
-.who a:hover { text-decoration-color: var(--gold); }
-
-.who { grid-column: 1; grid-row: 1; }
-
-.paid { grid-column: 2; grid-row: 1; text-align: right; }
-
-.paid > span { display: table; margin: 6px 0 0 auto; }
-
-.act { text-align: right; align-self: end; }
-
-.came { grid-column: 1; }
-
-/* One dot for each person, filled in as they walk through the door. */
-.came span { display: flex; flex-wrap: wrap; gap: 5px; margin: 4px 0 7px; }
-
-.came i { width: 13px; height: 13px; border: 1.5px solid var(--gold); border-radius: 50%; }
-
-.came i[data-in] { background: var(--gold); }
-
 .night li[data-off] h3, .night li[data-off] strong { color: var(--on-surface-muted); }
 
-.act button, .dates footer button, .danger button { padding: 4px 0; color: var(--accent-ink); font-size: 14px; }
+.dates footer button, .danger button { padding: 4px 0; color: var(--accent-ink); font-size: 14px; }
 
 .danger button { color: var(--danger); }
 
-.act form > div, .places > div, .danger form > div, .dates footer form > div { margin-top: 0; }
-
-.act form > div { justify-content: flex-end; }
-
-@container (min-width: 760px) {
-  .night li { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1.1fr) 112px 92px 100px; gap: 12px 20px; }
-
-  .who, .paid, .came { grid-area: auto; }
-
-  .paid { text-align: left; }
-
-  .paid > span { margin-left: 0; }
-
-  .act { align-self: start; }
-}
+.places > div, .danger form > div, .dates footer form > div { margin-top: 0; }
 
 .more { justify-self: center; margin-top: 10px; }
 

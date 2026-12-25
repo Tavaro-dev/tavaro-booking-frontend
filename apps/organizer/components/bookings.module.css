@@ -143,13 +143,17 @@
 
 .under { padding: 14px clamp(22px, 5vw, 32px) 22px; border-top: 2px dashed var(--gold); background: var(--surface-2); mask: radial-gradient(circle 10px at 0 0, var(--hole)) left / 51% 100% no-repeat, radial-gradient(circle 10px at 100% 0, var(--hole)) right / 51% 100% no-repeat; }
 
+.under section + section { margin-top: 22px; }
+
+.under h3 { font-size: 17px; font-weight: 600; }
+
 .under dl { margin: 0; }
 
 .under dl div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--surface-line); font-size: 15px; line-height: 1.45; }
 
 .under dt { color: var(--on-surface-muted); overflow-wrap: anywhere; }
 
-.under dd { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.under dd { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0; min-width: 0; overflow-wrap: anywhere; white-space: pre-line; }
 
 .under dd a { min-width: 0; text-decoration: underline; text-decoration-color: var(--gold); text-underline-offset: 3px; }
 

@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { pageOf, rowsOf } from "./rows.ts";
 
-test("rows stay between 10 and 500", () => {
-  assert.deepEqual([null, "", "abc", "3", "-20", "10", "25", "25.9", "9999"].map(rowsOf), [10, 10, 10, 10, 10, 10, 25, 25, 500]);
+test("rows stay between 5 and 500, and start at 10", () => {
+  assert.deepEqual([null, "", "abc", "3", "-20", "5", "10", "25", "25.9", "9999"].map(rowsOf), [10, 10, 10, 5, 5, 5, 10, 25, 25, 500]);
 });
 
 test("a page holds its share of the list, and the last one what is left", () => {

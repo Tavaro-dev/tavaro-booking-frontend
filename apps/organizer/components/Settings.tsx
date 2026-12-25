@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import admin from "@tavaro/ui/admin.module.css";
+import { Part } from "@tavaro/ui/Account";
 import { sure } from "@tavaro/ui/sure";
 import { feeOn, FEE, FEE_GST } from "@/lib/finance";
 import * as X from "@/lib/settings";
@@ -22,9 +23,6 @@ export type Tab = (typeof TABS)[number][0];
 type Edit = Partial<Pick<X.Settings, "org" | "refunds" | "coverFee" | "tax">>;
 
 /** One subject: what it is on the left, what to do about it on the right. */
-export const Part = ({ title, text, children }: { title: React.ReactNode; text: React.ReactNode; children: React.ReactNode }) => (
-  <section className={styles.part}><header><h2>{title}</h2><p>{text}</p></header><div>{children}</div></section>
-);
 
 /** The heading and tabs. Team is the staff page, which works with real accounts. */
 export function SettingsTop({ on, unsaved, tag = true }: { on: Tab; unsaved?: boolean; tag?: boolean }) {

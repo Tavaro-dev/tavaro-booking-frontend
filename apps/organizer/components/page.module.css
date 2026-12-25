@@ -111,6 +111,13 @@
 
 .foot strong { display: block; font-size: 15px; font-weight: 600; color: var(--on-surface); }
 
+/* Changes guests don't have yet. */
+.foot[data-unsent] { padding-inline: 20px; border-color: var(--brand-maroon); background: var(--brand-maroon); }
+
+.foot[data-unsent] p { color: #efe7d4; }
+
+.foot[data-unsent] strong { color: #f7f2e7; }
+
 @media (max-width: 639px) {
   .times { gap: 14px 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 

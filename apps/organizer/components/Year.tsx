@@ -1,6 +1,5 @@
 import { along, yearOf, type Person } from "@/lib/customers";
 import { dateParts } from "@/lib/events";
-import { holds, peopleOf } from "@/lib/guests";
 import styles from "./customers.module.css";
 
 /** The months over a column of `Year` lines. */
@@ -14,10 +13,10 @@ export function Year({ list, now }: { list: Person["list"]; now: string }) {
   return (
     <div className={styles.year} aria-hidden="true">
       {list.map((e) => {
-        const x = along(e.at, months);
+        const x = along(e.paid, months);
         if (x === null) return null;
-        const size = Math.min(30, 7 * Math.sqrt(peopleOf(e))); // the area grows with the people
-        return <i key={e.code} data-off={holds(e) ? undefined : ""} title={`${dateParts(e.at).day} ${dateParts(e.at).month}: ${e.event}, ${peopleOf(e)} ${peopleOf(e) === 1 ? "person" : "people"}`} style={{ left: `${x * 100}%`, width: size, height: size }} />;
+        const size = Math.min(30, 7 * Math.sqrt(e.people)); // the area grows with the people
+        return <i key={e.id} data-off={e.status === "paid" ? undefined : ""} title={`${dateParts(e.paid).day} ${dateParts(e.paid).month}: ${e.event}, ${e.people} ${e.people === 1 ? "person" : "people"}`} style={{ left: `${x * 100}%`, width: size, height: size }} />;
       })}
     </div>
   );

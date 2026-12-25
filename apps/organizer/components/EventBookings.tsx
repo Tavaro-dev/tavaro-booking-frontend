@@ -1,39 +1,47 @@
 "use client";
 
 import { useState } from "react";
-import type { Booking } from "@tavaro/core/organizer";
 import { ActionForm } from "@tavaro/ui/ActionForm";
 import { formatInr } from "@tavaro/ui/format";
-import { cancelBookingAction, markRefundedAction } from "@/app/actions";
-import { dateParts, ticketsText } from "@/lib/events";
+import { cancelBookingAction, markRefundedAction, sendTicketsAction } from "@/app/actions";
+import { dateParts, type Guest } from "@/lib/events";
+import { paidByText, paidDirect } from "@/lib/phone";
 import { showTime } from "@/lib/tickets";
-import { Status } from "./bits";
+import { GuestDetails } from "./GuestDetails";
+import { Said } from "./GuestPages";
 import { usePages } from "./Pages";
+import { HoldRow, Ticket, useLists, type Hold } from "./PhoneBookings";
+import styles from "./phone.module.css";
 import tix from "./tickets.module.css";
 import site from "./site.module.css";
 
-/** `at` and `paid` are India time, `YYYY-MM-DDTHH:mm`. */
-export type Guest = Omit<Booking, "startsAt" | "paidAt"> & { at: string; paid: string };
-type Filter = "all" | Booking["status"];
-const FILTERS: [Filter, string][] = [["all", "All"], ["paid", "Paid"], ["refund_due", "Refund due"], ["refunded", "Refunded"]];
+type Filter = "all" | "waiting" | Guest["status"];
+const FILTERS: [Filter, string][] = [["all", "All"], ["paid", "Paid"], ["waiting", "Waiting for payment"], ["refund_due", "Refund due"], ["refunded", "Refunded"]];
 
 const people = (list: Guest[]) => list.filter((x) => x.status === "paid").reduce((n, x) => n + x.people, 0);
 const arrived = (list: Guest[]) => list.filter((x) => x.status === "paid").reduce((n, x) => n + x.arrived, 0);
 
-/** Everyone who booked, under the date they are coming on. */
-export function EventBookings({ list, download }: { list: Guest[]; download: string }) {
+/** Everyone who booked, under the date they are coming on. Those who still have to pay (`holds`, soonest first) come before the rest. */
+export function EventBookings({ id, event, list, holds }: { id: string; event: string; list: Guest[]; holds: Hold[] }) {
+  const act = useLists(id);
+  const [said, setSaid] = useState("");
+  const [open, setOpen] = useState<Guest | null>(null);
   const [q, setQ] = useState("");
   const [picked, setPicked] = useState<Filter>("all");
   const [date, setDate] = useState("");
   const { cut, first } = usePages();
-  if (!list.length) return <section className={tix.blank}><h2>No bookings yet</h2><p>Each guest shows up here as soon as they book.</p></section>;
+  const rows = [
+    ...holds.map((h) => ({ at: h.at, state: "waiting" as Filter, find: [h.contactName, h.contactEmail, h.contactPhone], ticket: <HoldRow key={h.id} h={h} event={event} act={act} onSaid={setSaid} /> })),
+    ...list.map((x) => ({ at: x.at, state: x.status as Filter, find: [x.code, x.name, x.email, x.phone], ticket: <Row key={x.id} x={x} onOpen={() => setOpen(x)} /> })),
+  ];
+  if (!rows.length) return <section className={tix.blank}><h2>No bookings yet</h2><p>Each guest shows up here as soon as they book. When someone calls instead, use Add booking.</p></section>;
 
-  const tabs = FILTERS.map(([f, label]) => ({ f, label, count: list.filter((x) => f === "all" || x.status === f).length })).filter((t) => t.f === "all" || t.count > 0);
+  const tabs = FILTERS.map(([f, label]) => ({ f, label, count: rows.filter((x) => f === "all" || x.state === f).length })).filter((t) => t.f === "all" || t.f === "waiting" || t.count > 0);
   const filter = tabs.some((t) => t.f === picked) ? picked : "all"; // the last refund can be marked as sent while its tab is open
-  const dates = [...new Set(list.map((x) => x.at))].sort();
+  const dates = [...new Set(rows.map((x) => x.at))].sort();
   const look = q.trim().toLowerCase();
-  const found = list.filter((x) => (filter === "all" || x.status === filter) && (!date || x.at === date) && [x.code, x.name, x.email, x.phone].some((v) => (v ?? "").toLowerCase().includes(look))).sort((a, b) => a.at.localeCompare(b.at));
-  const { from, to, pager } = cut(found.length);
+  const found = rows.filter((x) => (filter === "all" || x.state === filter) && (!date || x.at === date) && x.find.some((v) => (v ?? "").toLowerCase().includes(look))).sort((a, b) => a.at.localeCompare(b.at));
+  const { from, to, pager } = cut(found.length, true);
   const groups = [...Map.groupBy(found.slice(from, to), (x) => x.at)];
 
   return (
@@ -45,42 +53,53 @@ export function EventBookings({ list, download }: { list: Guest[]; download: str
         <div className={site.tools}>
           <input type="search" placeholder="Search bookings" aria-label="Search bookings" value={q} onChange={(e) => { setQ(e.target.value); first(); }} />
           {dates.length > 1 && <select aria-label="Date" value={date} onChange={(e) => { setDate(e.target.value); first(); }}><option value="">Every date</option>{dates.map((x) => <option key={x} value={x}>{showTime(x)}</option>)}</select>}
-          <a href={download} className={tix.link}>Download</a>
+          {list.length > 0 && <a href={`/events/${id}/bookings/export`} className={tix.link}>Download</a>}
         </div>
       </div>
 
-      {groups.map(([at, rows]) => {
+      <Said text={said} />
+      {filter === "waiting" && found.length > 0 && <p className={styles.held}>We hold these tickets until the time runs out. Then they go back on sale.</p>}
+
+      {groups.map(([at, shown]) => {
         const d = dateParts(at);
         const all = list.filter((x) => x.at === at);
         return (
           <section key={at} className={site.night} aria-label={showTime(at)}>
-            <header><strong>{d.day}</strong><h2>{d.month}<small>{d.weekday}, {d.time}</small></h2><p>{arrived(all)} of {people(all)} {people(all) === 1 ? "person" : "people"} arrived</p></header>
-            <ul>{rows.map((x) => <Row key={x.id} x={x} />)}</ul>
+            <header><strong>{d.day}</strong><h2>{d.month}<small>{d.weekday}, {d.time}</small></h2>{people(all) > 0 && <p>{arrived(all)} of {people(all)} {people(all) === 1 ? "person" : "people"} arrived</p>}</header>
+            <ul>{shown.map((x) => x.ticket)}</ul>
           </section>
         );
       })}
-      {!found.length && <section className={tix.blank}><h2>No booking matches that</h2><p>Check the spelling, or show every booking again.</p><button type="button" className="btn outline sm" onClick={() => { setQ(""); setPicked("all"); setDate(""); }}>Show all bookings</button></section>}
+      {!found.length && (filter === "waiting" && !look && !date
+        ? <section className={tix.blank}><h2>Nobody is waiting to pay</h2><p>When you add a booking and send a payment link, it stays here until they pay.</p></section>
+        : <section className={tix.blank}><h2>No booking matches that</h2><p>Check the spelling, or show every booking again.</p><button type="button" className="btn outline sm" onClick={() => { setQ(""); setPicked("all"); setDate(""); }}>Show all bookings</button></section>)}
       {pager}
+      {open && <GuestDetails x={open} event={event} onClose={() => setOpen(null)} />}
     </>
   );
 }
 
-function Row({ x }: { x: Guest }) {
+const NAMES: Record<Guest["status"], string> = { paid: "Paid", refund_due: "Refund due", refunded: "Refunded" };
+
+function Row({ x, onOpen }: { x: Guest; onOpen: () => void }) {
   const on = x.status === "paid";
+  const direct = paidDirect(x.paidBy);
   return (
-    <li data-off={on ? undefined : ""}>
-      <div className={site.who}><h3>{x.name}</h3><p><a href={`mailto:${x.email}`}>{x.email}</a></p><p><a href={`tel:${x.phone}`}>{x.phone}</a></p></div>
-      <div><strong>{ticketsText(x.tickets)}</strong>{x.extras.length > 0 && <p>{x.extras.map((e) => `${e.count} ${e.name}`).join(", ")}</p>}<p>{x.code}</p><p>Booked {showTime(x.paid)}</p>
-        {x.answers.length > 0 && <details><summary>{x.answers.length} {x.answers.length === 1 ? "answer" : "answers"}</summary>{x.answers.map((a, i) => <p key={i}>{a.question}{x.answers.some((o) => o.n > 0 && o.question === a.question) && `, ticket ${a.n + 1}`}: <strong>{a.value}</strong></p>)}</details>}</div>
-      <div className={site.came}>
-        {on && x.people <= 10 && <span aria-hidden="true">{Array.from({ length: x.people }, (_, i) => <i key={i} data-in={i < x.arrived ? "" : undefined} />)}</span>}
-        {on ? <p>{x.arrived} of {x.people} arrived</p> : <p>Tickets stopped</p>}
-      </div>
-      <div className={site.paid}><strong>{x.total ? formatInr(x.total) : "Free"}</strong>{x.discount > 0 && <p>{formatInr(x.discount)} off</p>}{x.fee > 0 && <p>With {formatInr(x.fee)} fee</p>}<Status of={x.status} />{x.status === "refund_due" && <p>Payment {x.paymentId}</p>}</div>
-      <div className={site.act}>
-        {on && <ActionForm key="cancel" action={cancelBookingAction} id={x.id} submit="Cancel" yes="Cancel booking" plain danger confirm={`Cancel ${x.name}'s booking?\nTheir tickets stop working${x.total ? ` and ${formatInr(x.total)} becomes due as a refund` : ""}. This can't be undone.`} />}
-        {x.status === "refund_due" && <ActionForm key="refund" action={markRefundedAction} id={x.id} submit="Mark refunded" plain confirm={`Mark ${x.name}'s booking as refunded?\nOnly do this after sending ${formatInr(x.total)} back in Razorpay.`} />}
-      </div>
-    </li>
+    <Ticket
+      state={x.status} amount={x.total} name={x.name} tickets={x.tickets} phone={x.phone} email={x.email}
+      note={<><p>{NAMES[x.status]}</p>{x.total > 0 && paidByText(x.paidBy) && <small>{paidByText(x.paidBy)}</small>}{x.discount > 0 && <small>{formatInr(x.discount)} off</small>}{x.fee > 0 && <small>With {formatInr(x.fee)} fee</small>}</>}
+      more={<>{x.extras.length > 0 && <p>{x.extras.map((e) => `${e.count} ${e.name}`).join(", ")}</p>}{x.status === "refund_due" && !direct && <p>Payment {x.paymentId}</p>}</>}
+      side={x.status === "refund_due"
+        ? <ActionForm key="refund" action={markRefundedAction} id={x.id} submit="Mark refunded" small confirm={`Mark ${x.name}'s booking as refunded?\nOnly do this after sending ${formatInr(x.total)} back ${direct ? "to them yourself" : "in Razorpay"}. We'll email them that it's sent.`} />
+        : <div className={styles.came}>
+            {on && x.people <= 10 && <span aria-hidden="true">{Array.from({ length: x.people }, (_, i) => <i key={i} data-in={i < x.arrived ? "" : undefined} />)}</span>}
+            <p>{on ? `${x.arrived} of ${x.people} arrived` : "Tickets stopped"}</p>
+          </div>}
+    >
+      <span>{x.code}</span>
+      <button type="button" className={tix.link} aria-label={`Details of ${x.name}, ${x.code}`} onClick={onOpen}>Details</button>
+      {on && <ActionForm key="tickets" action={sendTicketsAction} id={x.id} submit="Send tickets" plain confirm={`Send ${x.name} their tickets again?\nThey go to ${x.email}.`} />}
+      {on && <ActionForm key="cancel" action={cancelBookingAction} id={x.id} submit="Cancel booking" plain danger className={styles.stop} confirm={`Cancel ${x.name}'s booking?\nTheir tickets stop working${x.total ? ` and ${formatInr(x.total)} becomes due as a refund` : ""}. We'll email them that it's cancelled. This can't be undone.`} />}
+    </Ticket>
   );
 }

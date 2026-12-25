@@ -1,0 +1,136 @@
+/* Adding a booking for someone who called */
+.pair { display: grid; gap: 18px 14px; grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr)); }
+
+.group { display: grid; gap: 14px; min-width: 0; margin: 0; padding: 0; border: 0; grid-template-columns: minmax(0, 1fr); }
+
+.group legend { margin-bottom: 10px; padding: 0; font-size: 16px; font-weight: 600; }
+
+.ticket { display: grid; gap: 10px 14px; align-items: end; padding-bottom: 14px; border-bottom: 1px solid var(--surface-line); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+.ticket > span { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 14px; overflow-wrap: anywhere; }
+
+.ticket small, .sum small { font-size: 13px; font-weight: 400; color: var(--on-surface-muted); }
+
+.sum { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+
+.sum small { margin-left: 10px; }
+
+.sum strong { font-family: var(--font-display); font-size: 28px; line-height: 1; }
+
+.ways { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.ways label { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid var(--surface-line); font-size: 14px; cursor: pointer; }
+
+.ways label:hover { border-color: var(--gold); }
+
+.ways label:has(:checked) { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 18%, transparent); font-weight: 600; }
+
+.ways label:has(:focus-visible) { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+.ways input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+.next { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+
+/* The event so far, on one ticket: who is coming, then the money past the tear. */
+.totals { display: grid; margin: 0; background: var(--brand-maroon); color: #efe7d4; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+.totals div { min-width: 0; padding: 22px clamp(16px, 1.8vw, 28px); }
+
+.totals dt { font-size: 14px; line-height: 1.35; }
+
+.totals dd { margin: 0; font-size: 13px; line-height: 1.45; }
+
+.totals dt + dd { margin: 6px 0; font-family: var(--font-display); font-size: clamp(26px, 2.6vw, 34px); line-height: 1.1; color: #f7f2e7; overflow-wrap: anywhere; }
+
+.totals div:first-child dt + dd { color: #e3c98f; }
+
+.totals [data-none] dt + dd { color: rgb(247 242 231 / 0.72); }
+
+.totals div:nth-child(odd) { border-right: 2px dashed rgb(247 242 231 / 0.3); }
+
+.totals div:nth-child(-n + 2) { border-bottom: 2px dashed rgb(247 242 231 / 0.3); }
+
+@media (min-width: 760px) {
+  .totals { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+  .totals div:nth-child(n) { border: 0; }
+
+  .totals div:nth-child(1) { border-right: 2px dashed rgb(247 242 231 / 0.4); }
+}
+
+/* Every booking as a ticket: an outline until the money is in, then filled. */
+.held { margin-top: 18px; font-size: 14px; color: var(--on-surface-muted); }
+
+.booking { display: grid; gap: 0; min-width: 0; margin-top: 12px; padding: 0; border: 1px solid var(--surface-line); grid-template-columns: minmax(0, 1fr); }
+
+.stub { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px 16px; padding: 14px 18px; border-bottom: 2px dashed var(--surface-line); background: color-mix(in srgb, var(--gold) 9%, transparent); font-size: 14px; }
+
+.booking .stub strong { font-family: var(--font-display); font-size: 26px; font-weight: 600; line-height: 1.1; color: inherit; }
+
+.booking .stub p { margin: 0; font-size: 14px; color: var(--on-surface-muted); }
+
+.stub small { display: block; font-size: 13px; line-height: 1.4; color: var(--on-surface-muted); }
+
+.booking .stub [data-soon] { font-weight: 600; color: var(--danger); }
+
+.booking[data-state="paid"] { border-color: var(--brand-maroon); }
+
+.booking[data-state="paid"] .stub { border-color: rgb(247 242 231 / 0.4); background: var(--brand-maroon); color: #f7f2e7; }
+
+.booking[data-state="paid"] .stub p { color: #e3c98f; }
+
+.booking[data-state="paid"] .stub small { color: #efe7d4; }
+
+.booking[data-state="refund_due"] .stub p { font-weight: 600; color: var(--danger); }
+
+.booking:is([data-state="late"], [data-state="refunded"]) :is(.stub strong, h3) { color: var(--on-surface-muted); }
+
+.body { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 14px 20px; padding: 16px 18px; }
+
+.body > div:first-child { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
+
+.booking h3 { font-family: var(--font-display); font-size: 21px; line-height: 1.2; }
+
+.booking .body p { margin-top: 3px; font-size: 14px; line-height: 1.5; color: var(--on-surface-muted); }
+
+.booking .body h3 + p { color: var(--on-surface); }
+
+.body a { color: inherit; }
+
+.body a:hover { color: var(--accent-ink); }
+
+.booking .reach { display: flex; flex-wrap: wrap; gap: 0 18px; }
+
+.body form > div, .send form > div { margin-top: 0; }
+
+.came span { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 5px; margin-top: 4px; }
+
+.came i { width: 13px; height: 13px; border: 1.5px solid var(--gold); border-radius: 50%; }
+
+.came i[data-in] { background: var(--gold); }
+
+.send { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; margin: 0 18px; padding: 10px 0 12px; border-top: 1px solid var(--surface-line); font-size: 14px; color: var(--on-surface-muted); }
+
+.send form button { padding: 4px 0; font-size: 14px; color: var(--accent-ink); }
+
+.send .stop { margin-left: auto; }
+
+.send .stop, .send .stop button { color: var(--danger); }
+
+@container (max-width: 559.98px) {
+  .body > button, .send > span { flex: 1 0 100%; }
+
+  .came span { justify-content: flex-start; }
+
+  .stub > div { text-align: right; }
+}
+
+@container (min-width: 560px) {
+  .booking { grid-template-columns: 176px minmax(0, 1fr); }
+
+  .stub { grid-row: span 2; flex-direction: column; justify-content: center; border-right: 2px dashed var(--surface-line); border-bottom: 0; }
+
+  .booking .stub strong { font-size: 30px; }
+
+  .came { text-align: right; }
+}

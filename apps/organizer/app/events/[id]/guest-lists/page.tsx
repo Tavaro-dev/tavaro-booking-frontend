@@ -11,5 +11,5 @@ export default async function GuestListsPage(props: PageProps<"/events/[id]/gues
   const { id } = await props.params;
   const [event, lists] = await Promise.all([getEventAdmin(id), listGuestLists(id)]);
   if (!event || event.status === "cancelled") notFound();
-  return <EventFrame event={event} at="Guest lists"><SiteGuestLists event={id} lists={lists} dates={event.slots.length} slots={event.slots} tickets={event.ticketTypes} /></EventFrame>;
+  return <EventFrame event={event} at="Guest lists"><SiteGuestLists event={event} lists={lists} /></EventFrame>;
 }

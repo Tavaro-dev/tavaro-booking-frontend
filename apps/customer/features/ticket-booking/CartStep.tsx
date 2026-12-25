@@ -1,6 +1,6 @@
 import { saleState, type Chosen, type Settings, type Sums } from "@tavaro/core/offer";
 import type { Slot, TicketType } from "@tavaro/core/rules";
-import { formatInr, formatWhen } from "@tavaro/ui/format";
+import { formatDate, formatInr, formatTime } from "@tavaro/ui/format";
 import { Amount } from "./Amount";
 import { QtyStepper } from "./shared";
 import styles from "./ticket-booking.module.css";
@@ -28,23 +28,22 @@ export function CartStep({ lines, sums, slot, venue, settings, now, chosen, choo
   const picked = (id: string) => chosen.find((c) => c.id === id);
   return (
     <div>
-      <p className="eyebrow">Step 2</p>
-      <h1 className="display-2 step-title">Review your cart</h1>
-      <p className="lede step-lede">{lines.length ? `${formatWhen(slot.startsAt)} · ${venue}` : "Your cart is empty. Go back and choose your tickets."}</p>
+      <h1 className={`display-2 ${styles.title}`}>Review your cart</h1>
+      <p className={styles.when}>{lines.length ? `${formatDate(slot.startsAt)}, ${formatTime(slot.startsAt)}, at ${venue}` : "Your cart is empty."}</p>
 
       {lines.map((line, i) => (
-        <div className="enhance-item" key={line.id}>
-          <div>
-            <p className="enhance-item-name">{line.name}</p>
-            {sums.lines[i].price > 0 && <p className="enhance-item-desc">{formatInr(sums.lines[i].price)} each{sums.lines[i].discount > 0 && `, ${formatInr(sums.lines[i].discount)} off`}</p>}
-            <p className="enhance-item-price">{sums.lines[i].price > 0 ? formatInr(line.count * sums.lines[i].price - sums.lines[i].discount) : "Free"}</p>
+        <div className={styles.row} key={line.id}>
+          <div className={styles.what}>
+            <h2>{line.name}</h2>
+            {sums.lines[i].price > 0 && <p>{formatInr(sums.lines[i].price)} each{sums.lines[i].discount > 0 && `, ${formatInr(sums.lines[i].discount)} off`}</p>}
             {line.rules.donation && <Amount label="Amount for each ticket, ₹" min={line.price} value={sums.lines[i].price} onChange={(n) => setAmount(line.id, n)} />}
-          </div>
-          <div className={styles["ticket-line-controls"]}>
-            <QtyStepper name={line.name} count={line.count} max={max(line.id)} onChange={(n) => setCount(line.id, n)} />
-            <button type="button" className="cart-remove" onClick={() => setCount(line.id, 0)}>
+            <button type="button" className="cart-remove" aria-label={`Remove ${line.name}`} onClick={() => setCount(line.id, 0)}>
               Remove
             </button>
+          </div>
+          <div className={styles.side}>
+            <QtyStepper name={line.name} count={line.count} max={max(line.id)} onChange={(n) => setCount(line.id, n)} />
+            <p className={styles.price}>{sums.lines[i].price > 0 ? formatInr(line.count * sums.lines[i].price - sums.lines[i].discount) : "Free"}</p>
           </div>
         </div>
       ))}
@@ -54,14 +53,16 @@ export function CartStep({ lines, sums, slot, venue, settings, now, chosen, choo
         const count = picked(a.id)?.count ?? 0;
         const left = Math.min(a.max, a.quantity - (slot.extras[a.id] ?? 0));
         return (
-          <div className="enhance-item" key={a.id}>
-            <div>
-              <p className="enhance-item-name">{a.name}</p>
-              {a.description && <p className="enhance-item-desc">{a.description}</p>}
-              <p className="enhance-item-price">{a.price ? formatInr(a.price) : "Free"}</p>
+          <div className={styles.row} data-picked={count > 0 || undefined} key={a.id}>
+            <div className={styles.what}>
+              <h2>{a.name}</h2>
+              {a.description && <p>{a.description}</p>}
             </div>
+            <div className={styles.side}>
+            <p className={styles.price}>{a.price ? formatInr(a.price) : "Free"}</p>
             {count > 0 ? <QtyStepper name={a.name} count={count} max={left} onChange={(n) => choose(a.id, n < a.min ? 0 : n)} />
-            : <button type="button" className="btn sm" disabled={left < a.min} onClick={() => choose(a.id, a.min)}>{left < a.min ? "Sold out" : "+ Add"}</button>}
+            : <button type="button" className="btn sm" disabled={left < a.min} onClick={() => choose(a.id, a.min)}>{left < a.min ? "Sold out" : "Add"}</button>}
+            </div>
           </div>
         );
       })}
@@ -70,25 +71,27 @@ export function CartStep({ lines, sums, slot, venue, settings, now, chosen, choo
       {lines.length > 0 && donations.map((d) => {
         const mine = picked(d.id);
         return (
-          <div className="enhance-item" key={d.id}>
-            <div>
-              <p className="enhance-item-name">{d.name}</p>
-              {d.description && <p className="enhance-item-desc">{d.description}</p>}
-              <p className="enhance-item-price">{formatInr(mine?.amount ?? d.amount)}</p>
+          <div className={styles.row} data-picked={!!mine || undefined} key={d.id}>
+            <div className={styles.what}>
+              <h2>{d.name}</h2>
+              {d.description && <p>{d.description}</p>}
               {mine && !d.fixed && <Amount label="Your amount, ₹" min={100} value={mine.amount ?? d.amount} onChange={(n) => choose(d.id, 1, n)} />}
             </div>
-            <button type="button" className={mine ? "cart-remove" : "btn sm"} onClick={() => choose(d.id, mine ? 0 : 1, d.amount)}>{mine ? "Remove" : "+ Add"}</button>
+            <div className={styles.side}>
+              <p className={styles.price}>{formatInr(mine?.amount ?? d.amount)}</p>
+              <button type="button" className={mine ? "cart-remove" : "btn sm"} onClick={() => choose(d.id, mine ? 0 : 1, d.amount)}>{mine ? "Remove" : "Add"}</button>
+            </div>
           </div>
         );
       })}
 
-      <div className="step-actions">
-        <button type="button" className="btn" onClick={onBack}>
-          Back
+      <div className={`step-actions ${styles.bar}`}>
+        <button type="button" className={lines.length ? "btn" : "btn solid"} onClick={onBack}>
+          {lines.length ? "Back" : "Choose tickets"}
         </button>
         {lines.length > 0 && (
           <button type="button" className="btn solid" onClick={onNext}>
-            Continue to Checkout
+            Continue to details
           </button>
         )}
       </div>

@@ -1,6 +1,7 @@
 import { CONTACT, SITE_URL } from "@/lib/site";
 import { ThemeToggle } from "@tavaro/ui/ThemeToggle";
 import styles from "@tavaro/ui/layout.module.css";
+import ui from "./ui.module.css";
 
 export function Header() {
   return (
@@ -45,7 +46,7 @@ export function Notice({ eyebrow = "Tavaro Tickets", title, children, actions }:
 
 export function Page({ children }: { children: React.ReactNode }) {
   return (
-    <section className="section on-dark tw:min-h-[80vh] tw:pt-[170px]">
+    <section className={`section on-dark ${ui.flow} tw:min-h-[80vh] tw:pt-[104px] tw:md:pt-[136px]`}>
       <div className="container">{children}</div>
     </section>
   );

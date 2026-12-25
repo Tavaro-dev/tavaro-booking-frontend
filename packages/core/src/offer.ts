@@ -52,6 +52,9 @@ export const SettingsSchema = z.object({
   addons: z.array(AddonSchema).max(50).default([]), donations: z.array(DonationSchema).max(20).default([]), promos: z.array(PromoSchema).max(50).default([]),
 });
 export type Settings = z.output<typeof SettingsSchema>;
+/** What guests are asked. The only settings that can change without sending the whole event again. */
+export const FormSchema = SettingsSchema.pick({ questions: true, each: true, canEdit: true, minutes: true, formNote: true });
+export type FormSettings = z.output<typeof FormSchema>;
 
 /** What anyone may read: no password, join link or codes. */
 export const publicSettings = (s: Settings): Settings => ({ ...s, password: "", link: "", done: "", addons: s.addons.map((a) => ({ ...a, note: "" })), promos: s.promos.filter((p) => p.kind !== "code").map((p) => ({ ...p, name: "", limit: null })) });

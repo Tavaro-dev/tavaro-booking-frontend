@@ -7,11 +7,11 @@ import styles from "./ticket-booking.module.css";
 
 function ChoiceTabs({ options, active, onChange }: { options: { id: string; label: string; soldOut: boolean }[]; active: string; onChange: (id: string) => void }) {
   return (
-    <div className={`${styles["events-tabs"]} ${styles["ticket-tabs"]}`}>
+    <div className={styles.tabs}>
       {options.map((o) => (
-        <button key={o.id} type="button" className={`${styles["events-tab"]}${o.id === active ? " active" : ""}`} aria-pressed={o.id === active} disabled={o.soldOut} onClick={() => onChange(o.id)}>
+        <button key={o.id} type="button" aria-pressed={o.id === active} disabled={o.soldOut} onClick={() => onChange(o.id)}>
           {o.label}
-          {o.soldOut && " · Sold out"}
+          {o.soldOut && ", sold out"}
         </button>
       ))}
     </div>
@@ -56,26 +56,23 @@ export function SelectTicketsStep({
 
   return (
     <div>
-      <p className="eyebrow">Step 1</p>
-      <h1 className="display-2 step-title">Select your tickets</h1>
+      <h1 className={`display-2 ${styles.title}`}>Choose your tickets</h1>
 
-      <details className={styles.about}>
-        <summary>About this event</summary>
-        {event.about.split(/\n{2,}/).map((p, i) => <p key={i}>{p}</p>)}
-        {(settings.kind || settings.tags.length > 0) && <p>{[settings.kind, ...settings.tags].filter(Boolean).join(", ")}</p>}
-      </details>
+      {event.slots.length === 1 ? (
+        <p className={styles.when}>{day}, {formatTime(slot.startsAt)}, at {event.venue}</p> // nothing to choose
+      ) : (
+        <>
+          <p className="order-summary-label">Date</p>
+          <ChoiceTabs
+            options={[...days].map(([label, slots]) => ({ id: label, label, soldOut: slots.every(soldOut) }))}
+            active={day}
+            onChange={(d) => onSlot((days.get(d)!.find((s) => !soldOut(s)) ?? days.get(d)![0]).id)}
+          />
+          <p className="order-summary-label">Time</p>
+          <ChoiceTabs options={days.get(day)!.map((s) => ({ id: s.id, label: formatTime(s.startsAt), soldOut: soldOut(s) }))} active={slot.id} onChange={onSlot} />
+        </>
+      )}
 
-      <p className="order-summary-label first">Select Date</p>
-      <ChoiceTabs
-        options={[...days].map(([label, slots]) => ({ id: label, label, soldOut: slots.every(soldOut) }))}
-        active={day}
-        onChange={(d) => onSlot((days.get(d)!.find((s) => !soldOut(s)) ?? days.get(d)![0]).id)}
-      />
-
-      <p className="order-summary-label">Select Time</p>
-      <ChoiceTabs options={days.get(day)!.map((s) => ({ id: s.id, label: formatTime(s.startsAt), soldOut: soldOut(s) }))} active={slot.id} onChange={onSlot} />
-
-      <p className="order-summary-label">Choose Tickets</p>
       {allEnded && <p className="order-summary-muted">{settings.endedNote || "Ticket sales have ended."}</p>}
       {types.map((type) => {
         const count = counts[type.id] ?? 0;
@@ -91,32 +88,41 @@ export function SelectTicketsStep({
           settings.showLeft && state === "live" && free > 0 && `${free} left`,
         ].filter(Boolean).join(". ");
         return (
-          <div className="enhance-item" key={type.id}>
-            <div>
-              <p className="enhance-item-name">{type.name}</p>
-              <p className="enhance-item-desc">{type.description}</p>
-              {facts && <p className="enhance-item-desc">{facts}</p>}
-              <p className="enhance-item-price">
+          <div className={styles.row} data-picked={count > 0 || undefined} key={type.id}>
+            <div className={styles.what}>
+              <h2>{type.name}</h2>
+              {type.description && <p>{type.description}</p>}
+              {facts && <p>{facts}</p>}
+            </div>
+            <div className={styles.side}>
+              <p className={styles.price}>
                 {type.rules.donation ? (type.price ? `From ${formatInr(type.price)}` : "Pay what you like") : type.price === 0 ? "Free" : best.discount > 0 ? <><s>{formatInr(type.price)}</s> {formatInr(type.price - best.discount)}</> : formatInr(type.price)}
                 {gst > 0 ? " + GST" : ""}
               </p>
-            </div>
             {count > 0 ? (
               <QtyStepper name={type.name} count={count} max={most} onChange={(n) => setCount(type.id, n < type.rules.min ? 0 : n)} />
             ) : (
               <button type="button" className="btn sm" disabled={most === 0 || state !== "live"} onClick={() => setCount(type.id, type.rules.min)}>
-                {state === "later" ? "Not yet" : state === "ended" ? "Ended" : most === 0 ? "Unavailable" : "+ Add"}
+                {state === "later" ? "Not yet" : state === "ended" ? "Ended" : most === 0 ? "Unavailable" : "Add"}
               </button>
             )}
+            </div>
           </div>
         );
       })}
 
-      {event.codes && <CodeBox code={code} onCode={onCode} />}
+      <div className={styles.more}>
+        {event.codes && <CodeBox code={code} onCode={onCode} />}
+        <details>
+          <summary>About this event</summary>
+          {event.about.split(/\n{2,}/).map((p, i) => <p key={i}>{p}</p>)}
+          {(settings.kind || settings.tags.length > 0) && <p>{[settings.kind, ...settings.tags].filter(Boolean).join(", ")}</p>}
+        </details>
+      </div>
 
-      <div className="step-actions">
+      <div className={`step-actions ${styles.bar}`}>
         <button type="button" className="btn solid" disabled={!picked} onClick={onNext}>
-          {!picked ? "Select a Ticket" : `${settings.button === "Reserve a spot" ? "Reserve" : "Add to Cart"} · ${total ? formatInr(total) : "Free"}`}
+          {!picked ? "Select a ticket" : <>{settings.button === "Reserve a spot" ? "Reserve" : "Add to cart"} <span className={styles.sum}>{total ? formatInr(total) : "Free"}</span></>}
         </button>
       </div>
     </div>
@@ -135,10 +141,13 @@ function CodeBox({ code, onCode }: { code: string; onCode: (code: string) => Pro
   };
   if (code) return <p className={styles.code} role="status">Code <strong>{code}</strong> is on. <button type="button" className="cart-remove" onClick={() => onCode("")}>Remove</button></p>;
   return (
+    <details>
+    <summary>Have a code?</summary>
     <form className={styles.code} onSubmit={use}>
-      <div className="field"><label htmlFor="promo-code">Have a code?</label><input id="promo-code" name="code" required maxLength={30} autoComplete="off" autoCapitalize="characters" aria-describedby="code-error" /></div>
-      <button type="submit" className="btn sm" disabled={busy}>{busy ? "Checking..." : "Use Code"}</button>
+      <div className="field"><input aria-label="Your code" id="promo-code" name="code" required maxLength={30} autoComplete="off" autoCapitalize="characters" aria-describedby="code-error" /></div>
+      <button type="submit" className="btn sm" disabled={busy}>{busy ? "Checking..." : "Use code"}</button>
       <p id="code-error" role="alert">{error}</p>
     </form>
+    </details>
   );
 }

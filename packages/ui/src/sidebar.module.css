@@ -24,7 +24,7 @@
 
 .group { flex: none; display: grid; gap: 2px; }
 
-.group:last-child { margin-top: auto; }
+.group:last-child:not(:first-child) { margin-top: auto; }
 
 .item { width: 100%; display: flex; align-items: center; gap: 16px; min-height: 42px; padding: 0 12px; border: 0; border-left: 2px solid transparent; background: none; color: var(--on-surface); font-family: var(--font-display); font-size: 17px; line-height: 1; letter-spacing: 0.01em; text-align: left; white-space: nowrap; transition: background 0.25s, color 0.25s; }
 

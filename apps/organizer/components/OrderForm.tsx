@@ -15,6 +15,7 @@ import styles from "./options.module.css";
 
 type Form = O.Options["form"];
 const WHEN = [["before", "Before payment"], ["after", "After payment"]] as const;
+const WHO = [["buyer", "The person booking", "Quickest. One set of answers for each booking."], ["each", "Every guest", "One set for each ticket. Use it when you need everyone's name or choice."]] as const;
 
 export function OrderForm({ d, tab, onTab, onChange }: { d: Draft; tab: string; onTab: (tab: string) => void; onChange: (o: O.Options) => void }) {
   const f = d.options.form;
@@ -23,6 +24,7 @@ export function OrderForm({ d, tab, onTab, onChange }: { d: Draft; tab: string; 
   const [q, setQ] = useState("");
   const [edit, setEdit] = useState<O.Question | null>(null);
   const [preview, setPreview] = useState(false);
+  const [fresh, setFresh] = useState(""); // the question just added or changed, pointed out in the guests' form
   const [said, setSaid] = useState<{ text: string; undo?: O.Question[] } | null>(null);
   const live = stateOf(d.pub, now) !== "draft";
   const answers = tab === "answers" && live;
@@ -31,40 +33,46 @@ export function OrderForm({ d, tab, onTab, onChange }: { d: Draft; tab: string; 
 
   const typed = q.trim();
   const found = O.find(q, qs);
-  const add = (r: (typeof O.LIBRARY)[number]) => { say([...qs, O.newQuestion("", r)], `"${r.text}" added. Guests see it after payment, and it's optional.`); setQ(""); };
+  const add = (r: (typeof O.LIBRARY)[number]) => { const x = O.newQuestion("", r); setFresh(x.id); say([...qs, x], `"${r.text}" added. Guests see it after payment, and it's optional.`); setQ(""); };
   const own = () => { setEdit(O.newQuestion(typed)); setQ(""); };
   const save = (x: O.Question) => {
     const next = { ...x, text: x.text.trim(), choices: O.hasChoices(x.kind) ? x.choices : [], to: x.all ? [] : x.to };
     const error = O.checkQuestion(next, qs);
     if (error) return error;
     say(qs.some((y) => y.id === x.id) ? qs.map((y) => (y.id === x.id ? next : y)) : [...qs, next], `"${next.text}" saved.`);
+    setFresh(x.id);
     setEdit(null);
     return "";
   };
-  const minutes = O.minutesFor(qs);
+  const each = f.who === "each";
+  const minutes = O.minutesFor(qs) * (each ? 4 : 1);
 
   return (
-    <div className={b.main}>
+    <div className={`${b.main} ${styles.desk}`}>
       <div className={b.topbar}>
         <h1 className="display-3">Order form</h1>
-        <div><button type="button" className="btn outline sm" onClick={() => setPreview(true)}>Preview form</button></div>
+        {!answers && <div className={styles.open}><button type="button" className="btn outline sm" onClick={() => setPreview(true)}>Preview form</button></div>}
       </div>
       {live && <div className={tix.tabs} role="group" aria-label="Order form pages">
         {(["questions", "answers"] as const).map((v) => <button key={v} type="button" aria-pressed={(v === "answers") === answers} onClick={() => onTab(v)}>{v === "answers" ? "Answers" : "Questions"}</button>)}
       </div>}
 
       {answers ? <Answers d={d} now={now} /> : (
-        <>
-          <section className={b.card}>
-            <h2>Who answers?</h2>
-            <div className={b.choices}>
-              {([["buyer", "The person booking", "Quickest. One set of answers for each booking."], ["each", "Every guest", "One set for each ticket. Use it when you need everyone's name or choice."]] as const).map(([v, t, s]) => (
-                <button key={v} type="button" className={b.choice} aria-pressed={f.who === v} onClick={() => set({ who: v })}><span>{t}</span><small>{s}</small></button>
-              ))}
-            </div>
-          </section>
+        <div className={styles.beside}>
+          <div className={styles.stack}>
+            <section className={b.card}>
+              <h2 id="who">Who answers?</h2>
+              <div className={styles.who} role="radiogroup" aria-labelledby="who">
+                {WHO.map(([v, t, text]) => (
+                  <label key={v}>
+                    <span className={styles.group} data-each={v === "each" ? "" : undefined} aria-hidden="true"><i /><i /><i /><i /></span>
+                    <span><input type="radio" name="who" checked={f.who === v} onChange={() => set({ who: v })} />{t}</span>
+                    <small>{text}</small>
+                  </label>
+                ))}
+              </div>
+            </section>
 
-          <div className={styles.cols}>
             <section className={b.card}>
               <h2>Your questions</h2>
               <p className={`${b.note} ${b.hint}`}>Search for a ready-made question, or write your own.</p>
@@ -86,6 +94,7 @@ export function OrderForm({ d, tab, onTab, onChange }: { d: Draft; tab: string; 
                 const list = qs.filter((x) => x.when === when);
                 return (
                   <div key={when} className={styles.when}>
+                    {when === "after" && <p className={styles.pays}><span>Guest pays here</span></p>}
                     <h3>{title}</h3>
                     <p>{when === "before" ? "Asked during checkout. A long form here can cost you bookings." : "Asked once the booking is safe. If a question is required, guests see their ticket after they answer it."}</p>
                     <ol>
@@ -96,11 +105,11 @@ export function OrderForm({ d, tab, onTab, onChange }: { d: Draft; tab: string; 
                           <li key={x.id}>
                             <span className={tix.order}><button type="button" aria-label={`Move ${x.text} up`} disabled={i === 0} onClick={() => set({ questions: O.move(qs, x.id, -1) })}>↑</button><button type="button" aria-label={`Move ${x.text} down`} disabled={i === list.length - 1} onClick={() => set({ questions: O.move(qs, x.id, 1) })}>↓</button></span>
                             <div><strong>{x.text}</strong><small>{O.KINDS[x.kind]}{x.choices.length > 0 && `: ${x.choices.join(", ")}`}</small>{!x.all && <small>{names.length ? `Only for ${names.join(", ")}` : "Its tickets were removed, so nobody is asked. Edit it to choose others."}</small>}</div>
-                            <span className={styles.need}>{x.required ? "Required" : "Optional"}</span>
                             <span className={tix.actions}>
                               <button type="button" className={tix.link} aria-label={`Edit ${x.text}`} onClick={() => setEdit(x)}>Edit</button>
                               <button type="button" className={tix.link} aria-label={`Remove ${x.text}`} onClick={() => say(qs.filter((y) => y.id !== x.id), `"${x.text}" removed.`, qs)}>Remove</button>
                             </span>
+                            <label className={`${tix.switch} ${styles.need}`}>{x.required ? "Required" : "Optional"}<input type="checkbox" role="switch" aria-label={`Guests must answer ${x.text}`} checked={x.required} onChange={(e) => set({ questions: qs.map((y) => (y.id === x.id ? { ...y, required: e.target.checked } : y)) })} /></label>
                           </li>
                         );
                       })}
@@ -111,24 +120,23 @@ export function OrderForm({ d, tab, onTab, onChange }: { d: Draft; tab: string; 
               })}
             </section>
 
-            <aside className={styles.side}>
-              <dl><div><dt>Time to fill in</dt><dd>{minutes} min</dd></div><div><dt>Your questions</dt><dd>{qs.length}</dd></div></dl>
-              {f.who === "each" && <p>That is for each guest, so a group of four takes about {minutes * 4} minutes.</p>}
-              <p>{qs.filter((x) => x.required).length > 3 ? "More than three questions are required. Make some optional so people finish booking." : "Short forms get more bookings. Only ask for what you will use."}</p>
-            </aside>
+            <section className={b.card}>
+              <h2>Form settings</h2>
+              <Switch label="Guests can change their answers after booking" on={f.canEdit} set={(canEdit) => set({ canEdit })} />
+              <div className={styles.narrow}>
+                <Select label="Time to finish booking" value={f.minutes} set={(v) => set({ minutes: v })} options={["10", "15", "20", "30"].map((m) => [m, `${m} minutes`])} />
+                <p className={b.note}>Their tickets are held for this long. After that, they go back on sale.</p>
+                {minutes > Number(f.minutes) && <p className={styles.warn}>{each ? "A group of four may" : "Guests may"} not finish in {f.minutes} minutes. Allow more time or ask less.</p>}
+              </div>
+              <div className={styles.space}><Area label="Note at the top of the form" value={f.note} max={300} set={(note) => set({ note })} placeholder="Please give each guest's name as it appears on their ID." /></div>
+            </section>
           </div>
 
-          <section className={b.card}>
-            <h2>Form settings</h2>
-            <Switch label="Guests can change their answers after booking" on={f.canEdit} set={(canEdit) => set({ canEdit })} />
-            <div className={styles.narrow}>
-              <Select label="Time to finish booking" value={f.minutes} set={(v) => set({ minutes: v })} options={["10", "15", "20", "30"].map((m) => [m, `${m} minutes`])} />
-              <p className={b.note}>Their tickets are held for this long. After that, they go back on sale.</p>
-              {(f.who === "each" ? minutes * 4 : minutes) > Number(f.minutes) && <p className={styles.warn}>{f.who === "each" ? "A group of four may" : "Guests may"} not finish in {f.minutes} minutes. Allow more time or ask less.</p>}
-            </div>
-            <div className={styles.space}><Area label="Note at the top of the form" value={f.note} max={300} set={(note) => set({ note })} placeholder="Please give each guest's name as it appears on their ID." /></div>
-          </section>
-        </>
+          <aside className={styles.live} aria-label="What guests see">
+            <GuestForm d={d} fresh={fresh} still />
+            <p><strong>{minutes === 1 ? "About a minute" : `About ${minutes} minutes`} {each ? "for a group of four" : "to fill in"}.</strong> {qs.filter((x) => x.required).length > 3 ? "More than three questions are required. Make some optional so people finish booking." : "Short forms get more bookings, so only ask for what you will use."}</p>
+          </aside>
+        </div>
       )}
 
       {edit && <Edit start={edit} tickets={d.setup.tickets} onSave={save} onClose={() => setEdit(null)} />}
@@ -164,23 +172,43 @@ function Edit({ start, tickets, onSave, onClose }: { start: O.Question; tickets:
 }
 
 function Preview({ d, onClose }: { d: Draft; onClose: () => void }) {
-  const f = d.options.form;
-  const tickets = d.setup.tickets.filter((t) => !t.hidden);
-  const [ticket, setTicket] = useState(tickets[0]?.id ?? "");
-  const asked = (when: string) => f.questions.filter((x) => x.when === when && (x.all || x.to.includes(ticket)));
   return (
     <Box title="Order form" onClose={onClose}>
       <p>What guests see. Nothing you type here is saved.</p>
-      <div className={styles.preview}>
-        {tickets.length > 1 && <Select label="Booking which ticket?" value={ticket} set={setTicket} options={tickets.map((t) => [t.id, t.name])} />}
-        {f.note.trim() && <p className={styles.note}>{f.note}</p>}
-        <h3>{f.who === "each" ? "Guest 1 of 2" : "Your details"}</h3>
-        {["Name", "Email", "Phone", "Billing address"].map((x) => <label key={x} className={b.field}>{x}<input autoComplete="off" /></label>)}
-        {asked("before").map((x) => <Ask key={x.id} q={x} />)}
-        <span className="btn solid sm" aria-disabled="true">Pay and book</span>
-        {asked("after").length > 0 && <><h3>After payment</h3>{asked("after").map((x) => <Ask key={x.id} q={x} />)}</>}
-      </div>
+      <GuestForm d={d} />
     </Box>
+  );
+}
+
+/** The form as guests get it. `still`: only to look at, beside the questions, and it moves to the `fresh` one. */
+function GuestForm({ d, fresh, still }: { d: Draft; fresh?: string; still?: boolean }) {
+  const f = d.options.form;
+  const each = f.who === "each";
+  const tickets = d.setup.tickets.filter((t) => !t.hidden);
+  const [ticket, setTicket] = useState(tickets[0]?.id ?? "");
+  const paper = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const at = fresh && paper.current?.querySelector<HTMLElement>("[data-fresh]");
+    if (at) paper.current!.scrollTo({ top: at.offsetTop - 60 });
+  }, [fresh]);
+  const asked = (when: string) => f.questions.filter((x) => x.when === when && (x.all || x.to.includes(ticket)));
+  const ask = (x: O.Question) => <div key={x.id} data-fresh={x.id === fresh ? "" : undefined}><Ask q={x} /></div>;
+  return (
+    <div className={styles.guest}>
+      <header><strong>{d.title || "Your event"}</strong><span>What guests fill in</span></header>
+      <div ref={paper} className={styles.paper}>
+        {tickets.length > 1 && <Select label="Booking which ticket?" value={ticket} set={setTicket} options={tickets.map((t) => [t.id, t.name])} />}
+        <div className={styles.preview} inert={still}>
+          {f.note.trim() && <p className={styles.note}>{f.note}</p>}
+          <h3>{each ? "Guest 1 of 2" : "Your details"}</h3>
+          <div className={styles.pair}>{["Name", "Email", "Phone", "Billing address"].map((x) => <label key={x} className={b.field}>{x}<input autoComplete="off" /></label>)}</div>
+          {asked("before").map(ask)}
+          {each && <p className={styles.again}>Guest 2 of 2 gets the same questions</p>}
+          <span className="btn solid sm" aria-disabled="true">Pay and book</span>
+          {asked("after").length > 0 && <><h3>After payment</h3>{asked("after").map(ask)}</>}
+        </div>
+      </div>
+    </div>
   );
 }
 

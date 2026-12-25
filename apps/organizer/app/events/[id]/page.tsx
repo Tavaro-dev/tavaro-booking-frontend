@@ -4,7 +4,9 @@ import { getEventAdmin, listBookings, type EventAdmin } from "@tavaro/core/organ
 import { ActionForm, Field } from "@tavaro/ui/ActionForm";
 import { formatInr } from "@tavaro/ui/format";
 import { datesOf, EventFrame } from "@/components/EventFrame";
+import { EventAnswers } from "@/components/EventAnswers";
 import { EventForm } from "@/components/EventForm";
+import { LiveOrderForm } from "@/components/LiveOrderForm";
 import { LiveTickets } from "@/components/LiveTickets";
 import { Paged } from "@/components/Pages";
 import { Room } from "@/components/Room";
@@ -13,14 +15,14 @@ import b from "@/components/builder.module.css";
 import ev from "@/components/event.module.css";
 import site from "@/components/site.module.css";
 import tix from "@/components/tickets.module.css";
-import { dateParts, ticketsText } from "@/lib/events";
+import { dateParts, guestsOf, ticketsText } from "@/lib/events";
 import { toGo } from "@/lib/home";
 import { requireStaff } from "@/lib/session";
 import { hoursBefore, indiaAt, showTime } from "@/lib/tickets";
 import * as act from "../../actions";
 
 const n = (x: number) => x.toLocaleString("en-IN");
-const PAGES = { dates: ["Dates", Dates], tickets: ["Tickets", Tickets], details: ["Event details", Details] } as const;
+const PAGES = { answers: ["Answers", Answers], dates: ["Dates", Dates], tickets: ["Tickets", Tickets], form: ["Order form", LiveOrderForm], details: ["Event details", Details] } as const;
 
 export default async function EventPage(props: PageProps<"/events/[id]">) {
   await requireStaff();
@@ -28,7 +30,7 @@ export default async function EventPage(props: PageProps<"/events/[id]">) {
   if (!event) notFound();
   const { tab } = await props.searchParams;
   const open = event.status !== "cancelled";
-  const [name, Page] = (tab === "dates" || tab === "tickets" || (tab === "details" && open)) ? PAGES[tab] : ["Overview", Overview] as const;
+  const [name, Page] = (tab === "dates" || tab === "tickets" || (tab === "answers" && event.status !== "draft") || ((tab === "form" || tab === "details") && open)) ? PAGES[tab] : ["Overview", Overview] as const;
   return <EventFrame event={event} at={name}><Page event={event} open={open} /></EventFrame>;
 }
 
@@ -109,12 +111,18 @@ async function Overview({ event, open }: Props) {
           )}
           <Part id="cancel" title="Cancel the event" text="This can't be undone.">
             <p>All tickets stop working and every paid booking is listed as due a refund. Guests are not told automatically yet.</p>
-            <div className={site.danger}><ActionForm action={act.cancelEventAction} id={id} submit="Cancel event" plain danger confirm={`Cancel ${event.title} for good?\nEvery ticket stops working and every paid booking becomes due a refund. This can't be undone.`} /></div>
+            <div className={site.danger}><ActionForm action={act.cancelEventAction} id={id} submit="Cancel event" plain danger confirm={`Cancel ${event.title} for good?\nEvery ticket stops working and every paid booking becomes due a refund. Everyone with a booking gets an email. This can't be undone.`} /></div>
           </Part>
         </div>
       )}
     </>
   );
+}
+
+/* ---------- Answers ---------- */
+
+async function Answers({ event, open }: Props) {
+  return <EventAnswers id={event.id} title={event.title} open={open} questions={event.settings.questions} list={guestsOf(await listBookings(event.id))} />;
 }
 
 /* ---------- Dates ---------- */

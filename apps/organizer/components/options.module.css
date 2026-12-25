@@ -16,38 +16,114 @@
 
 .warn { margin-top: 4px; font-size: 14px; color: var(--danger); }
 
+/* The questions, and beside them the form guests get, once there is room for both. */
+.desk { container-type: inline-size; }
+
+.live { display: none; }
+
+.who { display: grid; gap: 12px; margin-top: 18px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); }
+
+.who label { display: block; padding: 18px 20px 20px; border: 1px solid var(--surface-line); cursor: pointer; }
+
+.who label:hover { border-color: var(--gold); }
+
+.who label:has(:checked) { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 9%, transparent); }
+
+.who label:has(:focus-visible) { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+.who label > span:not(.group) { display: flex; align-items: center; gap: 10px; font-family: var(--font-display); font-size: 20px; line-height: 1.2; }
+
+.who input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--gold); outline: none; }
+
+.who small { display: block; margin-top: 8px; font-size: 14px; line-height: 1.45; color: var(--on-surface-muted); }
+
+/* A group of four tickets. The filled ones have a form to fill in. */
+.group { display: flex; gap: 6px; margin-bottom: 16px; }
+
+.group i { width: 40px; height: 24px; border: 1px solid var(--surface-line); background: linear-gradient(var(--surface-line), var(--surface-line)) 28px 0 / 1px 100% no-repeat; }
+
+.group i:first-child, .group[data-each] i { border-color: var(--brand-maroon); background: linear-gradient(#e3c98f, #e3c98f) 6px 7px / 16px 2px no-repeat, linear-gradient(#e3c98f, #e3c98f) 6px 13px / 11px 2px no-repeat, repeating-linear-gradient(#e3c98f 0 2px, transparent 2px 5px) 28px 0 / 1px 100% no-repeat, var(--brand-maroon); }
+
 .search { margin-top: 18px; }
 
-.found { display: grid; gap: 8px; margin: 12px 0 18px; font-size: 14px; color: var(--on-surface-muted); }
+.found { display: grid; gap: 8px; margin: 16px 0 18px; font-size: 14px; color: var(--on-surface-muted); }
 
 .found > div { margin-top: 0; }
 
 /* The shared button style forces one line on phones, so the text inside wraps itself. */
-.found button span:last-child { white-space: normal; text-align: left; overflow-wrap: anywhere; color: var(--on-surface); }
+.found button span:last-child { white-space: normal; text-align: left; overflow-wrap: anywhere; font-size: 14px; color: var(--on-surface); }
+
+.found button span:first-child { color: var(--accent-ink); }
 
 .found .own { border-style: dashed; border-color: var(--gold); }
 
-.when { margin-top: 26px; }
+.when { margin-top: 30px; }
 
-.when h3 { font-size: 17px; font-weight: 600; }
+.when h3 { font-family: var(--font-display); font-size: 20px; line-height: 1.2; }
 
-.when > p { margin-top: 4px; font-size: 14px; color: var(--on-surface-muted); }
+.when h3 + p { margin-top: 4px; max-width: 60ch; font-size: 14px; color: var(--on-surface-muted); }
 
-.when ol { list-style: none; display: grid; gap: 8px; margin: 12px 0 0; padding: 0; }
+/* Where a ticket would tear: what is asked above it can cost a booking, what is asked below can't. */
+.pays { display: flex; align-items: center; gap: 14px; margin-bottom: 26px; font-size: 14px; color: var(--accent-ink); }
 
-.when li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding: 14px 16px; border: 1px solid var(--surface-line); }
+.pays::before, .pays::after { content: ""; flex: 1; border-top: 2px dashed var(--surface-line); }
 
-.when li > div { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
+.when ol { list-style: none; margin: 14px 0 0; padding: 0; border-bottom: 1px solid var(--surface-line); }
 
-.when li strong { display: block; font-size: 15px; font-weight: 600; }
+.when li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px 16px; padding: 16px 0; border-top: 1px solid var(--surface-line); }
 
-.when li small { display: block; margin-top: 2px; font-size: 13px; color: var(--on-surface-muted); }
+.when li > span:first-child { grid-row: span 2; align-self: start; }
 
-.when .fixed { background: var(--surface-2); }
+.when li > div { grid-column: 2 / -1; overflow-wrap: anywhere; }
 
-.when .none, .empty { justify-content: center; padding: 28px 20px; border: 1px dashed var(--surface-line); text-align: center; font-size: 14px; color: var(--on-surface-muted); }
+.when li strong { display: block; font-size: 16px; font-weight: 600; line-height: 1.35; }
 
-.need { font-size: 13px; color: var(--on-surface-muted); }
+.when li small { display: block; margin-top: 3px; font-size: 13px; line-height: 1.45; color: var(--on-surface-muted); }
+
+.when .fixed > div { grid-column: 1 / -1; }
+
+.when .none { display: block; padding: 22px 0; font-size: 14px; color: var(--on-surface-muted); }
+
+.empty { padding: 28px 20px; border: 1px dashed var(--surface-line); text-align: center; font-size: 14px; color: var(--on-surface-muted); }
+
+.when .need { gap: 10px; min-width: 122px; padding: 0; border: 0; font-size: 14px; }
+
+.guest { min-width: 0; border: 1px solid var(--brand-maroon); background: var(--surface-2); }
+
+p + .guest { margin-top: 18px; }
+
+.guest header { display: grid; gap: 4px; padding: 18px 20px; border-bottom: 2px dashed rgb(247 242 231 / 0.4); background: var(--brand-maroon); font-size: 14px; color: #efe7d4; }
+
+.guest header strong { font-family: var(--font-display); font-size: 24px; font-weight: 600; line-height: 1.15; color: #f7f2e7; overflow-wrap: anywhere; }
+
+.paper { position: relative; display: grid; gap: 16px; padding: 20px; grid-template-columns: minmax(0, 1fr); }
+
+.pair { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+.guest .pair input { padding: 8px 10px; }
+
+.again { padding: 12px 14px; border: 1px dashed var(--surface-line); font-size: 14px; color: var(--on-surface-muted); }
+
+.preview [data-fresh] { animation: fresh 1.6s ease-out; }
+
+@keyframes fresh { from { background: color-mix(in srgb, var(--gold) 34%, transparent); box-shadow: 0 0 0 8px color-mix(in srgb, var(--gold) 34%, transparent); } }
+
+@media (prefers-reduced-motion: reduce) { .preview [data-fresh] { animation: none; } }
+
+@container (min-width: 700px) {
+  .desk .open { display: none; }
+
+  .beside { display: grid; grid-template-columns: minmax(0, 1fr) clamp(290px, 40cqw, 340px); gap: 16px; align-items: start; }
+
+  .live { position: sticky; top: 24px; display: grid; gap: 14px; }
+
+  .live > p { font-size: 14px; line-height: 1.5; color: var(--on-surface-muted); }
+
+  .live strong { color: var(--on-surface); }
+
+  /* Leaves room for the note under it and the bar that sends the changes. */
+  .live .paper { max-height: max(260px, calc(100dvh - 380px)); overflow-y: auto; }
+}
 
 .side { padding: 18px 20px; background: var(--surface-2); font-size: 14px; }
 
@@ -61,9 +137,9 @@
 
 .side p { margin-top: 12px; color: var(--on-surface-muted); }
 
-.preview { display: grid; gap: 16px; margin-top: 18px; grid-template-columns: minmax(0, 1fr); }
+.preview { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
 
-.preview h3 { margin-top: 8px; font-family: var(--font-display); font-size: 21px; }
+.preview h3 { font-family: var(--font-display); font-size: 21px; }
 
 .note { padding: 12px 14px; border-left: 2px solid var(--gold); background: var(--surface-2); font-size: 14px; white-space: pre-line; overflow-wrap: anywhere; }
 
@@ -82,6 +158,20 @@
 .answers li b { font-variant-numeric: tabular-nums; }
 
 .answers li i { grid-column: 1 / -1; min-width: 2px; height: 6px; border-radius: 0 3px 3px 0; background: var(--gold); }
+
+.answers details { margin-top: 18px; }
+
+.answers summary { color: var(--accent-ink); font-size: 14px; cursor: pointer; }
+
+.answers .each { gap: 0; }
+
+.answers .each li { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); align-items: baseline; padding: 8px 0; border-top: 1px solid var(--surface-line); overflow-wrap: anywhere; }
+
+.each button { text-align: left; }
+
+.each small { display: block; font-size: 13px; color: var(--on-surface-muted); }
+
+.each p { white-space: pre-line; }
 
 .see article { display: grid; gap: 14px; margin-top: 12px; padding: 24px; border: 1px solid var(--surface-line); background: var(--surface-2); font-size: 14px; overflow-wrap: anywhere; }
 

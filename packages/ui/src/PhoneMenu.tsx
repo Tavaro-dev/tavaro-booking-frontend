@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { isOn } from "./NavLink";
 import { ThemeToggle } from "./ThemeToggle";
 import styles from "./phonemenu.module.css";
+
+/** Whether a link is for the page you are on. `also` lists extra path prefixes that count as this page. */
+export const isOn = (path: string, href: string, also: string[] = []) => path === href || (href !== "/" && path.startsWith(href + "/")) || also.some((p) => path.startsWith(p));
 
 /** The full-screen menu from the Tavaro site, for screens under 960px. */
 export function PhoneMenu({ links, signOut }: { links: { href: string; label: string; also?: string[] }[]; signOut: () => Promise<void> }) {

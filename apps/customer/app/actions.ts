@@ -52,7 +52,7 @@ export async function placeOrderAction(request: unknown): Promise<{ token: strin
 }
 
 export async function cancelOrderAction(token: string) {
-  await cancelOrder(String(token));
+  return (await cancelOrder(String(token))).status;
 }
 
 /** The pretend payment. Refused whenever real payments, or production, are on. */
@@ -63,7 +63,7 @@ export async function payTestAction(token: string) {
   await payTest(String(token));
 }
 
-/** After Razorpay's window. If this fails, its webhook still confirms the order. */
+/** After Razorpay's window. "pending" means Razorpay says it failed. If this throws, its webhook still confirms the order. */
 export async function confirmRazorpayAction(token: string, orderId: string, paymentId: string, signature: string) {
-  await verifyPay(String(token), String(orderId), String(paymentId), String(signature));
+  return (await verifyPay(String(token), String(orderId), String(paymentId), String(signature))).status;
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { Children, useRef, useState, type ReactNode } from "react";
-import { CHOICES, MAX, MIN, pageOf, rowsOf } from "@/lib/rows";
+import { CHOICES, MAX, MIN, USUAL, pageOf, rowsOf } from "@/lib/rows";
 import { useStored } from "./useKept";
 import styles from "./pages.module.css";
 
@@ -11,7 +11,7 @@ const save = (n: number) => { try { localStorage.setItem(KEY, String(n)); } catc
 
 /** Splits a long list into pages. The number of rows is one choice for every list, kept in this browser. `data-rows` marks where turning a page scrolls to, when that is not the list itself. */
 export function usePages() {
-  const [per = MIN, setPer] = useStored(load, save);
+  const [per = USUAL, setPer] = useStored(load, save);
   const [at, setAt] = useState(0);
   const cut = (total: number, always = false) => {
     const p = pageOf(total, per, at);

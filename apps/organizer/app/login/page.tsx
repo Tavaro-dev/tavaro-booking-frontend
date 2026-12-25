@@ -4,7 +4,7 @@ import { PasswordField } from "@/components/PasswordField";
 import styles from "@/components/login.module.css";
 import site from "@/components/site.module.css";
 import { current, SCANNER_URL } from "@/lib/session";
-import { signInAction } from "../actions";
+import { signInAction, signOutAction } from "../actions";
 
 export const metadata = { title: "Sign in | Tavaro" };
 
@@ -25,11 +25,10 @@ const Engraving = () => (
   </svg>
 );
 
-/** The one sign in page for all staff. The scanner sends people here with ?to=scanner. */
-export default async function LoginPage({ searchParams }: PageProps<"/login">) {
-  const scanner = (await searchParams).to === "scanner";
+/** The one sign in page for all staff. The scanner sends people here too. */
+export default async function LoginPage() {
   const staff = await current();
-  if (staff && !scanner) redirect(staff.role === "gate" ? SCANNER_URL : "/dashboard"); // the scanner would not have sent someone it can see is signed in, so never bounce them back
+  if (staff && staff.role !== "gate") redirect("/dashboard");
   return (
     <div className={styles.login}>
       <div className={styles.ticket}>
@@ -38,14 +37,23 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           <span className={`logo-art ${styles.logo}`} role="img" aria-label="Tavaro" />
         </div>
         <div className={styles.side}>
-          <h1>Sign in</h1>
-          <p>One sign in for the whole team. We&apos;ll open the right page for you.</p>
-          <ActionForm action={signInAction} submit="Sign in" className={`${site.form} ${styles.form}`}>
-            {scanner && <input type="hidden" name="to" value="scanner" />}
-            <Field label="Email" name="email" type="email" autoComplete="username" required />
-            <PasswordField />
-          </ActionForm>
-          <p className={styles.help}>No account? Ask a Tavaro admin.</p>
+          {staff ? <>
+            {/* A link, not a redirect: a scanner that can't see they are signed in sends them back here, and the two would never stop. */}
+            <h1>You&apos;re signed in</h1>
+            <p>{staff.name}, the scanner is ready for you.</p>
+            <form action={signOutAction} className={`${site.form} ${styles.form}`}>
+              <a href={SCANNER_URL} className="btn solid">Open the scanner</a>
+              <button type="submit" className="btn outline">Sign out</button>
+            </form>
+          </> : <>
+            <h1>Sign in</h1>
+            <p>One sign in for the whole team. We&apos;ll open the right page for you.</p>
+            <ActionForm action={signInAction} submit="Sign in" className={`${site.form} ${styles.form}`}>
+              <Field label="Email" name="email" type="email" autoComplete="username" required />
+              <PasswordField />
+            </ActionForm>
+            <p className={styles.help}>No account? Ask a Tavaro admin.</p>
+          </>}
         </div>
       </div>
     </div>

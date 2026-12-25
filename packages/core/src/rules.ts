@@ -116,17 +116,19 @@ export const BuiltTicketSchema = TicketTypeInputSchema.extend({
 const listed = z.object({ name: text("Name", 100), email: z.string().trim().max(100).regex(/^([^\s@]+@[^\s@]+\.[^\s@]+)?$/, "The email isn't complete"), plus: z.number().int().min(0).max(20) });
 const listInfo = { name: text("Name of the list", 60), most: z.number().int().min(1).max(99_999).nullable() };
 export const GuestListSchema = z.object({ ...listInfo, guests: z.array(listed).max(2000) });
+/** How money the team collected themselves can reach them. */
+export const PAID_BY = { cash: "Cash", upi: "UPI", bank: "Bank transfer", cheque: "Cheque" } as const;
+export type PaidBy = keyof typeof PAID_BY;
+const paidBy = z.enum(["cash", "upi", "bank", "cheque"], "Choose how they paid.");
 /** One change to an event's guest lists. `id` is the list's, empty for a new one. */
 export const ListChangeSchema = z.discriminatedUnion("do", [
-  z.object({ do: z.literal("save"), id: z.string(), ...listInfo, kind: z.enum(["free", "paid"]).optional() }),
+  z.object({ do: z.literal("save"), id: z.string(), ...listInfo }),
   z.object({ do: z.literal("delete"), id: z.string() }),
   z.object({ do: z.literal("add"), id: z.string(), guests: z.array(listed).min(1).max(2000) }),
   z.object({ do: z.literal("remove"), id: z.string(), guest: z.string() }),
   z.object({
     do: z.literal("paid"),
-    id: z.uuid("That no longer exists, or has changed. Please refresh the page."),
-    name: text("Name of the list", 60).optional(),
-    most: z.number().int().min(1).max(99_999).nullable().optional(),
+    id: z.union([z.literal(""), z.uuid()], "That no longer exists, or has changed. Please refresh the page."), // empty: the event's own list of phone bookings
     contactName: text("Ticket hold name", 100),
     contactPhone: z.string().trim().max(50).refine((v) => {
       const digits = v.replace(/\D/g, "").length;
@@ -134,15 +136,17 @@ export const ListChangeSchema = z.discriminatedUnion("do", [
     }, "Enter a full phone number."),
     contactEmail: z.string().trim().toLowerCase().max(100).regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, "Enter a full email address, like name@example.com."),
     slotId: z.uuid("Choose a date."),
-    ticketTypeId: z.uuid("Select a ticket."),
-    quantity: z.number().int().min(1).max(1000),
-    unitPriceMinor: z.number().int().min(0).refine((n) => n === 0 || n >= 100, "The price must be at least ₹1, or free"),
+    items: z.array(z.object({
+      ticketTypeId: z.uuid("Select a ticket."),
+      quantity: z.number().int().min(1).max(1000),
+      unitPriceMinor: z.number().int().min(0).refine((n) => n === 0 || n >= 100, "The price must be at least ₹1, or free"),
+    })).min(1, "Select a ticket."),
     payHours: z.number().int().min(1).max(168),
     collect: z.boolean(),
+    paidBy: paidBy.nullable(),
   }),
   z.object({ do: z.literal("link"), id: z.string() }),
-  z.object({ do: z.literal("collect"), id: z.string() }),
-  z.object({ do: z.literal("tickets"), id: z.string() }),
+  z.object({ do: z.literal("collect"), id: z.string(), paidBy }),
   z.object({ do: z.literal("cancel"), id: z.string() }),
 ]);
 export type ListChange = z.input<typeof ListChangeSchema>;

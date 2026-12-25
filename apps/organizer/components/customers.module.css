@@ -137,9 +137,9 @@
 
 .row.row { position: relative; }
 
-.row a::after { content: ""; position: absolute; inset: 0; }
+.row button::after { content: ""; position: absolute; inset: 0; }
 
-.row:hover a { color: var(--accent-ink); }
+.row:hover button { color: var(--accent-ink); }
 
 .notes > p { margin: 10px 0 14px; font-size: 14px; color: var(--on-surface-muted); }
 

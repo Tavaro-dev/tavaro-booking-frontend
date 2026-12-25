@@ -38,3 +38,27 @@ for (const [name, how] of Object.entries({
 })) test(`reads a ticket ${name}`, async () => assert.equal(await readQr(photo(how)), CODE));
 
 test("a picture with no QR reads as nothing", async () => assert.equal(await readQr(photo({ dark: 255 })), ""));
+
+/** A page of tickets, one under another as in the PDF, with ticket `aim` in the middle of the picture. */
+function page(aim: number, codes: string[]): ImageData {
+  const side = 720, step = 230, size = 150, data = new Uint8ClampedArray(side * side * 4).fill(255);
+  codes.forEach((code, n) => {
+    const qr = QRCode.create(code, {}).modules, top = side / 2 + (n - aim) * step - size / 2, left = (side - size) / 2;
+    for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) {
+      const y = Math.floor(top + j);
+      if (y >= 0 && y < side && qr.get(Math.floor((j / size) * qr.size), Math.floor((i / size) * qr.size))) data.fill(0, (y * side + left + i) * 4, (y * side + left + i) * 4 + 3);
+    }
+  });
+  return { data, width: side, height: side, colorSpace: "srgb" } as ImageData;
+}
+
+test("reads the ticket in the middle when others are in view", async () => {
+  const codes = ["R7536K2JNPCS5WE1", "R7536K2JNPCS5WE2", "R7536K2JNPCS5WE3", "R7536K2JNPCS5WE4"];
+  for (const aim of codes.keys()) assert.equal(await readQr(page(aim, codes)), codes[aim]);
+});
+
+test("reads nothing, rather than the ticket next to it, when the one in the middle can't be read", async () => {
+  const image = page(1, ["R7536K2JNPCS5WE1", "R7536K2JNPCS5WE2", "R7536K2JNPCS5WE3"]);
+  image.data.fill(128, 300 * 720 * 4, 420 * 720 * 4); // a hand or a glare over it
+  assert.equal(await readQr(image), "");
+});

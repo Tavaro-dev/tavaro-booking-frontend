@@ -23,7 +23,7 @@ export function PasswordGate({ id }: { id: string }) {
       <p className="lede step-lede">Enter the password from your invitation to see it and book.</p>
       <div className="field"><label htmlFor="event-password">Event password</label><input id="event-password" name="password" type="password" required maxLength={60} autoComplete="off" /></div>
       {error && <div className="checkout-error" role="alert"><p>{error}</p></div>}
-      <div className="step-actions"><button type="submit" className="btn solid" disabled={busy}>{busy ? "Checking..." : "Open Event"}</button></div>
+      <div className="step-actions"><button type="submit" className="btn solid" disabled={busy}>{busy ? "Checking..." : "Open event"}</button></div>
     </form>
   );
 }

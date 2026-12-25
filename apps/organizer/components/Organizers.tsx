@@ -18,7 +18,7 @@ import { Paged } from "./Pages";
 import { Logo } from "./Settings";
 import { Area, Field, Icon, Select } from "./TicketsStep";
 import { FULL, useKept, useStored } from "./useKept";
-import pass from "./account.module.css";
+import pass from "@tavaro/ui/account.module.css";
 import b from "./builder.module.css";
 import one from "./customers.module.css";
 import ev from "./event.module.css";

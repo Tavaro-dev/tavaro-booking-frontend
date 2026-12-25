@@ -41,7 +41,7 @@ export default async function BookPage(props: PageProps<"/events/[id]">) {
   }
   return (
     <Page>
-      <a href={event.settings.access === "public" ? `${SITE_URL}/experiences/${event.id}` : `${SITE_URL}/experiences`} className="text-link tw:mb-[40px] tw:inline-flex">
+      <a href={event.settings.access === "public" ? `${SITE_URL}/experiences/${event.id}` : `${SITE_URL}/experiences`} className="text-link tw:mb-[20px] tw:inline-flex">
         ← Back to {event.settings.access === "public" ? event.title : "Experiences"}
       </a>
       <TicketBooking event={event} now={indiaNow()} />
