@@ -16,6 +16,9 @@ function apiUrl() {
   return url.replace(/\/+$/, "");
 }
 
+/** The guest's address, from x-forwarded-for. Our own proxy adds the last one, a guest can type any before it. */
+export const guestIp = (forwarded: string | null | undefined) => forwarded?.split(",").at(-1)?.trim() ?? "";
+
 /** True when the access token is present and not about to expire. The backend still verifies it. */
 export function accessFresh(token: string | undefined, skewSeconds = SKEW_SECONDS): boolean {
   if (!token) return false;
@@ -39,20 +42,20 @@ export function staffCookie() {
 }
 
 /** One in-flight refresh per token, so two requests at once do not rotate it twice. */
-export function refreshStaffTokens(refreshToken: string) {
+export function refreshStaffTokens(refreshToken: string, ip = "") {
   const existing = pending.get(refreshToken);
   if (existing) return existing;
-  const work = renew(refreshToken).finally(() => pending.delete(refreshToken));
+  const work = renew(refreshToken, ip).finally(() => pending.delete(refreshToken));
   pending.set(refreshToken, work);
   return work;
 }
 
-async function renew(refreshToken: string) {
+async function renew(refreshToken: string, ip: string) {
   const key = process.env.BFF_INTERNAL_KEY;
   try {
     const res = await fetch(`${apiUrl()}/api/v1/auth/refresh`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", ...(key ? { "x-bff-key": key } : {}) },
+      headers: { "Content-Type": "application/json", ...(key ? { "x-bff-key": key } : {}), ...(ip ? { "x-guest-ip": ip } : {}) },
       body: JSON.stringify({ refreshToken }),
       cache: "no-store",
     });

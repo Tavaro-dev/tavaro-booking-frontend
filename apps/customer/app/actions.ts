@@ -4,15 +4,22 @@ import { cookies } from "next/headers";
 import { hasPass, passName } from "@/lib/pass";
 import { openEvent } from "@tavaro/core/access";
 import { getEvents, useCode as findCode } from "@tavaro/core/events";
-import { answerQuestions, cancelOrder, getOrder, OrderError, payTest, placeOrder, verifyPay } from "@tavaro/core/orders";
+import { answerQuestions, BusyError, cancelOrder, getOrder, OrderError, payTest, placeOrder, verifyPay } from "@tavaro/core/orders";
 import { paymentProvider } from "@tavaro/core/payments";
 
 const FAILED = "Something went wrong on our side. Please try again.";
 
-export async function openEventAction(id: string, password: string): Promise<boolean> {
-  const pass = await openEvent(String(id), String(password));
+/** Opens a password event in this browser. Gives back what went wrong, or nothing. */
+export async function openEventAction(id: string, password: string): Promise<string> {
+  let pass: string | undefined;
+  try {
+    pass = await openEvent(String(id), String(password));
+  } catch (e) {
+    if (e instanceof BusyError) return e.message;
+    throw e;
+  }
   if (pass) (await cookies()).set({ name: passName(String(id)), value: pass, httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 30 * 86_400 });
-  return !!pass;
+  return pass ? "" : "That password isn't right. Check it with whoever invited you.";
 }
 
 export async function useCodeAction(id: string, code: string) {
@@ -27,7 +34,7 @@ export async function answerAction(token: string, answers: unknown): Promise<{ e
     await answerQuestions(String(token), answers);
     return {};
   } catch (e) {
-    if (e instanceof OrderError) return { error: e.message };
+    if (e instanceof OrderError || e instanceof BusyError) return { error: e.message };
     console.error(e);
     return { error: FAILED };
   }
@@ -44,7 +51,7 @@ export async function placeOrderAction(request: unknown): Promise<{ token: strin
     token = order.token;
     return { token };
   } catch (e) {
-    if (e instanceof OrderError) return { error: e.message };
+    if (e instanceof OrderError || e instanceof BusyError) return { error: e.message };
     console.error(e);
     if (token) await cancelOrder(token).catch(console.error);
     return { error: FAILED };

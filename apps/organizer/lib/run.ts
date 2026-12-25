@@ -1,7 +1,7 @@
 import { revalidatePath } from "next/cache";
 import { unstable_rethrow } from "next/navigation";
 import type { Staff } from "@tavaro/core/auth";
-import { OrderError } from "@tavaro/core/orders";
+import { BusyError, OrderError } from "@tavaro/core/orders";
 import type { Role } from "@tavaro/core/rules";
 import type { Result } from "@tavaro/ui/ActionForm";
 import { requireStaff } from "./session";
@@ -14,7 +14,7 @@ export async function run(work: (staff: Staff) => Promise<string>, role?: Exclud
     return { ok };
   } catch (e) {
     unstable_rethrow(e); // redirects
-    if (e instanceof OrderError) return { error: e.message };
+    if (e instanceof OrderError || e instanceof BusyError) return { error: e.message };
     console.error(e);
     return { error: "Something went wrong on our side. Please try again." };
   }

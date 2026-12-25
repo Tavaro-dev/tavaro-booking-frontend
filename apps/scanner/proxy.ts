@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { accessFresh, refreshStaffTokens, staffCookie, STAFF_ACCESS, STAFF_REFRESH } from "@tavaro/core/staff-session";
+import { accessFresh, guestIp, refreshStaffTokens, staffCookie, STAFF_ACCESS, STAFF_REFRESH } from "@tavaro/core/staff-session";
 
 /** Renew the staff session before a page renders, so an active user is not signed out after 15 minutes. */
 export async function proxy(request: NextRequest) {
@@ -7,7 +7,7 @@ export async function proxy(request: NextRequest) {
   const refresh = request.cookies.get(STAFF_REFRESH)?.value;
   if (!refresh || accessFresh(access)) return NextResponse.next();
 
-  const next = await refreshStaffTokens(refresh);
+  const next = await refreshStaffTokens(refresh, guestIp(request.headers.get("x-forwarded-for")));
   if (!next) {
     // Keep the cookies. A failed refresh can be a race or a brief API outage, and wiping them signs the user out.
     return NextResponse.next();

@@ -3,7 +3,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { changePassword, signOut } from "@tavaro/core/auth";
-import { OrderError } from "@tavaro/core/orders";
+import { BusyError, OrderError } from "@tavaro/core/orders";
 import type { Result } from "@tavaro/ui/ActionForm";
 import { COOKIE, COOKIE_SCOPE, requireStaff } from "@/lib/session";
 
@@ -24,7 +24,7 @@ export async function changePasswordAction(_: Result, form: FormData): Promise<R
   try {
     await changePassword(me.id, text(form, "current"), text(form, "next"));
   } catch (e) {
-    if (e instanceof OrderError) return { error: e.message };
+    if (e instanceof OrderError || e instanceof BusyError) return { error: e.message };
     throw e;
   }
   redirect("/login");

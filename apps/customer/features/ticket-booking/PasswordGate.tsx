@@ -13,7 +13,7 @@ export function PasswordGate({ id }: { id: string }) {
     e.preventDefault();
     const typed = String(new FormData(e.currentTarget).get("password"));
     setBusy(true);
-    setError(await openEventAction(id, typed).then((ok) => (ok ? "" : "That password isn't right. Check it with whoever invited you."), () => "We couldn't reach the server. Please try again."));
+    setError(await openEventAction(id, typed).catch(() => "We couldn't reach the server. Please try again."));
     setBusy(false);
     router.refresh();
   };

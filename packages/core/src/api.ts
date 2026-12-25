@@ -1,9 +1,16 @@
 /** Server-only client for booking-backend. Browsers never import this. */
 import { cache } from "react";
-import { cookies } from "next/headers";
-import { accessFresh, refreshStaffTokens, staffCookie, STAFF_ACCESS as ACCESS, STAFF_REFRESH as REFRESH } from "./staff-session.ts";
+import { cookies, headers as incoming } from "next/headers";
+import { unstable_rethrow } from "next/navigation";
+import { accessFresh, guestIp, refreshStaffTokens, staffCookie, STAFF_ACCESS as ACCESS, STAFF_REFRESH as REFRESH } from "./staff-session.ts";
 
 export class OrderError extends Error {}
+/** booking-backend's limit was reached. Not an OrderError, so it is never taken for "wrong password" or "not on sale". */
+export class BusyError extends Error {
+  constructor() {
+    super("Too many tries just now. Please wait a minute and try again.");
+  }
+}
 
 type Envelope<T> = { success?: boolean; data?: T; error?: { message?: string } };
 type Held = { access?: string; refresh?: string };
@@ -17,15 +24,28 @@ function apiUrl() {
   return url.replace(/\/+$/, "");
 }
 
-function headers(extra: Record<string, string> = {}) {
+/** Who is asking, so booking-backend limits each guest and not the whole site. Empty outside a request, as in a build. */
+async function askedBy() {
+  try {
+    return guestIp((await incoming()).get("x-forwarded-for"));
+  } catch (e) {
+    unstable_rethrow(e);
+    return "";
+  }
+}
+
+async function headers(extra: Record<string, string> = {}) {
   const key = process.env.BFF_INTERNAL_KEY;
+  const ip = await askedBy();
   return {
     ...(key ? { "x-bff-key": key } : {}),
+    ...(ip ? { "x-guest-ip": ip } : {}),
     ...extra,
   };
 }
 
 async function parse<T>(res: Response): Promise<T> {
+  if (res.status === 429) throw new BusyError();
   const text = await res.text();
   const body = text ? (JSON.parse(text) as Envelope<T> | T) : ({} as T);
   if (!res.ok) {
@@ -44,7 +64,7 @@ async function parse<T>(res: Response): Promise<T> {
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const res = await fetch(`${apiUrl()}/api/v1${path}`, {
     ...init,
-    headers: headers({
+    headers: await headers({
       ...(init.body && !(init.body instanceof FormData) ? { "Content-Type": "application/json" } : {}),
       ...(init.headers as Record<string, string> | undefined),
     }),
@@ -56,7 +76,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
 export async function apiRaw(path: string, init: RequestInit = {}) {
   return fetch(`${apiUrl()}/api/v1${path}`, {
     ...init,
-    headers: headers(init.headers as Record<string, string> | undefined),
+    headers: await headers(init.headers as Record<string, string> | undefined),
     cache: "no-store",
   });
 }
@@ -88,7 +108,7 @@ async function refreshAccess(): Promise<string | undefined> {
   const { jar, refresh } = await jarTokens();
   if (!refresh) return undefined;
   if (!cookiesWritable(jar)) return undefined;
-  const data = await refreshStaffTokens(refresh);
+  const data = await refreshStaffTokens(refresh, await askedBy());
   if (!data) return undefined;
   const slot = held();
   slot.access = data.accessToken;

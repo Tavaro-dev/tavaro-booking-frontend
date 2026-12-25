@@ -1,9 +1,9 @@
 /** Guest checkout through booking-backend. The server prices every order. */
-import { api, OrderError } from "./api.ts";
+import { api, BusyError, OrderError } from "./api.ts";
 import { AnswersSchema, type Answer, type Settings } from "./offer.ts";
 import { OrderRequestSchema, type Buyer } from "./rules.ts";
 
-export { OrderError };
+export { BusyError, OrderError };
 
 export type Provider = "test" | "razorpay" | "free";
 

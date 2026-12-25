@@ -3,7 +3,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { changePassword, getStaff, signIn, signOut } from "@tavaro/core/auth";
-import { OrderError } from "@tavaro/core/orders";
+import { BusyError, OrderError } from "@tavaro/core/orders";
 import * as org from "@tavaro/core/organizer";
 import type { ListChange } from "@tavaro/core/rules";
 import type { Result } from "@tavaro/ui/ActionForm";
@@ -22,7 +22,13 @@ async function photo(form: FormData): Promise<org.Photo> {
 
 /** The one sign in for all staff. Door staff go to the scanner, everyone else to the dashboard. */
 export async function signInAction(_: Result, form: FormData): Promise<Result> {
-  const session = await signIn(text(form, "email"), text(form, "password"));
+  let session: Awaited<ReturnType<typeof signIn>>;
+  try {
+    session = await signIn(text(form, "email"), text(form, "password"));
+  } catch (e) {
+    if (e instanceof BusyError) return { error: e.message };
+    throw e;
+  }
   if (!session) return { error: "That email and password don't match. After five wrong tries, wait 15 minutes." };
   const jar = await cookies();
   jar.set({
