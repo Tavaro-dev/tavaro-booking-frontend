@@ -133,6 +133,7 @@ function Event({ e, now, named, by, onDelete }: { e: E.Row; now: string; named: 
         <Link className="btn outline sm" href={e.href} aria-label={`${draft ? "Finish draft" : "Open event"}: ${e.title}`}>{draft ? "Finish draft" : "Open event"}</Link>
         <span>
           {!draft && <Link className={tix.link} href={e.bookings} aria-label={`Bookings for ${e.title}`}>Bookings</Link>}
+          {e.edit && <Link className={tix.link} href={e.edit} aria-label={`Edit ${e.title}`}>Edit</Link>}
           <button type="button" className={`${tix.link} ${styles.manage}`} popoverTarget={`manage-${e.id}`} aria-label={`Manage ${e.title}`}>Manage</button>
         </span>
         <nav id={`manage-${e.id}`} popover="auto" className={styles.menu} aria-label={`Manage ${e.title}`}>

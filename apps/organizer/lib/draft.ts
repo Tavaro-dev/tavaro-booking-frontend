@@ -25,7 +25,7 @@ export function loadDraft(): Draft | null {
   if (!saved) return null;
   const x = upgrade(JSON.parse(saved));
   const o = x.options ?? {};
-  const options = { form: { ...EMPTY_OPTIONS.form, ...o.form }, confirm: { ...EMPTY_OPTIONS.confirm, ...o.confirm }, tax: { ...EMPTY_OPTIONS.tax, ...o.tax, ...(accountTax() ?? {}) }, offline: { ...EMPTY_OPTIONS.offline, ...o.offline }, changes: { ...EMPTY_OPTIONS.changes, ...o.changes }, waitlist: { ...EMPTY_OPTIONS.waitlist, ...o.waitlist } };
+  const options = { form: { ...EMPTY_OPTIONS.form, ...o.form }, confirm: { ...EMPTY_OPTIONS.confirm, ...o.confirm }, tax: { ...EMPTY_OPTIONS.tax, ...o.tax, ...(x.pub?.kept ? {} : accountTax() ?? {}) }, offline: { ...EMPTY_OPTIONS.offline, ...o.offline }, changes: { ...EMPTY_OPTIONS.changes, ...o.changes }, waitlist: { ...EMPTY_OPTIONS.waitlist, ...o.waitlist } };
   const tickets = ((x.setup?.tickets ?? []) as Ticket[]).map((t) => ({ ...newTicket(t.kind ?? "paid"), ...t, gst: t.gst !== false }));
   return { ...EMPTY, ...x, pub: { ...EMPTY.pub, ...x.pub }, options, guests: { ...EMPTY_GUESTS, ...x.guests }, setup: { ...EMPTY_SETUP, ...x.setup, tickets } };
 }

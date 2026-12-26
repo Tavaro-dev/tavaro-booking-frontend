@@ -68,7 +68,7 @@ export function PageStep({ d, missing, saved, other, onChange, onReplace, onPrev
 
       {other !== null && (
         <section className={styles.other}>
-          <p><strong>You already have an event: {other}</strong>Only one event can be kept in this browser for now, so this new one isn&apos;t being saved. Keeping it deletes the other one.</p>
+          <p><strong>You already have an event: {other}</strong>Only one event can be kept in this browser for now, so changes to this one aren&apos;t being saved. Keeping it deletes the other one from this browser.</p>
           <div><Link className="btn solid sm" href="/events/build">Go back to {other.length > 24 ? "it" : other}</Link><button type="button" className={tix.link} onClick={onReplace}>Replace it with this one</button></div>
         </section>
       )}

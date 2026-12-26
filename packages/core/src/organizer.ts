@@ -1,6 +1,6 @@
 /** Organizer dashboard actions through booking-backend. */
 import { staffApi } from "./api.ts";
-import { BuiltEventSchema, FormSchema, TicketRulesSchema, type FormSettings } from "./offer.ts";
+import { BuiltEventSchema, FormSchema, TicketRulesSchema, type Settings } from "./offer.ts";
 import { OrderError } from "./orders.ts";
 import {
   EventInputSchema,
@@ -153,7 +153,9 @@ export type EventAdmin = {
   about: string;
   imageId: string | null;
   imageAlt: string;
-  settings: { gstRate: number; gstin: string; gstMode: "add" | "include"; gstExempt: boolean } & FormSettings;
+  goesLiveAt: Date | null;
+  /** The password is only "set" or empty: what is stored for it stays on the server. */
+  settings: Settings;
   slots: { id: string; startsAt: Date; capacity: number; sold: number; arrived: number; held: number; revenue: number }[];
   ticketTypes: (TicketType & { sold: number; revenue: number })[];
 };
@@ -163,6 +165,8 @@ export async function getEventAdmin(id: string): Promise<EventAdmin | undefined>
     const event = await staffApi<EventAdmin>(`/store/manage/events/${encodeURIComponent(id)}`);
     return {
       ...event,
+      goesLiveAt: asDate(event.goesLiveAt),
+      settings: { ...event.settings, password: event.settings.password ? "set" : "" },
       slots: event.slots.map((slot) => ({ ...slot, startsAt: asDate(slot.startsAt)! })),
     };
   } catch (error) {

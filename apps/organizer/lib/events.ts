@@ -10,7 +10,7 @@ import { indiaAt, showTime } from "./tickets.ts";
 /** One event on the Events page. `start` is India time, `YYYY-MM-DDTHH:mm`, or empty. Revenue is in paise. */
 export type Row = {
   id: string; title: string; status: "draft" | "published" | "cancelled"; start: string; /** Every date is over, or none was set. */ past: boolean; /** Set while it is published but not live yet. */ liveAt: string;
-  sold: number; capacity: number; revenue: number; refundsDue: number; href: string; bookings: string; sample: boolean; /** Who runs it, when that was chosen. */ by?: string; /** How many dates it has, when it repeats. */ dates?: number; /** Shortcuts into the event. Only pages that work for it are listed. */ menu: Shortcut[];
+  sold: number; capacity: number; revenue: number; refundsDue: number; href: string; /** Opens it in the event builder. Unset once it is cancelled. */ edit?: string; bookings: string; sample: boolean; /** Who runs it, when that was chosen. */ by?: string; /** How many dates it has, when it repeats. */ dates?: number; /** Shortcuts into the event. Only pages that work for it are listed. */ menu: Shortcut[];
 };
 export type Shortcut = [label: string, href: string];
 export type Filter = "all" | "published" | "draft" | "past" | "cancelled";
@@ -72,7 +72,7 @@ export function ofDraft(d: Draft, now: string): Row | null {
   const sum = live ? totals(d, now) : { people: 0, sales: 0 };
   return {
     id: "mine", by: d.pub.organizer, title: d.title.trim() || "Untitled event", status: live ? "published" : "draft", start, past: !start || endOf(d) <= now, liveAt: state === "scheduled" ? d.pub.liveAt : "",
-    sold: sum.people, capacity: allPlaces(d), dates: datesOf(d).length, revenue: Math.round(sum.sales * 100), refundsDue: 0, href: live ? "/events/build?step=dashboard" : "/events/build", bookings: "/events/build?step=guests&tab=bookings", sample: live && d.pub.sample, menu: builderMenu(d, now, live),
+    sold: sum.people, capacity: allPlaces(d), dates: datesOf(d).length, revenue: Math.round(sum.sales * 100), refundsDue: 0, href: live ? "/events/build?step=dashboard" : "/events/build", edit: "/events/build", bookings: "/events/build?step=guests&tab=bookings", sample: live && d.pub.sample, menu: builderMenu(d, now, live),
   };
 }
 

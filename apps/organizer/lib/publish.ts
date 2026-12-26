@@ -13,6 +13,8 @@ export type Publishing = {
   slug: string; sample: boolean; refunded: string[]; refundedAt: Record<string, string>; // the event dashboard: link ending, unused sample flag, and which refunds were marked
   liveAt: string; // when it goes on sale; empty while it is a draft
   site: string; siteTickets: Record<string, string>; sent: string; // its id in the booking system, its tickets' ids there, and what was last sent
+  /** Set when it was opened from the booking system: what the builder has no box for. `cover` is the photo that `alt` describes. */
+  kept?: { length: string; alt: string; cover: string; password: boolean };
 };
 export const EMPTY_PUBLISHING: Publishing = {
   kind: "", category: "", tags: [], organizer: "Tavaro", pin: false, access: "public", password: "", when: "now", at: "",
@@ -77,7 +79,7 @@ export function blockers(d: Draft, now: string): Blocker[] {
   add("publish", !p.kind && "Choose the type of event.", "find");
   add("publish", !p.category && "Choose a category.", "find");
   add("page", !p.organizer.trim() && "Add the organizer's name.", "organizer");
-  add("publish", p.access === "password" && p.password.trim().length < 4 && "Set an event password of at least 4 characters.", "access");
+  add("publish", p.access === "password" && !(p.kept?.password && !p.password) && p.password.trim().length < 4 && "Set an event password of at least 4 characters.", "access");
   add("publish", !p.liveAt && p.when === "later" && (!p.at ? "Choose when to publish." : p.at <= now ? "The publish time has passed. Choose a later one." : !!start && p.at >= start && "Publish before the event starts."), "time");
   if (takesMoney(d) && p.refunds === "yes") add("publish", !/^\d{1,2}$/.test(p.refundDays) || Number(p.refundDays) < 1 || Number(p.refundDays) > 90 ? "Refund days must be from 1 to 90." : !repeats(d) && !!start && start > now && refundBy(d) <= now && "The last day for refunds has already passed. Use fewer days.", "refunds");
   return out;

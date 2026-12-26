@@ -3,7 +3,10 @@ import { test } from "node:test";
 import { BuiltEventSchema, FormSchema } from "@tavaro/core/offer";
 import type { Draft } from "../components/EventBuilder.tsx";
 import * as C from "./connect.ts";
+import type { EventAdmin } from "@tavaro/core/organizer";
 import { EMPTY } from "./draft.ts";
+import { blockers } from "./publish.ts";
+import { DEFAULTS } from "./settings.ts";
 import { newQuestion } from "./options.ts";
 import * as T from "./tickets.ts";
 
@@ -87,4 +90,98 @@ test("a live event's order form opens as it was sent", () => {
   const sent = toWire(C.formOf(form));
   assert.deepEqual(FormSchema.parse(sent), sent);
   assert.deepEqual(C.formFrom(sent), form);
+});
+
+const tid = (i: number) => `00000000-0000-4000-8000-00000000000${i}`;
+/** The event as the booking system gives it back after `d` was published. */
+const served = (d: Draft, part: Partial<EventAdmin> = {}): EventAdmin => {
+  const x = BuiltEventSchema.parse(toWire(C.toSite(d)));
+  return {
+    id: "concert", status: "published", imageId: "photo", ...x.event, goesLiveAt: x.liveAt ? new Date(`${x.liveAt}:00+05:30`) : null, settings: { ...x.settings, password: x.settings.password && "set" },
+    slots: x.startsAt.map((at, i) => ({ id: `s${i}`, startsAt: new Date(`${at}:00+05:30`), capacity: Number(x.capacity), sold: 0, arrived: 0, held: 0, revenue: 0 })),
+    ticketTypes: x.tickets.map((t, i) => ({ id: tid(i), ...t.input, rules: t.rules, sold: 0, revenue: 0 })), ...part,
+  };
+};
+const reopen = (e: EventAdmin, s = DEFAULTS) => C.fromSite(e, s, "data:x", NOW);
+/** What a second send would change: nothing but the ids it now has. */
+const plain = (d: Draft) => { const { event: e, capacity, startsAt, liveAt, settings, tickets } = BuiltEventSchema.parse(toWire(C.toSite(d))); return { e, capacity, startsAt, liveAt, settings: { ...settings, password: "" }, tickets: tickets.map(({ input, rules }) => ({ input, rules })) }; };
+
+const full = event({
+  overview: "Come early.", age: "18 and over", lineup: ["Asha"], faqs: [{ q: "Parking?", a: "Yes" }], type: "recurring", dates: ["2027-01-30", "2027-01-31"], startTime: "22:30", endTime: "00:15",
+  setup: {
+    ...setup, capacity: "90", sections: [{ id: "s", name: "Balcony", capacity: "50" }], showLeft: true, button: "Reserve a spot", endedNote: "See you next time.",
+    tickets: [{ ...a, section: "s", from: "2027-01-01T10:00", description: "By the stage", min: "2", max: "4", coverFee: true }, { ...pass, kind: "free", price: "" }, { ...a, id: "c", name: "Give", kind: "donation", price: "" }, { ...a, id: "d", name: "VIP", hidden: true, gst: false, showEnd: false }],
+    addons: [{ ...T.newAddon(), name: "Parking", quantity: "5", price: "99.50", needs: "a", note: "Gate 2" }],
+    donations: [{ ...T.newDonation(), amount: "500", mode: "suggested" }],
+    promos: [{ ...T.newPromo("code"), name: "VIP1", off: "", reveal: true }, { ...T.newPromo("standard"), name: "Early", unit: "amount", off: "50.50", all: false, to: ["a"], limit: "20", until: "2027-01-10T10:00" }, { ...T.newPromo("quantity"), name: "Group" }, { ...T.newPromo("bxgy"), name: "4 for 3" }],
+  },
+  options: {
+    ...EMPTY.options, tax: { ...EMPTY.options.tax, on: true, name: "Tavaro", gstin: "27AAPFU0939F1ZV", rate: "5", mode: "include", exempt: true }, confirm: { ...EMPTY.options.confirm, page: "Thank you", perTicket: true, byTicket: { b: "Bring ID" } },
+    form: { ...EMPTY.options.form, who: "each", minutes: "15", note: "Hi", canEdit: false, questions: [{ ...newQuestion("Food"), kind: "one", choices: ["Veg", "Jain"], all: false, to: ["a"] }] },
+  },
+}, { when: "later", at: "2027-01-02T10:00", tags: ["music"], refunds: "no", pin: true, organizer: "Golden Society" });
+
+test("an event opened in the builder and sent back is unchanged", () => {
+  const long = event({ type: "days", endDate: "2027-02-02" });
+  for (const d of [event(), full, long, event({ where: "online", link: "https://meet.example/x" }), event({ where: "tba" }), event({ endTime: "" }), event({ setup: { ...setup, tickets: [{ ...a, kind: "free", price: "" }] } })]) {
+    const back = reopen(served(d));
+    assert.deepEqual(plain(back), plain(d));
+    assert.deepEqual([back.pub.site, C.siteStops(back, NOW).map((x) => x.text), back.pub.sent === C.markOf(back)], ["concert", [], true]);
+  }
+  assert.deepEqual(reopen(served(event())).pub.siteTickets, { a: tid(0), b: tid(1) });
+  assert.equal(reopen(served(event())).setup.capacity, ""); // follows the tickets, as it did
+});
+
+test("a change made after opening is one to send", () => {
+  const d = reopen(served(event()));
+  assert.notEqual(C.markOf({ ...d, title: "Gala" }), d.pub.sent);
+  assert.equal(C.toSite({ ...d, title: "Gala" }).id, "concert");
+});
+
+test("a draft event stays one until it is published", () => {
+  assert.equal(reopen(served(event(), { status: "draft" })).pub.liveAt, "");
+  assert.notEqual(reopen(served(event())).pub.liveAt, "");
+});
+
+test("words the builder has no box for are kept until they are replaced", () => {
+  const e = served(event(), { duration: "Till late", imageAlt: "Dancers under lights" });
+  const d = reopen(e);
+  assert.deepEqual([C.toSite(d).event.duration, C.toSite(d).event.imageAlt], ["Till late", "Dancers under lights"]);
+  assert.equal(C.toSite({ ...d, endTime: "20:00" }).event.duration, "2 hours");
+  assert.equal(C.toSite({ ...d, cover: "data:another" }).event.imageAlt, "Photo for Concert");
+});
+
+test("a password stays when it isn't typed again", () => {
+  const d = reopen(served(event({}, { access: "password", password: "moonlight" })));
+  assert.deepEqual([C.toSite(d).settings.access, C.toSite(d).settings.password, blockers(d, NOW)], ["password", "", []]);
+  assert.match(stops({ ...d, pub: { ...d.pub, password: "abc" } }), /at least 4/);
+});
+
+test("the event's own GST wins over this browser's settings", () => {
+  const s = { ...DEFAULTS, tax: { ...DEFAULTS.tax, on: true, rate: "18" } };
+  assert.equal(C.toSite(reopen(served(event()), s)).settings.gstRate, 0);
+  assert.equal(C.toSite(reopen(served(full), DEFAULTS)).settings.gstRate, 5);
+});
+
+test("a ticket without a limit or a key can still be opened", () => {
+  const e = served(event());
+  const [t] = e.ticketTypes;
+  const d = reopen({ ...e, ticketTypes: [{ ...t, quantity: null, rules: { ...t.rules, key: "" } }] });
+  assert.deepEqual([d.setup.tickets[0].id, d.setup.tickets[0].quantity, stops(d)], [tid(0), "270", ""]);
+});
+
+test("only dates with the same time and places fit the builder", () => {
+  const e = served(event({ type: "recurring", dates: ["2027-03-06", "2027-03-13"] }));
+  const second = (part: object) => ({ ...e, slots: [e.slots[0], { ...e.slots[1], ...part }] });
+  assert.equal(C.oneShape(e, NOW), true);
+  assert.equal(C.oneShape(second({ capacity: 5 }), NOW), false);
+  assert.equal(C.oneShape(second({ startsAt: new Date("2027-03-13T19:00:00+05:30") }), NOW), false);
+  assert.equal(C.oneShape(second({ startsAt: new Date("2026-03-13T19:00:00+05:30") }), NOW), true); // over, so sending leaves it alone
+  assert.deepEqual(C.toSite(reopen(second({ startsAt: new Date("2026-03-13T19:00:00+05:30") }))).startsAt, ["2027-03-06T18:00"]);
+});
+
+test("the copy in this browser is used while the booking system still has the same", () => {
+  const mine = event({ faqs: [{ q: "Parking?", a: "Yes" }] }, { site: "concert" });
+  assert.equal(C.sameOnSite(mine, reopen(served(mine))), true);
+  assert.equal(C.sameOnSite(mine, reopen(served(mine, { title: "Changed on its page" }))), false);
 });

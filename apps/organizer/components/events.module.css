@@ -64,7 +64,7 @@
 
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
 
-.actions > span { display: flex; gap: 18px; }
+.actions > span { display: flex; flex-wrap: wrap; gap: 0 18px; }
 
 .manage.manage { white-space: nowrap; }
 
@@ -87,7 +87,7 @@
 .menu :focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
 
 @container (min-width: 560px) {
-  .event { grid-template-columns: 84px minmax(0, 1fr) 176px; }
+  .event { grid-template-columns: 84px minmax(0, 1fr) 230px; }
 
   .actions { grid-area: 1 / 3; flex-direction: column; align-items: flex-end; }
 
@@ -96,8 +96,8 @@
   .money strong { display: block; }
 }
 
-@container (min-width: 900px) {
-  .event { gap: 0 36px; padding: 28px 0; grid-template-columns: 84px minmax(0, 1fr) minmax(170px, 220px) 120px 176px; }
+@container (min-width: 960px) {
+  .event { gap: 0 36px; padding: 28px 0; grid-template-columns: 84px minmax(0, 1fr) minmax(170px, 220px) 120px 230px; }
 
   .places, .money, .actions { grid-area: auto; text-align: left; }
 

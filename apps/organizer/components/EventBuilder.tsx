@@ -26,9 +26,10 @@ import { EMPTY, KEY, loadDraft } from "@/lib/draft";
 import { loadSettings, newDraft, profileOf, saveSettings } from "@/lib/settings";
 import { busiest, type Guests } from "@/lib/guests";
 import type { Options } from "@/lib/options";
-import type { EventSummary } from "@tavaro/core/organizer";
+import type { EventAdmin, EventSummary } from "@tavaro/core/organizer";
 import { TEMPLATES } from "@/lib/templates";
-import { markOf } from "@/lib/connect";
+import { fromSite, markOf, sameOnSite } from "@/lib/connect";
+import { photoFrom } from "@/lib/image";
 import * as P from "@/lib/publish";
 import { waysOn, withTax } from "@/lib/tax";
 import * as T from "@/lib/tickets";
@@ -42,10 +43,12 @@ export type Draft = {
   faqs: { q: string; a: string }[]; lineup: string[]; agenda: { time: string; title: string }[]; setup: T.Setup; pub: P.Publishing; options: Options; guests: Guests;
 };
 
-/** `statuses`: every event in the booking system, so a draft published before opens as it is there now. */
-export function EventBuilder({ template, statuses }: { template?: string; admin?: boolean; statuses: Record<string, EventSummary["status"]> }) {
+/** `statuses`: every event in the booking system, so a draft published before opens as it is there now. `event`: the one to edit. */
+export function EventBuilder({ template, event, statuses }: { template?: string; event?: EventAdmin; admin?: boolean; statuses: Record<string, EventSummary["status"]> }) {
   const [d, setD] = useState<Draft>({ ...EMPTY, ...(template ? TEMPLATES[template] : {}) });
   const [first] = useState(statuses); // publishing refreshes the page, and that must not read an older draft back in
+  const [source] = useState(event); // the same goes for the event itself
+  const [opening, setOpening] = useState(!!event); // nothing can be typed before it is here, or an empty event would be saved
   const [saved, setSaved] = useState<"" | "yes" | "full">("");
   const [other, setOther] = useState<string | null>(null); // a template must not write over a saved event until told to
   const [now, setNow] = useState(T.indiaNow);
@@ -59,22 +62,39 @@ export function EventBuilder({ template, statuses }: { template?: string; admin?
   useEffect(() => { latest.current = d; }, [d]);
   useEffect(() => { if (asked === "tax") window.location.replace("/settings?tab=payments"); }, [asked]);
 
-  useEffect(() => {
-    // A template starts a fresh page. The saved draft and settings are only known after hydration.
-    const kept = loadDraft();
-    if (kept?.pub.site && first[kept.pub.site] !== "published") kept.pub.liveAt = ""; // taken off sale or cancelled on its own page
-    if (kept?.pub.site && !kept.pub.liveAt && first[kept.pub.site] === "published") kept.pub.liveAt = T.indiaNow();
-    setD((!template && kept) || newDraft(loadSettings(), template ? TEMPLATES[template] : {})); // eslint-disable-line react-hooks/set-state-in-effect
-    setOther(template && kept ? kept.title.trim() || "Untitled event" : null);
-  }, [template, first]);
-
-  const missing = P.blockers(d, now).filter((x) => x.step === "page");
-  const ready = missing.every((x) => x.at === "cover");
   const keep = (x: Draft) => {
     try { localStorage.setItem(KEY, JSON.stringify(x)); } catch { setSaved("full"); return; } // the browser's storage is full or turned off
     setSaved("yes");
     if (query.has("template")) window.history.replaceState(null, "", "/events/build"); // a refresh opens what was saved, not the template again
   };
+
+  useEffect(() => {
+    // A template starts a fresh page. The saved draft and settings are only known after hydration.
+    const kept = loadDraft();
+    if (kept?.pub.site && first[kept.pub.site] !== "published") kept.pub.liveAt = ""; // taken off sale or cancelled on its own page
+    if (kept?.pub.site && !kept.pub.liveAt && first[kept.pub.site] === "published") kept.pub.liveAt = T.indiaNow();
+    if (source) {
+      let gone = false;
+      photoFrom(source.imageId).then((cover) => {
+        if (gone) return;
+        const there = fromSite(source, loadSettings(), cover, T.indiaNow());
+        const unsent = !!kept && (!kept.pub.liveAt || kept.pub.sent !== markOf(kept) || kept.setup.holds.length > 0);
+        const mine = kept?.pub.site === source.id && (unsent || sameOnSite(kept, there)) ? kept : null; // it has more than the booking system keeps, or work not sent yet
+        const x = mine ?? there;
+        latest.current = x;
+        setD(x);
+        // An event opened this way before, with nothing left to send, can be opened again. Anything else is only in this browser.
+        if (kept && kept.pub.site !== source.id && (unsent || !kept.pub.kept)) setOther(kept.title.trim() || "Untitled event"); else keep(x);
+        setOpening(false);
+      });
+      return () => { gone = true; };
+    }
+    setD((!template && kept) || newDraft(loadSettings(), template ? TEMPLATES[template] : {}));
+    setOther(template && kept ? kept.title.trim() || "Untitled event" : null);
+  }, [template, first, source]); // eslint-disable-line react-hooks/exhaustive-deps -- `keep` is new on every draw
+
+  const missing = P.blockers(d, now).filter((x) => x.step === "page");
+  const ready = missing.every((x) => x.at === "cover");
   /** Works on the newest draft, because a photo can finish loading after more was typed. */
   const change = (part: Partial<Draft>) => { const x = { ...latest.current, ...part }; latest.current = x; setD(x); setNow(T.indiaNow()); if (other === null) keep(x); };
   const replace = async () => { if (!(await sure(`Delete ${other} and keep this event instead?\nThis can't be undone. If it is in the booking system, it stays there with its bookings.`, "Replace it", true))) return false; setOther(null); keep(latest.current); return true; };
@@ -85,20 +105,23 @@ export function EventBuilder({ template, statuses }: { template?: string; admin?
     change({ setup, options: { ...d.options, tax: { ...tax, to: kept(tax.to) }, offline: { ...offline, to: kept(offline.to) }, waitlist: w.event && setup.tickets.some((t) => t.waitlist) ? { ...w, event: false } : w } });
   };
   const options = { d, onChange: (o: Options) => change({ options: o }) };
-  const show = (to: P.Step, at = "") => { window.history.pushState(null, "", to === "page" ? "/events/build" : `?step=${to}${at && `&tab=${at}`}`); window.scrollTo(0, 0); };
-  const closePreview = () => { setPreview(false); if (query.has("preview")) window.history.replaceState(null, "", step === "page" ? "/events/build" : `?step=${step}`); };
-  const toTab = (at: string) => window.history.pushState(null, "", `?step=${step}&tab=${at}`); // tabs on the page itself keep the scroll position
+  const editing = query.get("event"); // stays in the address, so a refresh opens the same event
+  const link = (to: P.Step, at = "") => `/events/build?${new URLSearchParams({ ...(editing && { event: editing }), ...(to !== "page" && { step: to }), ...(at && { tab: at }) })}`.replace(/\?$/, "");
+  const show = (to: P.Step, at = "") => { window.history.pushState(null, "", link(to, at)); window.scrollTo(0, 0); };
+  const closePreview = () => { setPreview(false); if (query.has("preview")) window.history.replaceState(null, "", link(step)); };
+  const toTab = (at: string) => window.history.pushState(null, "", link(step, at)); // tabs on the page itself keep the scroll position
   const go = async (to: P.Step, at?: string) => { if (other === null) keep(d); else if (!(await replace())) return; show(to, at); };
   /** Opens a step at the part that needs work. On the tickets step, `at` is a tab. */
   const fix = (to: P.Step, at?: string) => { if (to === "tax") { window.location.assign("/settings?tab=payments"); return; } if (to === "page") part.current = at ?? ""; go(to, to === "page" ? undefined : at); };
   useEffect(() => { if (step === "page" && part.current) { document.getElementById(part.current)?.scrollIntoView(); part.current = ""; } }, [step]);
-  const clear = () => { localStorage.removeItem(KEY); setD(newDraft(loadSettings())); setSaved(""); show("page"); };
+  const clear = () => { localStorage.removeItem(KEY); setD(newDraft(loadSettings())); setSaved(""); window.history.pushState(null, "", "/events/build"); window.scrollTo(0, 0); };
   const dates = repeats(d) ? d.dates.length : 1;
   const start = lastStart(d); // ticket sales run until then
   const state = P.stateOf(d.pub, now);
   const hasTickets = d.setup.tickets.length > 0;
   const away = !!d.pub.site && (step === "dashboard" || step === "guests" || step === "reports" || (step === "offline" && tab === "bookings"));
 
+  if (opening) return <p className={styles.note} role="status">Opening the event…</p>;
   return (
     <div className={styles.wrap}>
       <aside className={`${styles.rail} no-print`}>

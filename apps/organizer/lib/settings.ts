@@ -83,11 +83,13 @@ export function loadSettings(): Settings {
   return { ...DEFAULTS, ...x, profiles: (x.profiles ?? DEFAULTS.profiles).map((p: Partial<Profile>) => ({ ...newProfile(), ...p })), org: { ...DEFAULTS.org, ...x.org }, refunds: { ...REFUNDS, ...x.refunds }, tax: { ...EMPTY_TAX, ...(x.tax ?? draftTax()) } };
 }
 export function saveSettings(s: Settings) {
+  const before = JSON.stringify(loadSettings().tax);
   localStorage.setItem(KEY, JSON.stringify(s));
   try {
     const raw = localStorage.getItem("tavaro-event-draft");
     if (!raw) return;
     const d = JSON.parse(raw);
+    if (d.pub?.kept && before === JSON.stringify(s.tax)) return; // opened from the booking system with its own GST, and GST wasn't what changed
     localStorage.setItem("tavaro-event-draft", JSON.stringify({ ...d, options: { ...(d.options ?? {}), tax: s.tax } }));
   } catch { /* the event stays as it was */ }
 }

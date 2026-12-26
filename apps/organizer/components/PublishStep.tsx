@@ -18,7 +18,8 @@ import styles from "./publish.module.css";
 const TYPES = ["Appearance or signing", "Camp, trip or retreat", "Class, training or workshop", "Concert or performance", "Conference", "Dinner or gala", "Festival or fair", "Game or competition", "Meeting or networking", "Party or social gathering", "Screening", "Seminar or talk", "Tour", "Tournament", "Other"];
 // The same groups as the Experiences page on the Tavaro site.
 const CATEGORIES = ["Social & Cultural", "Corporate", "Wellness", "The Golden Society"];
-const options = (list: string[]) => [["", "Choose"], ...list.map((x) => [x, x])];
+/** With the one it has now, when that was typed on the event's own page. */
+const options = (list: string[], now: string) => [["", "Choose"], ...[...new Set([...list, now])].filter(Boolean).map((x) => [x, x])];
 const jump = (id: string) => document.getElementById(id)?.scrollIntoView();
 const bookingSite = process.env.NEXT_PUBLIC_BOOKING_URL || (process.env.NODE_ENV === "production" ? "https://tickets.tavaro.in" : "http://localhost:3001");
 const ACCESS = { public: "Anyone can find it", link: "Only people with the link", password: "Only people with the password" };
@@ -124,8 +125,8 @@ export function PublishStep({ d, tab, onChange, onFix, onPreview, onClear }: { d
       <div>
         <Part id="find" title="Getting found" text="The right words bring the right people.">
           <div className={styles.pair}>
-            <Select label="Type" value={p.kind} set={(kind) => set({ kind })} options={options(TYPES)} />
-            <Select label="Category" value={p.category} set={(category) => set({ category })} options={options(CATEGORIES)} />
+            <Select label="Type" value={p.kind} set={(kind) => set({ kind })} options={options(TYPES, p.kind)} />
+            <Select label="Category" value={p.category} set={(category) => set({ category })} options={options(CATEGORIES, p.category)} />
           </div>
           <Tags tags={p.tags} set={(tags) => set({ tags })} />
           {p.access === "public" && <Switch label="Show it first on the Experiences page" on={p.pin} set={(pin) => set({ pin })} />}
@@ -133,7 +134,7 @@ export function PublishStep({ d, tab, onChange, onFix, onPreview, onClear }: { d
 
         <Part id="access" title="Who can see it" text="You can change this at any time.">
           <div className={styles.quiet}><Radios label="Who can see it" value={p.access} set={(access) => set({ access })} options={[["public", "Everyone", "On the Tavaro site and in search engines"], ["link", "People with the link", "Only the people you send it to"], ["password", "People with the password", "They need the link and a password"]]} /></div>
-          {p.access === "password" && <Field label="Event password" value={p.password} max={30} set={(password) => set({ password })} hint="Share it with guests. Don't reuse a password of your own." />}
+          {p.access === "password" && <Field label="Event password" value={p.password} max={30} set={(password) => set({ password })} hint={p.kept?.password ? "Leave it empty to keep the password it has now." : "Share it with guests. Don't reuse a password of your own."} />}
         </Part>
 
         <Part id="refunds" title="Refunds" text={money ? "After the first paid booking, you can make these terms easier for guests, but not stricter." : "What guests can expect if plans change."}>
@@ -169,7 +170,7 @@ export function PublishStep({ d, tab, onChange, onFix, onPreview, onClear }: { d
             <div><dt>Goes live</dt><dd>{p.when === "later" && p.at > now ? T.showTime(p.at) : "Right away"}</dd></div>
             <div><dt>Seen by</dt><dd>{ACCESS[p.access]}</dd></div>
             <div><dt>Tickets</dt><dd>{price}, {people}</dd></div>
-            {money && <div><dt>Refunds</dt><dd>{p.refunds === "yes" ? `Until ${T.showTime(by)}` : "Not allowed"}</dd></div>}
+            {money && <div><dt>Refunds</dt><dd>{p.refunds === "no" ? "Not allowed" : by ? `Until ${T.showTime(by)}` : "Allowed"}</dd></div>}
           </dl>
           {p.site && <p>This replaces the details, dates and tickets guests see, including anything changed on the event&apos;s own page.</p>}
           {left.length > 0 && <div className={styles.left}><p>Guests won&apos;t get these yet:</p><ul>{left.map((x) => <li key={x}>{x}</li>)}</ul></div>}
