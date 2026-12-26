@@ -78,7 +78,8 @@
 
 .left ul { margin: 6px 0 0; padding-left: 18px; }
 
-.box { position: fixed; width: min(520px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); margin: auto; padding: 32px clamp(20px, 5vw, 36px); border: 1px solid var(--gold); background: var(--surface); color: var(--on-surface); overflow-y: auto; }
+/* Heights are in %, as some phones shrink dvh far too much while the keyboard is open. */
+.box { position: fixed; width: min(520px, calc(100vw - 32px)); max-height: calc(100% - 32px); margin: auto; padding: 32px clamp(20px, 5vw, 36px); border: 1px solid var(--gold); background: var(--surface); color: var(--on-surface); overflow-y: auto; }
 
 .box::backdrop { background: rgb(0 0 0 / 0.6); }
 
@@ -102,9 +103,10 @@
 }
 
 @media (max-width: 799.98px) {
-  .box[data-wide] { width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); }
+  /* It scrolls as one, so the keyboard never squeezes the questions between the title and the stub. */
+  .box[data-wide] { width: min(560px, calc(100vw - 24px)); max-height: calc(100% - 24px); overflow: hidden auto; }
 
-  .box[data-wide][open] { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); }
+  .box[data-wide][open] { display: block; }
 
   .box[data-wide] > h2 { padding: 22px 56px 14px 20px; }
 }

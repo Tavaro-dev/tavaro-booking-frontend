@@ -107,7 +107,7 @@
 .blank p { max-width: 44ch; margin-bottom: 8px; color: var(--on-surface-muted); }
 
 /* ---- side panel ---- */
-.side { width: min(480px, 100vw); max-width: none; height: 100dvh; max-height: none; margin: 0 0 0 auto; padding: 0; border: 0; border-left: 1px solid var(--gold); background: var(--surface); color: var(--on-surface); }
+.side { width: min(480px, 100vw); max-width: none; height: 100%; max-height: none; margin: 0 0 0 auto; padding: 0; border: 0; border-left: 1px solid var(--gold); background: var(--surface); color: var(--on-surface); }
 
 .side::backdrop { background: rgb(0 0 0 / 0.55); }
 

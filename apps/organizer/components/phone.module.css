@@ -114,11 +114,11 @@
 dialog:has(.slip[data-paid]) > button:first-child svg { color: #f7f2e7; }
 
 @media (max-width: 799.98px) {
-  .ask { padding: 0 20px 24px; }
+  .ask { padding: 0 20px 24px; overflow: visible; }
 
-  .ask[tabindex] { min-height: 0; }
+  .slip { padding: 14px 20px 18px; border-top: 2px dashed var(--surface-line); border-left: 0; background: color-mix(in srgb, var(--gold) 11%, var(--surface)); overflow: visible; }
 
-  .slip { padding: 14px 20px 18px; border-top: 2px dashed var(--surface-line); border-left: 0; overflow: visible; grid-area: auto; }
+  .price input, .count input { font-size: 16px; } /* iPhones zoom in on anything smaller */
 
   .what, .who { display: none; }
 
@@ -129,6 +129,13 @@ dialog:has(.slip[data-paid]) > button:first-child svg { color: #f7f2e7; }
   .due p strong { flex: none; margin: 0; font-size: 28px; }
 
   dialog:has(.slip[data-paid]) > button:first-child svg { color: var(--gold); }
+}
+
+/* The total stays in view, unless the keyboard leaves no room for it. */
+@media (max-width: 799.98px) and (min-height: 480px) {
+  .slip { position: sticky; bottom: 0; }
+
+  dialog:has(> .add) { scroll-padding-bottom: 150px; }
 }
 
 @media (max-width: 519.98px) {
