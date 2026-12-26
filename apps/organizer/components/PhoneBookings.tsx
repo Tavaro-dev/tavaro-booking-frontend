@@ -256,7 +256,7 @@ function AddBooking({ event, slots, tickets, gst, act, onClose }: Shop & { act: 
             <fieldset className={styles.group}>
               <legend>How are they paying?</legend>
               <div className={styles.link}>
-                <label><input type="radio" name="pay" value="link" checked={link} onChange={() => put({ pay: "link" })} /><strong>Send a payment link</strong><small>Their tickets are held until they pay online.</small></label>
+                <label><input type="radio" name="pay" value="link" checked={link} onChange={() => put({ pay: "link" })} /><strong>Send a payment link</strong><small>We hold their tickets for the time you choose. If they don&apos;t pay by then, the tickets go back on sale.</small></label>
                 {link && <Select label="Hold for" value={f.minutes} set={(minutes) => put({ minutes })} options={HOLDS.map(([v, t]) => [v, t])} />}
               </div>
               <p className={b.note}>Or, if you already have the money, choose how they paid.</p>
