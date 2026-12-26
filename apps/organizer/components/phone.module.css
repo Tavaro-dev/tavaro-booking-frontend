@@ -202,6 +202,8 @@ dialog:has(.slip[data-paid]) > button:first-child svg { color: #f7f2e7; }
 }
 
 /* Every booking as a ticket: an outline until the money is in, then filled. */
+.booking .body .unsent { font-weight: 600; color: var(--danger); }
+
 .held { margin-top: 18px; font-size: 14px; color: var(--on-surface-muted); }
 
 .booking { display: grid; gap: 0; min-width: 0; margin-top: 12px; padding: 0; border: 1px solid var(--surface-line); grid-template-columns: minmax(0, 1fr); }

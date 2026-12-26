@@ -192,6 +192,8 @@ export type Booking = {
   startsAt: Date;
   paidAt: Date;
   tickets: string;
+  /** The email with their QR codes failed, so they may not have them. */
+  ticketsUnsent?: boolean;
   paymentId: string;
   /** online, one of PAID_BY, offline when nobody recorded how, or empty for a free booking. */
   paidBy: string;

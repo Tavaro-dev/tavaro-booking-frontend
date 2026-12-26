@@ -88,7 +88,7 @@ function Row({ x, onOpen }: { x: Guest; onOpen: () => void }) {
     <Ticket
       state={x.status} amount={x.total} name={x.name} tickets={x.tickets} phone={x.phone} email={x.email}
       note={<><p>{NAMES[x.status]}</p>{x.total > 0 && paidByText(x.paidBy) && <small>{paidByText(x.paidBy)}</small>}{x.discount > 0 && <small>{formatInr(x.discount)} off</small>}{x.fee > 0 && <small>With {formatInr(x.fee)} fee</small>}</>}
-      more={<>{x.extras.length > 0 && <p>{x.extras.map((e) => `${e.count} ${e.name}`).join(", ")}</p>}{x.status === "refund_due" && !direct && <p>Payment {x.paymentId}</p>}</>}
+      more={<>{x.ticketsUnsent && <p className={styles.unsent}>The email with their tickets didn&apos;t go out. Use Send tickets to try again.</p>}{x.extras.length > 0 && <p>{x.extras.map((e) => `${e.count} ${e.name}`).join(", ")}</p>}{x.status === "refund_due" && !direct && <p>Payment {x.paymentId}</p>}</>}
       side={x.status === "refund_due"
         ? <ActionForm key="refund" action={markRefundedAction} id={x.id} submit="Mark refunded" small confirm={`Mark ${x.name}'s booking as refunded?\nOnly do this after sending ${formatInr(x.total)} back ${direct ? "to them yourself" : "in Razorpay"}. We'll email them that it's sent.`} />
         : <div className={styles.came}>
