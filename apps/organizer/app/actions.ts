@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { changePassword, getStaff, signIn, signOut } from "@tavaro/core/auth";
@@ -133,7 +134,11 @@ export async function deleteTicketTypeAction(_: Result, form: FormData) {
 
 export async function guestListsAction(eventId: string, change: ListChange) {
   return run(async (me) => {
-    const result = await org.changeGuestLists(me.id, String(eventId), change);
+    const result = await org.changeGuestLists(me.id, String(eventId), change).catch((e) => {
+      // Refused: the booking changed while the page was open, so show it as it is now.
+      if (e instanceof OrderError && ["link", "collect", "cancel"].includes(change.do)) revalidatePath("/", "layout");
+      throw e;
+    });
     return result && typeof result === "object" && result.payUrl ? result.payUrl : "Saved.";
   });
 }

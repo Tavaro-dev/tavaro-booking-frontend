@@ -34,8 +34,8 @@ export const paidDirect = (by: string) => !!by && by !== "online";
 /** How long someone still has to pay, rounded down so nobody is promised more. `soon`: worth a call now. */
 export function timeLeft(payBy: string, now = Date.now()): { text: string; soon: boolean } {
   const minutes = Math.max(0, Math.floor((Date.parse(payBy) - now) / 60_000));
-  const [n, unit] = minutes < 60 ? [minutes, "minute"] : minutes < 48 * 60 ? [Math.floor(minutes / 60), "hour"] : [Math.floor(minutes / 1440), "day"];
-  return { text: `${n} ${unit}${n === 1 ? "" : "s"} left`, soon: minutes < 180 };
+  const [n, unit] = minutes < 120 ? [minutes, "minute"] : minutes < 48 * 60 ? [Math.floor(minutes / 60), "hour"] : [Math.floor(minutes / 1440), "day"];
+  return { text: `${n} ${unit}${n === 1 ? "" : "s"} left`, soon: minutes < 30 };
 }
 
 /** The dates someone can still be booked on. */

@@ -28,7 +28,9 @@ test("the time left to pay is rounded down, and marked when it is short", () => 
   const now = Date.parse("2026-12-25T10:00:00Z");
   const left = (minutes: number) => timeLeft(new Date(now + minutes * 60_000).toISOString(), now);
   assert.deepEqual(left(1), { text: "1 minute left", soon: true });
-  assert.deepEqual(left(119), { text: "1 hour left", soon: true });
+  assert.deepEqual(left(29), { text: "29 minutes left", soon: true });
+  assert.deepEqual(left(119), { text: "119 minutes left", soon: false });
+  assert.deepEqual(left(120), { text: "2 hours left", soon: false });
   assert.deepEqual(left(12 * 60 + 59), { text: "12 hours left", soon: false });
   assert.deepEqual(left(3 * 1440 - 1), { text: "2 days left", soon: false });
   assert.deepEqual(left(-5), { text: "0 minutes left", soon: true });

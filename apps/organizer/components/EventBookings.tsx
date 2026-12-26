@@ -34,7 +34,7 @@ export function EventBookings({ id, event, list, holds }: { id: string; event: s
     ...holds.map((h) => ({ at: h.at, state: "waiting" as Filter, find: [h.contactName, h.contactEmail, h.contactPhone], ticket: <HoldRow key={h.id} h={h} event={event} act={act} onSaid={setSaid} /> })),
     ...list.map((x) => ({ at: x.at, state: x.status as Filter, find: [x.code, x.name, x.email, x.phone], ticket: <Row key={x.id} x={x} onOpen={() => setOpen(x)} /> })),
   ];
-  if (!rows.length) return <section className={tix.blank}><h2>No bookings yet</h2><p>Each guest shows up here as soon as they book. When someone calls instead, use Add booking.</p></section>;
+  if (!rows.length) return <><Said text={said} /><section className={tix.blank}><h2>No bookings yet</h2><p>Each guest shows up here as soon as they book. When someone calls instead, use Add booking.</p></section></>;
 
   const tabs = FILTERS.map(([f, label]) => ({ f, label, count: rows.filter((x) => f === "all" || x.state === f).length })).filter((t) => t.f === "all" || t.f === "waiting" || t.count > 0);
   const filter = tabs.some((t) => t.f === picked) ? picked : "all"; // the last refund can be marked as sent while its tab is open

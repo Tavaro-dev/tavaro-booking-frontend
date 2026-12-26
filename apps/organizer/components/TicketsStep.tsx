@@ -12,7 +12,7 @@ import styles from "./tickets.module.css";
 
 // FRONT END ONLY: every change is kept in this browser's draft. Nothing is on sale yet.
 type Tab = "tickets" | "add-ons" | "donations" | "promotions" | "holds" | "settings"; // also the name in the address
-const TABS: [Tab, string][] = [["tickets", "Tickets"], ["add-ons", "Add-ons"], ["donations", "Donations"], ["promotions", "Promotions"], ["holds", "Held tickets"], ["settings", "Settings"]];
+const TABS: [Tab, string][] = [["tickets", "Tickets"], ["promotions", "Promotions"], ["add-ons", "Add-ons"], ["donations", "Donations"], ["holds", "Held tickets"], ["settings", "Settings"]];
 type Panel =
   | { is: "ticket"; x: T.Ticket } | { is: "section"; x: T.Section } | { is: "capacity"; x: { capacity: string; capacityAlert: boolean } }
   | { is: "addon"; x: T.Addon } | { is: "donation"; x: T.Donation } | { is: "promo"; x: T.Promo } | { is: "hold"; x: T.Hold };
@@ -458,7 +458,7 @@ export function Part({ id, title, text, optional, children }: { id: string; titl
 
 const Pair = ({ children }: { children: React.ReactNode }) => <div className={styles.pair}>{children}</div>;
 
-export function Field({ label, value, set, max, number, money, hint, ...rest }: { label: string; value: string; set: (v: string) => void; max?: number; number?: boolean; money?: boolean; hint?: string; placeholder?: string; disabled?: boolean }) {
+export function Field({ label, value, set, max, number, money, hint, ...rest }: { label: string; value: string; set: (v: string) => void; max?: number; number?: boolean; money?: boolean; hint?: string; placeholder?: string; disabled?: boolean; name?: string; type?: string; readOnly?: boolean; "aria-invalid"?: boolean }) {
   return (
     <label className={b.field}><span className={styles.top}>{label}{max && <i>{value.length}/{max}</i>}</span>
       <input value={value} maxLength={max} inputMode={number ? "numeric" : money ? "decimal" : undefined} autoComplete="off" onChange={(e) => set(e.target.value)} {...rest} />

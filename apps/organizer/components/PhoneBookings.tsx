@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import type { Booking, EventAdmin, GuestList } from "@tavaro/core/organizer";
 import { PAID_BY, type ListChange, type PaidBy } from "@tavaro/core/rules";
 import { formatDate, formatInr, formatTime } from "@tavaro/ui/format";
@@ -9,7 +9,6 @@ import { sure } from "@tavaro/ui/sure";
 import { guestListsAction } from "@/app/actions";
 import { ticketsText } from "@/lib/events";
 import { paise, phoneOk, phoneSums, whatsapp, type Gst } from "@/lib/phone";
-import { Problem } from "./GuestPages";
 import { Box } from "./PublishStep";
 import { Field, Select } from "./TicketsStep";
 import b from "./builder.module.css";
@@ -33,9 +32,9 @@ export function useLists(event: string): Act {
 }
 
 const payText = (name: string, event: string, total: number, url: string) => `Hi ${name}, your tickets for ${event} are held. Please pay ${formatInr(total)} here: ${url}`;
-const Ways = ({ value, set, link }: { value: string; set: (v: string) => void; link?: boolean }) => (
+const Ways = ({ value, set }: { value: string; set: (v: string) => void }) => (
   <div className={styles.ways}>
-    {[...(link ? [["link", "Send a payment link"]] : []), ...Object.entries(PAID_BY)].map(([v, label]) => (
+    {Object.entries(PAID_BY).map(([v, label]) => (
       <label key={v}><input type="radio" name="pay" value={v} checked={value === v} onChange={() => set(v)} />{label}</label>
     ))}
   </div>
@@ -116,19 +115,24 @@ function MarkPaid({ h, onPaid, onClose }: { h: Hold; onPaid: (by: PaidBy) => voi
   );
 }
 
-const HOURS = [["2", "2 hours"], ["24", "1 day"], ["48", "2 days"], ["72", "3 days"], ["168", "7 days"]] as const;
-const EMPTY = { name: "", phone: "", email: "", hours: "24", pay: "" };
+const HOLDS = [["10", "10 minutes"], ["30", "30 minutes"], ["60", "1 hour"], ["120", "2 hours"]] as const;
+const PAID_TEXT: Record<PaidBy, string> = { cash: "Paid in cash", upi: "Paid by UPI", bank: "Paid by bank transfer", cheque: "Paid by cheque" };
+const EMPTY = { name: "", phone: "", email: "", minutes: "60", pay: "" };
 
-/** Everything to book for a caller, in the order you would ask them. */
+/** Everything to book for a caller, in the order you would ask them. The stub fills in as you go: an outline while they still have to pay, maroon once you have the money, like the bookings behind it. */
 function AddBooking({ event, slots, tickets, gst, act, onClose }: Shop & { act: Act; onClose: () => void }) {
   const fresh = () => Object.fromEntries(tickets.map((t) => [t.id, { count: tickets.length === 1 ? "1" : "", price: String(t.price / 100) }]));
   const [f, setF] = useState(EMPTY);
   const [slot, setSlot] = useState(slots[0]?.id ?? "");
   const [want, setWant] = useState(fresh);
-  const [wrong, setWrong] = useState("");
+  const [[wrong, at], setBad] = useState<[text: string, at: string]>(["", ""]); // `at` is the name of the box to fix
+  const setWrong = (text: string, at = "") => setBad([text, at]);
+  const form = useRef<HTMLFormElement>(null);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<{ total: number; url: string } | null>(null);
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<"" | "yes" | "no">("");
+  const after = useRef<HTMLDivElement>(null);
+  useEffect(() => { (done ? after.current : form.current?.querySelector("input"))?.focus(); }, [done]); // the browser would start on the close button
   const put = (part: Partial<typeof f>) => { setF({ ...f, ...part }); setWrong(""); };
   const name = f.name.trim(), email = f.email.trim(), phone = f.phone.trim();
 
@@ -137,23 +141,28 @@ function AddBooking({ event, slots, tickets, gst, act, onClose }: Shop & { act: 
   const free = lines.length > 0 && total === 0;
   const link = !free && f.pay === "link";
 
-  const problem = () => {
-    if (!name) return "Enter their name.";
-    if (!phoneOk(phone)) return "Enter a full phone number.";
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return "Enter a full email address. Their tickets go there.";
-    if (!lines.length) return "Enter how many tickets they want.";
-    if (lines.some((l) => !Number.isInteger(l.count) || l.count < 1 || l.count > 1000)) return "Enter how many tickets as a whole number.";
-    if (lines.some((l) => l.price === null)) return "Enter each price in rupees, or 0 if it is free.";
-    return !free && !f.pay ? "Choose how they are paying." : "";
+  const problem = (): [text: string, at: string] | null => {
+    if (!name) return ["Enter their name.", "name"];
+    if (!phoneOk(phone)) return ["Enter a full phone number.", "phone"];
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return ["Enter a full email address. Their tickets go there.", "email"];
+    if (!lines.length) return ["Enter how many tickets they want.", `count-${tickets[0]?.id}`];
+    const odd = lines.find((l) => !Number.isInteger(l.count) || l.count < 1 || l.count > 1000);
+    if (odd) return ["Enter how many tickets as a whole number.", `count-${odd.type.id}`];
+    const unpriced = lines.find((l) => l.price === null);
+    if (unpriced) return ["Enter each price in rupees, or 0 if it is free.", `price-${unpriced.type.id}`];
+    return !free && !f.pay ? ["Choose how they are paying.", "pay"] : null;
   };
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (busy) return;
-    const text = problem();
-    if (text) return setWrong(text);
+    const bad = problem();
+    if (bad) {
+      setBad(bad);
+      return form.current?.querySelector<HTMLInputElement>(`[name="${bad[1]}"]`)?.focus();
+    }
     setBusy(true);
     const { error, ok } = await act({
-      do: "paid", id: "", contactName: name, contactPhone: phone, contactEmail: email, slotId: slot, payHours: Number(f.hours),
+      do: "paid", id: "", contactName: name, contactPhone: phone, contactEmail: email, slotId: slot, payMinutes: Number(f.minutes),
       items: lines.map((l) => ({ ticketTypeId: l.type.id, quantity: l.count, unitPriceMinor: l.price! })),
       collect: !free && !link, paidBy: free || link ? null : (f.pay as PaidBy),
     });
@@ -162,50 +171,104 @@ function AddBooking({ event, slots, tickets, gst, act, onClose }: Shop & { act: 
     setDone({ total, url: link && ok && ok !== "Saved." ? ok : "" });
   };
 
+  const day = slots.find((s) => s.id === slot)?.startsAt.toISOString();
+  const paid = free || (!!f.pay && !link);
+  const state = free ? "Nothing to pay" : link ? `Held for ${HOLDS.find(([v]) => v === f.minutes)![1]} while they pay` : f.pay ? PAID_TEXT[f.pay as PaidBy] : "Not paid yet";
+  const slip = (foot?: ReactNode) => (
+    <div className={styles.slip} data-paid={paid ? "" : undefined}>
+      <div className={styles.what}>
+        <h3>{event}</h3>
+        {day && <p>{formatDate(day)}<br />{formatTime(day)}</p>}
+      </div>
+      <div className={styles.who}>
+        <strong data-none={name ? undefined : ""}>{name || "Guest’s name"}</strong>
+        <ul>{lines.length ? lines.map((l) => <li key={l.type.id}><span>{l.count} {l.type.name}</span><span>{l.price ? formatInr(l.price * l.count) : "Free"}</span></li>) : <li data-none="">No tickets yet</li>}
+          {tax > 0 && <li><span>{gst.gstMode === "include" ? "GST in the price" : "GST"}</span><span>{formatInr(tax)}</span></li>}</ul>
+      </div>
+      <div className={styles.due}>
+        <p role="status"><span>{state}</span><strong>{free ? "Free" : formatInr(total)}</strong></p>
+        {foot}
+      </div>
+    </div>
+  );
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(done!.url);
+      setCopied("yes");
+    } catch {
+      after.current?.querySelector("input")?.select();
+      setCopied("no");
+    }
+  };
+
   if (done) return (
-    <Box key="done" title={done.url ? `Tickets held for ${name}` : `${name} is booked`} onClose={onClose}>
-      <p>{done.url ? `We emailed ${email} a link to pay ${formatInr(done.total)}. If they would rather have it on WhatsApp, send it from here.` : `Their tickets were emailed to ${email}.`}</p>
-      <div className={styles.next}>
-        {done.url && <a className="btn solid sm" href={whatsapp(phone, payText(name, event, done.total, done.url))} target="_blank" rel="noreferrer">Send on WhatsApp</a>}
-        {done.url && <button type="button" className="btn outline sm" onClick={() => navigator.clipboard.writeText(done.url).then(() => setCopied(true), () => setCopied(false))}>{copied ? "Copied" : "Copy link"}</button>}
-        <button type="button" className={`btn ${done.url ? "outline" : "solid"} sm`} onClick={() => { setF(EMPTY); setWant(fresh()); setDone(null); setCopied(false); }}>Add another</button>
+    <Box title={done.url ? `Tickets held for ${name}` : `${name} is booked`} wide onClose={onClose}>
+      <div className={styles.add}>
+        <div ref={after} tabIndex={-1} className={styles.ask}>
+          <p className={styles.said}>{done.url ? `We emailed ${email} a link to pay ${formatInr(done.total)}. Their tickets are sent once they pay.` : `Their tickets were emailed to ${email}.`}</p>
+          {done.url && <div className={styles.copy}>
+            <Field label="Payment link" value={done.url} set={() => {}} readOnly />
+            <button type="button" onClick={copy}>{copied === "yes" ? "Copied" : "Copy link"}</button>
+            <p role="status">{copied === "no" && "Your browser blocked copying. The link is selected, so copy it from there."}</p>
+          </div>}
+          <div className={styles.next}>
+            {done.url && <a className="btn solid sm" href={whatsapp(phone, payText(name, event, done.total, done.url))} target="_blank" rel="noreferrer">Send on WhatsApp</a>}
+            <button type="button" className={`btn ${done.url ? "outline" : "solid"} sm`} onClick={() => { setF(EMPTY); setWant(fresh()); setDone(null); setCopied(""); }}>Add another</button>
+          </div>
+        </div>
+        {slip()}
       </div>
     </Box>
   );
 
   return (
-    <Box title="Add booking" onClose={onClose}>
-      <form className={guests.form} noValidate onSubmit={submit}>
-        <Field label="Name" value={f.name} set={(v) => put({ name: v })} />
-        <div className={styles.pair}>
-          <Field label="Phone" value={f.phone} set={(v) => put({ phone: v })} />
-          <Field label="Email" value={f.email} set={(v) => put({ email: v })} />
-        </div>
-        {slots.length > 1 && <Select label="Date" value={slot} set={setSlot} options={slots.map((s) => [s.id, formatDate(s.startsAt.toISOString())])} />}
-        <fieldset className={styles.group}>
-          <legend>Tickets</legend>
-          {tickets.map((t) => {
-            const set = (part: Partial<{ count: string; price: string }>) => { setWant({ ...want, [t.id]: { ...want[t.id], ...part } }); setWrong(""); };
-            return (
-              <div key={t.id} className={styles.ticket}>
-                <span><strong>{t.name}</strong><small>Usually {t.price ? formatInr(t.price) : "free"}</small></span>
-                <label className={b.field}>How many<input type="number" min={0} max={1000} inputMode="numeric" placeholder="0" aria-label={`How many ${t.name}`} value={want[t.id].count} onChange={(e) => set({ count: e.target.value })} /></label>
-                <label className={b.field}>Price each, ₹<input inputMode="decimal" autoComplete="off" aria-label={`Price of each ${t.name} in rupees`} value={want[t.id].price} onChange={(e) => set({ price: e.target.value })} /></label>
-              </div>
-            );
-          })}
-        </fieldset>
-        <p className={styles.sum} role="status"><span>Total{tax > 0 && <small>With {formatInr(tax)} GST</small>}</span><strong>{free ? "Free" : formatInr(total)}</strong></p>
-        {!free && (
+    <Box title="Add booking" wide onClose={onClose}>
+      <form ref={form} className={styles.add} noValidate onSubmit={submit}>
+        <div className={styles.ask}>
+          <Field label="Name" name="name" aria-invalid={at === "name"} value={f.name} set={(v) => put({ name: v })} />
+          <div className={styles.pair}>
+            <Field label="Phone" name="phone" type="tel" aria-invalid={at === "phone"} value={f.phone} set={(v) => put({ phone: v })} />
+            <Field label="Email" name="email" type="email" aria-invalid={at === "email"} value={f.email} set={(v) => put({ email: v })} />
+          </div>
+          {slots.length > 1 && <Select label="Date" value={slot} set={setSlot} options={slots.map((s) => [s.id, formatDate(s.startsAt.toISOString())])} />}
           <fieldset className={styles.group}>
-            <legend>How are they paying?</legend>
-            <Ways link value={f.pay} set={(pay) => put({ pay })} />
-            {link && <Select label="Hold the tickets for" value={f.hours} set={(hours) => put({ hours })} options={HOURS.map(([v, t]) => [v, t])} />}
-            {f.pay && !link && <p className={b.note}>Only choose this once you have the money. Their tickets are emailed straight away.</p>}
+            <legend>Tickets</legend>
+            <ul className={styles.tickets}>
+              {tickets.map((t) => {
+                const set = (part: Partial<{ count: string; price: string }>) => { setWant({ ...want, [t.id]: { ...want[t.id], ...part } }); setWrong(""); };
+                const count = Math.floor(Number(want[t.id].count)) || 0;
+                const usual = String(t.price / 100);
+                return (
+                  <li key={t.id} data-on={count > 0 ? "" : undefined}>
+                    <span className={styles.type}><strong>{t.name}</strong><small>{want[t.id].price.trim() === usual ? "Usual price" : <button type="button" onClick={() => set({ price: usual })}>Usually {t.price ? formatInr(t.price) : "free"}</button>}</small></span>
+                    <label className={styles.price}><span aria-hidden="true">₹</span><input name={`price-${t.id}`} aria-invalid={at === `price-${t.id}`} inputMode="decimal" autoComplete="off" aria-label={`Price of each ${t.name} in rupees`} value={want[t.id].price} onChange={(e) => set({ price: e.target.value })} /><span aria-hidden="true">each</span></label>
+                    <span className={styles.count}>
+                      <button type="button" aria-label={`One less ${t.name}`} disabled={count < 1} onClick={() => set({ count: count > 1 ? String(count - 1) : "" })}>−</button>
+                      <input name={`count-${t.id}`} aria-invalid={at === `count-${t.id}`} type="number" min={0} max={1000} inputMode="numeric" placeholder="0" aria-label={`How many ${t.name}`} value={want[t.id].count} onChange={(e) => set({ count: e.target.value })} />
+                      <button type="button" aria-label={`One more ${t.name}`} disabled={count >= 1000} onClick={() => set({ count: String(count + 1) })}>+</button>
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
           </fieldset>
-        )}
-        <div role="alert"><Problem text={wrong} /></div>
-        <button type="submit" className="btn solid sm" disabled={busy}>{busy ? "Saving…" : link ? "Hold tickets and send link" : "Book and email tickets"}</button>
+          {!free && (
+            <fieldset className={styles.group}>
+              <legend>How are they paying?</legend>
+              <div className={styles.link}>
+                <label><input type="radio" name="pay" value="link" checked={link} onChange={() => put({ pay: "link" })} /><strong>Send a payment link</strong><small>Their tickets are held until they pay online.</small></label>
+                {link && <Select label="Hold for" value={f.minutes} set={(minutes) => put({ minutes })} options={HOLDS.map(([v, t]) => [v, t])} />}
+              </div>
+              <p className={b.note}>Or, if you already have the money, choose how they paid.</p>
+              <Ways value={f.pay} set={(pay) => put({ pay })} />
+            </fieldset>
+          )}
+        </div>
+
+        {slip(<>
+          <div role="alert">{wrong && <p className={styles.fix}>{wrong}</p>}</div>
+          <button type="submit" className="btn solid" disabled={busy}>{busy ? "Saving…" : link ? "Hold and send link" : "Book and email tickets"}</button>
+        </>)}
       </form>
     </Box>
   );

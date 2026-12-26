@@ -141,7 +141,7 @@ export const ListChangeSchema = z.discriminatedUnion("do", [
       quantity: z.number().int().min(1).max(1000),
       unitPriceMinor: z.number().int().min(0).refine((n) => n === 0 || n >= 100, "The price must be at least ₹1, or free"),
     })).min(1, "Select a ticket."),
-    payHours: z.number().int().min(1).max(168),
+    payMinutes: z.number().int().min(10).max(120),
     collect: z.boolean(),
     paidBy: paidBy.nullable(),
   }),

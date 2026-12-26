@@ -1,25 +1,151 @@
 /* Adding a booking for someone who called */
 .pair { display: grid; gap: 18px 14px; grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr)); }
 
-.group { display: grid; gap: 14px; min-width: 0; margin: 0; padding: 0; border: 0; grid-template-columns: minmax(0, 1fr); }
+/* The dialog lays out the two halves, so the form itself steps aside. */
+.add { display: contents; }
+
+.ask { display: grid; align-content: start; gap: 16px; min-width: 0; padding: 2px 36px 24px; overflow-y: auto; grid-template-columns: minmax(0, 1fr); }
+
+.add [aria-invalid="true"] { border-color: var(--danger); }
+
+.group { display: grid; gap: 12px; min-width: 0; margin: 2px 0 0; padding: 0; border: 0; grid-template-columns: minmax(0, 1fr); }
 
 .group legend { margin-bottom: 10px; padding: 0; font-size: 16px; font-weight: 600; }
 
-.ticket { display: grid; gap: 10px 14px; align-items: end; padding-bottom: 14px; border-bottom: 1px solid var(--surface-line); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* One line for each ticket, so prices and counts read down the page. */
+.tickets { list-style: none; margin: 0; padding: 0; border: 1px solid var(--surface-line); }
 
-.ticket > span { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 14px; overflow-wrap: anywhere; }
+.tickets li { display: grid; gap: 10px 14px; align-items: center; padding: 12px 12px 12px 16px; grid-template-columns: minmax(0, 1fr) 154px auto; }
 
-.ticket small, .sum small { font-size: 13px; font-weight: 400; color: var(--on-surface-muted); }
+.tickets li + li { border-top: 1px solid color-mix(in srgb, var(--surface-line) 45%, transparent); }
 
-.sum { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+.tickets li[data-on] { background: color-mix(in srgb, var(--gold) 12%, transparent); }
 
-.sum small { margin-left: 10px; }
+.type strong { display: block; font-size: 15px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
 
-.sum strong { font-family: var(--font-display); font-size: 28px; line-height: 1; }
+.type small { font-size: 13px; color: var(--on-surface-muted); }
 
-.ways { display: flex; flex-wrap: wrap; gap: 8px; }
+.type button { padding: 0; border: 0; background: none; color: var(--accent-ink); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 
-.ways label { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid var(--surface-line); font-size: 14px; cursor: pointer; }
+.price { display: flex; align-items: center; gap: 4px; height: 44px; padding: 0 10px; border: 1px solid var(--surface-line); font-size: 13px; color: var(--on-surface-muted); }
+
+.price span:first-child { font-size: 15px; }
+
+.price input, .count input { min-width: 0; border: 0; background: none; color: var(--on-surface); font: inherit; font-size: 15px; font-variant-numeric: tabular-nums; outline: 0; }
+
+.price input { flex: 1; width: 0; }
+
+.price:has([aria-invalid="true"]), .count:has([aria-invalid="true"]) { border-color: var(--danger); }
+
+.price:focus-within, .count:has(input:focus) { outline: 2px solid var(--gold); outline-offset: 1px; }
+
+.count { display: grid; height: 44px; border: 1px solid var(--surface-line); grid-template-columns: 42px 40px 42px; }
+
+.count input { width: 100%; padding: 0; font-weight: 600; text-align: center; appearance: textfield; }
+
+.count input::-webkit-inner-spin-button { appearance: none; margin: 0; }
+
+.count button { border: 0; background: none; color: var(--accent-ink); font-size: 21px; line-height: 1; cursor: pointer; }
+
+.count button:hover:not(:disabled) { background: color-mix(in srgb, var(--gold) 20%, transparent); }
+
+.count button:disabled { opacity: 0.35; cursor: default; }
+
+.count button:focus-visible, .type button:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+
+.link { display: flex; flex-wrap: wrap; align-items: center; border: 1px solid var(--surface-line); }
+
+.link > label:first-child { position: relative; flex: 1 1 260px; display: grid; gap: 2px; padding: 13px 16px; cursor: pointer; }
+
+.link strong { font-size: 15px; font-weight: 600; }
+
+.link small { font-size: 13px; color: var(--on-surface-muted); }
+
+.link input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+.link:hover, .link:has(input:checked) { border-color: var(--gold); }
+
+.link:has(input:checked) { background: color-mix(in srgb, var(--gold) 18%, transparent); }
+
+.link:has(input:focus-visible) { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+.link > label + label { flex: 0 1 136px; margin: 10px 16px 12px; gap: 3px; font-size: 13px; }
+
+.link select { padding-block: 7px; }
+
+/* What the caller gets, past the tear. It fills with maroon once the money is in. */
+.slip { display: flex; flex-direction: column; min-height: 0; padding: 30px 28px 28px; border-left: 2px dashed var(--surface-line); background: color-mix(in srgb, var(--gold) 11%, transparent); overflow-y: auto; transition: background-color 0.4s var(--ease), color 0.4s var(--ease); grid-area: 1 / 2 / 3; }
+
+.slip :is(p, small, [data-none]) { color: var(--on-surface-muted); }
+
+.what { padding: 0 36px 22px 0; }
+
+.what h3 { font-family: var(--font-display); font-size: 25px; line-height: 1.12; overflow-wrap: anywhere; }
+
+.what p { margin-top: 8px; font-size: 14px; line-height: 1.5; }
+
+.who { padding-top: 20px; border-top: 1px solid var(--surface-line); }
+
+.who > strong { display: block; font-size: 17px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+
+.who [data-none] { font-weight: 400; }
+
+.who ul { list-style: none; display: grid; gap: 6px; margin: 10px 0 0; padding: 0; font-size: 14px; }
+
+.who li { display: flex; justify-content: space-between; gap: 14px; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+
+.who li span:last-child { flex: none; }
+
+.due { display: grid; gap: 16px; margin-top: auto; padding-top: 28px; }
+
+.due p { font-size: 14px; }
+
+.due p strong { display: block; margin-top: 4px; font-family: var(--font-display); font-size: 46px; font-weight: 600; line-height: 1; color: var(--on-surface); overflow-wrap: anywhere; }
+
+.due button { min-height: 48px; padding-inline: 10px !important; letter-spacing: 0.07em !important; }
+
+.due > [role="alert"]:empty { display: none; }
+
+.slip .fix { font-weight: 600; color: var(--danger); }
+
+.slip[data-paid] { --surface-line: rgb(247 242 231 / 0.4); --on-surface: #f7f2e7; --on-surface-muted: #e6d3ae; --danger: #f7b9b1; --gold: #c9a45a; background: var(--brand-maroon); color: #f7f2e7; }
+
+/* The close button is drawn over the stub, before it. */
+dialog:has(.slip[data-paid]) > button:first-child svg { color: #f7f2e7; }
+
+@media (max-width: 799.98px) {
+  .ask { padding: 0 20px 24px; }
+
+  .ask[tabindex] { min-height: 0; }
+
+  .slip { padding: 14px 20px 18px; border-top: 2px dashed var(--surface-line); border-left: 0; overflow: visible; grid-area: auto; }
+
+  .what, .who { display: none; }
+
+  .due { gap: 12px; margin: 0; padding: 0; }
+
+  .due > p { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+
+  .due p strong { flex: none; margin: 0; font-size: 28px; }
+
+  dialog:has(.slip[data-paid]) > button:first-child svg { color: var(--gold); }
+}
+
+@media (max-width: 519.98px) {
+  .tickets li { padding: 14px; grid-template-columns: minmax(0, 1fr) auto; }
+
+  .type { grid-column: 1 / -1; }
+
+  .price span:last-child { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) { .slip { transition: none; } }
+
+.ways { display: grid; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+@media (min-width: 520px) { .ask .ways { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+.ways label { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 10px; border: 1px solid var(--surface-line); font-size: 14px; cursor: pointer; }
 
 .ways label:hover { border-color: var(--gold); }
 
@@ -29,7 +155,24 @@
 
 .ways input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 
-.next { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+/* Once it is saved: the stub stays where it was, and the questions give way to what to do next. */
+.ask[tabindex] { display: flex; flex-direction: column; min-height: 290px; padding-bottom: 28px; outline: 0; }
+
+.said { max-width: 46ch; font-size: 15px; line-height: 1.6; color: var(--on-surface-muted); overflow-wrap: anywhere; }
+
+.copy { display: grid; align-items: end; margin-top: 6px; grid-template-columns: minmax(0, 1fr) auto; }
+
+.copy input { height: 48px; border-right: 0; text-overflow: ellipsis; }
+
+.copy > button { height: 48px; min-width: 104px; border: 1px solid var(--surface-line); background: none; color: var(--accent-ink); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+
+.copy > button:hover { background: color-mix(in srgb, var(--gold) 20%, transparent); }
+
+.copy p { grid-column: 1 / -1; margin-top: 6px; font-size: 13px; color: var(--on-surface-muted); }
+
+.next { display: grid; gap: 10px; margin-top: auto; padding-top: 10px; grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr)); }
+
+.next > * { min-height: 48px; }
 
 /* The event so far, on one ticket: who is coming, then the money past the tear. */
 .totals { display: grid; margin: 0; background: var(--brand-maroon); color: #efe7d4; grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -111,7 +254,7 @@
 
 .send { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; margin: 0 18px; padding: 10px 0 12px; border-top: 1px solid var(--surface-line); font-size: 14px; color: var(--on-surface-muted); }
 
-.send form button { padding: 4px 0; font-size: 14px; color: var(--accent-ink); }
+.send form button:not(:global(.btn)) { padding: 4px 0; font-size: 14px; color: var(--accent-ink); }
 
 .send .stop { margin-left: auto; }
 

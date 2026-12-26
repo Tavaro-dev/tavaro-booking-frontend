@@ -225,11 +225,12 @@ export function RefundRules({ p, set, by = "" }: { p: Pick<P.Publishing, "refund
   );
 }
 
-export function Box({ title, mark, cheer, onClose, children }: { title: string; mark?: boolean; cheer?: boolean; onClose: () => void; children: React.ReactNode }) {
+/** `wide`: laid out by its own form, as a ticket with the stub on the right. */
+export function Box({ title, mark, cheer, wide, onClose, children }: { title: string; mark?: boolean; cheer?: boolean; wide?: boolean; onClose: () => void; children: React.ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => { ref.current?.showModal(); }, []);
   return (
-    <dialog ref={ref} className={styles.box} data-cheer={cheer ? "" : undefined} onClose={onClose} aria-labelledby="box-title">
+    <dialog ref={ref} className={styles.box} data-cheer={cheer ? "" : undefined} data-wide={wide ? "" : undefined} onClose={onClose} aria-labelledby="box-title">
       <button type="button" className={tix.close} aria-label="Close" onClick={() => ref.current?.close()}><Icon of="close" /></button>
       {cheer && <span className={styles.sparks} aria-hidden="true">{[0, 1, 2, 3, 4, 5, 6, 7].map((n) => <i key={n} />)}</span>}
       {mark && <span className={styles.mark}><Icon of="free" /></span>}

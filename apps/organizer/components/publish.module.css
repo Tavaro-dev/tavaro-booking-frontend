@@ -90,6 +90,25 @@
 
 .box > :global(.btn) { margin-top: 18px; }
 
+/* A form written out as a ticket: the questions, then the stub past the tear. Notches sit at both ends of the tear. */
+.box[data-wide] { --stub: 312px; width: min(940px, calc(100vw - 32px)); padding: 0; overflow: hidden; }
+
+.box[data-wide][open] { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) var(--stub); }
+
+.box[data-wide] > h2 { margin: 0; padding: 26px 36px 12px; }
+
+@media (min-width: 800px) {
+  .box[data-wide] { --at: calc(100% - var(--stub)); --hole: transparent 96%, #000; mask: radial-gradient(circle 11px at var(--at) 0, var(--hole)) top / 100% 51% no-repeat, radial-gradient(circle 11px at var(--at) 100%, var(--hole)) bottom / 100% 51% no-repeat; }
+}
+
+@media (max-width: 799.98px) {
+  .box[data-wide] { width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); }
+
+  .box[data-wide][open] { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); }
+
+  .box[data-wide] > h2 { padding: 22px 56px 14px 20px; }
+}
+
 .mark { display: inline-block; margin-bottom: 8px; color: var(--gold); }
 
 .mark svg { width: 48px; height: 48px; }
