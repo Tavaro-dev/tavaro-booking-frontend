@@ -23,13 +23,21 @@ export function guestBook(bookings: Visit[], now: string): Person[] {
   });
 }
 
-export type Sort = "spent" | "last" | "often" | "name";
-export function findPeople(list: Person[], f: { q: string; group: "" | Stage; sort: Sort }): Person[] {
-  const look = f.q.trim().toLowerCase();
-  return list
-    .filter((p) => (!f.group || p.stage === f.group) && [p.name, p.email, p.phone, p.city].some((v) => v.toLowerCase().includes(look)))
-    .sort((a, b) => (f.sort === "name" ? a.name.localeCompare(b.name) : f.sort === "last" ? b.last.localeCompare(a.last) : f.sort === "often" ? b.count - a.count : b.spent - a.spent));
+export const HABITS = { came: "Came to an event", missed: "Booked but didn't come", offer: "Used an offer or code", news: "Wants news and offers" } as const;
+/** The ways to narrow customers down, by their name in the web address. */
+export const FILTERS = ["event", "city", "min", "from", "to", "label", "habit"] as const;
+export type Only = Partial<Record<(typeof FILTERS)[number], string>>;
+
+/** Filters from the web address, without the empty ones and those the booking system would refuse. */
+export function cleanFilters(given: Only): Only {
+  const day = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) && new Date(v).toISOString().startsWith(v);
+  const ok: Record<keyof Only, (v: string) => boolean> = {
+    event: (v) => v.length <= 200, city: (v) => v.length <= 100, label: (v) => v.length <= 30, min: (v) => /^\d{1,8}$/.test(v) && Number(v) > 0, from: day, to: day, habit: (v) => Object.hasOwn(HABITS, v),
+  };
+  return Object.fromEntries(Object.entries(given).filter(([k, v]) => v && ok[k as keyof Only]?.(v)));
 }
+
+export type Sort = "spent" | "last" | "often" | "name";
 
 export function ago(at: string, now: string): string {
   const days = -daysTo(at, now);

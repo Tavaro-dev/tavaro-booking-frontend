@@ -4,11 +4,12 @@ import { z } from "zod";
 import type { Settings, TicketRules } from "./offer.ts";
 
 export const MAX_TICKETS = 10; // per order
+export const MAX_AMOUNT = 100_000_000; // in paise, where the guest chooses the amount
 export const HOLD_MINUTES = 10;
 
 /** `pattern` attributes for the form; the schema below repeats the check on the server. */
 export const TEXT_PATTERN = ".*\\S.*";
-export const PHONE_PATTERN = "\\s*\\+?[0-9 \\(\\)\\.\\-]{7,20}\\s*";
+export const PHONE_PATTERN = "(?!\\D*(\\d)(?:\\D*\\1)*\\D*$)\\s*\\+?[0-9 \\(\\)\\.\\-]{7,20}\\s*";
 export const POSTAL_PATTERN = "\\s*[1-9][0-9]{5}\\s*";
 
 const text = (label: string, max: number) => z.string().trim().min(1, `${label} is required`).max(max);
@@ -18,24 +19,26 @@ export const BuyerSchema = z.strictObject({
   email: z.string().trim().max(100).regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, "Please enter a valid email"),
   phone: z.string().trim().max(50).refine((v) => {
     const digits = v.replace(/\D/g, "").length;
-    return /^\+?[\d\s().-]+$/.test(v) && digits >= 7 && digits <= 15;
+    return /^\+?[\d\s().-]+$/.test(v) && digits >= 7 && digits <= 15 && !/^(\d)\1*$/.test(v.replace(/\D/g, "")); // nor one digit over and over
   }, "Please enter a valid phone number"),
   address: text("Address", 300),
   city: text("City", 100),
   state: text("State", 100),
   postal: z.string().trim().regex(/^[1-9][0-9]{5}$/, "Please enter a 6-digit PIN code"),
+  /** They ticked the box for news and offers. */
+  news: z.boolean().optional(),
 });
 export type Buyer = z.infer<typeof BuyerSchema>;
 
 export const OrderRequestSchema = z.strictObject({
   slotId: z.uuid(),
   items: z
-    .array(z.strictObject({ ticketTypeId: z.uuid(), count: z.number().int().min(1).max(MAX_TICKETS), amount: z.number().int().min(0).max(100_000_000).optional() }))
+    .array(z.strictObject({ ticketTypeId: z.uuid(), count: z.number().int().min(1).max(MAX_TICKETS), amount: z.number().int().min(0).max(MAX_AMOUNT).optional() }))
     .min(1)
     .refine((items) => new Set(items.map((i) => i.ticketTypeId)).size === items.length, "Duplicate ticket type")
     .refine((items) => items.reduce((n, i) => n + i.count, 0) <= MAX_TICKETS, `At most ${MAX_TICKETS} tickets per booking`),
   buyer: BuyerSchema,
-  extras: z.array(z.strictObject({ id: z.string().max(40), count: z.number().int().min(1).max(MAX_TICKETS), amount: z.number().int().min(0).max(100_000_000).optional() })).max(70).default([]),
+  extras: z.array(z.strictObject({ id: z.string().max(40), count: z.number().int().min(1).max(MAX_TICKETS), amount: z.number().int().min(0).max(MAX_AMOUNT).optional() })).max(70).default([]),
   code: z.string().max(60).default(""),
   answers: z.array(z.strictObject({ id: z.string().max(40), n: z.number().int().min(0).max(MAX_TICKETS), value: z.string().trim().max(1000) })).max(500).default([]),
 });
@@ -43,7 +46,7 @@ export type OrderRequest = z.infer<typeof OrderRequestSchema>;
 
 export type TicketType = { id: string; name: string; description: string; price: number; admits: number; quantity: number | null; rules: TicketRules };
 /** `left` is in people; `sold` is tickets sold or held, by ticket type. */
-export type Slot = { id: string; startsAt: string; left: number; sold: Record<string, number>; /** Add-ons sold or held. */ extras: Record<string, number> };
+export type Slot = { id: string; startsAt: string; left: number; sold: Record<string, number>; /** Add-ons sold or held. */ extras: Record<string, number>; /** Tickets with a free place that goes to someone on the waitlist first. */ kept?: string[] };
 export type EventInfo = {
   id: string;
   title: string;
@@ -63,6 +66,7 @@ export type EventInfo = {
 
 /** How many of `type` are still free, given the rest of the cart (`counts`: tickets by type). */
 export function ticketsLeft(type: TicketType, types: readonly TicketType[], slot: Slot, counts: Record<string, number> = {}): number {
+  if (slot.kept?.includes(type.id)) return 0;
   const { section, places } = type.rules;
   const inCart = (t: TicketType) => (t.id === type.id ? 0 : (counts[t.id] ?? 0));
   const people = types.reduce((n, t) => n + inCart(t) * t.admits, 0);
@@ -72,6 +76,10 @@ export function ticketsLeft(type: TicketType, types: readonly TicketType[], slot
   return Math.max(0, Math.min(ofType, Math.floor(Math.min(slot.left - people, inSection) / type.admits)));
 }
 
+/** Whether someone can wait for `type`: it is gone, or for one list over all tickets, the whole date is. */
+export const canWait = (type: TicketType, types: readonly TicketType[], slot: Slot, { open, on }: Settings["waitlist"]) =>
+  open && (on ? on.includes(type.rules.key) && !ticketsLeft(type, types, slot) : slot.left === 0);
+
 /** How many of `type` can be in the cart, given the rest of it. */
 export function maxCount(type: TicketType, types: readonly TicketType[], slot: Slot, counts: Record<string, number>): number {
   const others = types.reduce((n, t) => n + (t.id === type.id ? 0 : (counts[t.id] ?? 0)), 0);
@@ -79,6 +87,9 @@ export function maxCount(type: TicketType, types: readonly TicketType[], slot: S
   return most < type.rules.min ? 0 : most;
 }
 
+/** What an admin can switch off for someone in the office. */
+export const POWERS = ["cancel", "refund", "export"] as const;
+export type Power = (typeof POWERS)[number];
 export type Role = "admin" | "organizer" | "gate";
 
 /** What the organizer types in. Form values arrive as text. */
@@ -132,7 +143,7 @@ export const ListChangeSchema = z.discriminatedUnion("do", [
     contactName: text("Ticket hold name", 100),
     contactPhone: z.string().trim().max(50).refine((v) => {
       const digits = v.replace(/\D/g, "").length;
-      return /^\+?[\d\s().-]+$/.test(v) && digits >= 7 && digits <= 15;
+      return /^\+?[\d\s().-]+$/.test(v) && digits >= 7 && digits <= 15 && !/^(\d)\1*$/.test(v.replace(/\D/g, "")); // nor one digit over and over
     }, "Enter a full phone number."),
     contactEmail: z.string().trim().toLowerCase().max(100).regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, "Enter a full email address, like name@example.com."),
     slotId: z.uuid("Choose a date."),

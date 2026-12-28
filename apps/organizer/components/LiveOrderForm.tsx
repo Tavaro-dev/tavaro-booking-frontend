@@ -8,8 +8,7 @@ import { formFrom, formOf } from "@/lib/connect";
 import { EMPTY } from "@/lib/draft";
 import { newTicket } from "@/lib/tickets";
 import { OrderForm } from "./OrderForm";
-import b from "./builder.module.css";
-import page from "./page.module.css";
+import ui from "./ui.module.css";
 
 /** The builder's order form, for an event already in the booking system. Guests get the changes once they are sent. */
 export function LiveOrderForm({ event }: { event: EventAdmin }) {
@@ -41,8 +40,8 @@ export function LiveOrderForm({ event }: { event: EventAdmin }) {
   return (
     <>
       <OrderForm d={d} tab="" onTab={() => {}} onChange={(o) => { setForm(o.form); setError(""); }} />
-      {event.slots.some((s) => s.sold > 0) && <p className={b.note}>People who already booked won&apos;t be asked anything set to before payment. Questions set to after payment show on their booking page too.</p>}
-      <div className={page.foot} data-unsent={changed ? "" : undefined}>
+      {event.slots.some((s) => s.sold > 0) && <p className={ui.note}>People who already booked won&apos;t be asked anything set to before payment. Questions set to after payment show on their booking page too.</p>}
+      <div className={ui.foot} data-unsent={changed ? "" : undefined}>
         <p role="status"><strong>{error || (changed ? "Changes not sent" : "Guests see this form")}</strong>{changed ? "Guests still get the form as it was." : "Change anything above, then send it."}</p>
         <button type="button" className="btn solid sm" disabled={!changed || busy} onClick={send}>{busy ? "Sending…" : "Send changes"}</button>
       </div>

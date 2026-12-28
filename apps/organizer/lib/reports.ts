@@ -1,4 +1,4 @@
-import type { Draft } from "../components/EventBuilder.tsx";
+import type { Draft } from "./draft.ts";
 import { datesOf } from "./dates.ts";
 import * as G from "./guests.ts";
 import { dayBefore } from "./sales.ts";

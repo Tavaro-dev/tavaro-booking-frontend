@@ -1,17 +1,18 @@
 import { saleState, type Chosen, type Settings, type Sums } from "@tavaro/core/offer";
 import type { Slot, TicketType } from "@tavaro/core/rules";
-import { formatDate, formatInr, formatTime } from "@tavaro/ui/format";
+import { formatDays, formatInr, formatTime } from "@tavaro/ui/format";
 import { Amount } from "./Amount";
-import { QtyStepper } from "./shared";
+import { atVenue, QtyStepper } from "./shared";
 import styles from "./ticket-booking.module.css";
 
 export type CartLine = TicketType & { count: number; amount?: number };
 
-export function CartStep({ lines, sums, slot, venue, settings, now, chosen, choose, max, setCount, setAmount, onBack, onNext }: {
+export function CartStep({ lines, sums, slot, venue, duration, settings, now, chosen, choose, max, setCount, setAmount, onBack, onNext }: {
   lines: CartLine[];
   sums: Sums;
   slot: Slot;
   venue: string;
+  duration: string | null;
   settings: Settings;
   now: string;
   chosen: Chosen[];
@@ -29,13 +30,13 @@ export function CartStep({ lines, sums, slot, venue, settings, now, chosen, choo
   return (
     <div>
       <h1 className={`display-2 ${styles.title}`}>Review your cart</h1>
-      <p className={styles.when}>{lines.length ? `${formatDate(slot.startsAt)}, ${formatTime(slot.startsAt)}, at ${venue}` : "Your cart is empty."}</p>
+      <p className={styles.when}>{lines.length ? `${formatDays(slot.startsAt, duration)}, ${formatTime(slot.startsAt)}${atVenue(venue)}` : "Your cart is empty."}</p>
 
       {lines.map((line, i) => (
         <div className={styles.row} key={line.id}>
           <div className={styles.what}>
             <h2>{line.name}</h2>
-            {sums.lines[i].price > 0 && <p>{formatInr(sums.lines[i].price)} each{sums.lines[i].discount > 0 && `, ${formatInr(sums.lines[i].discount)} off`}</p>}
+            {sums.lines[i].price > 0 && <p>{formatInr(sums.lines[i].price)} each{sums.lines[i].discount > 0 && `, ${formatInr(sums.lines[i].discount)} off${sums.lines[i].covers < line.count ? ` (${sums.lines[i].covers} of ${line.count} tickets)` : ""}`}</p>}
             {line.rules.donation && <Amount label="Amount for each ticket, ₹" min={line.price} value={sums.lines[i].price} onChange={(n) => setAmount(line.id, n)} />}
             <button type="button" className="cart-remove" aria-label={`Remove ${line.name}`} onClick={() => setCount(line.id, 0)}>
               Remove
@@ -61,7 +62,7 @@ export function CartStep({ lines, sums, slot, venue, settings, now, chosen, choo
             <div className={styles.side}>
             <p className={styles.price}>{a.price ? formatInr(a.price) : "Free"}</p>
             {count > 0 ? <QtyStepper name={a.name} count={count} max={left} onChange={(n) => choose(a.id, n < a.min ? 0 : n)} />
-            : <button type="button" className="btn sm" disabled={left < a.min} onClick={() => choose(a.id, a.min)}>{left < a.min ? "Sold out" : "Add"}</button>}
+            : <button type="button" className="btn sm" aria-label={left < a.min ? undefined : `Add ${a.name}`} disabled={left < a.min} onClick={() => choose(a.id, a.min)}>{left < a.min ? "Sold out" : "Add"}</button>}
             </div>
           </div>
         );
@@ -79,7 +80,7 @@ export function CartStep({ lines, sums, slot, venue, settings, now, chosen, choo
             </div>
             <div className={styles.side}>
               <p className={styles.price}>{formatInr(mine?.amount ?? d.amount)}</p>
-              <button type="button" className={mine ? "cart-remove" : "btn sm"} onClick={() => choose(d.id, mine ? 0 : 1, d.amount)}>{mine ? "Remove" : "Add"}</button>
+              <button type="button" className={mine ? "cart-remove" : "btn sm"} aria-label={`${mine ? "Remove" : "Add"} ${d.name}`} onClick={() => choose(d.id, mine ? 0 : 1, d.amount)}>{mine ? "Remove" : "Add"}</button>
             </div>
           </div>
         );

@@ -1,27 +1,29 @@
 import { listStaff } from "@tavaro/core/organizer";
-import { ActionForm, Field } from "@tavaro/ui/ActionForm";
+import { ActionForm, FormField } from "@tavaro/ui/ActionForm";
 import { Paged } from "@/components/Pages";
 import { SettingsTop } from "@/components/Settings";
-import { Part } from "@tavaro/ui/Account";
+import { SettingsPart } from "@tavaro/ui/Account";
 import styles from "@/components/settings.module.css";
 import site from "@/components/site.module.css";
-import type { Role } from "@tavaro/core/rules";
+import type { Power, Role } from "@tavaro/core/rules";
 import { CAN, ROLES } from "@tavaro/core/roles";
 import { requireStaff } from "@/lib/session";
-import { addStaffAction, resetStaffPasswordAction, setStaffActiveAction } from "../actions";
+import { addStaffAction, resetStaffPasswordAction, setPowersAction, setStaffActiveAction } from "../actions";
 
 const ORDER: Role[] = ["organizer", "gate", "admin"];
+
+const MAY: [Power, string][] = [["cancel", "Cancel bookings and events"], ["refund", "Send refunds"], ["export", "Download guest lists"]];
 
 export const metadata = { title: "Team | Tavaro Organizer" };
 
 export default async function StaffPage() {
   const me = await requireStaff("admin");
-  const staff = await listStaff();
+  const staff = (await listStaff()).sort((a, b) => Number(b.active) - Number(a.active));
   return (
     <>
-      <SettingsTop on="team" tag={false} />
+      <SettingsTop on="team" />
       <div className={styles.page}>
-        <Part title="Your team" text="Everyone here has their own sign in. Closing an account signs that person out at once, and you can open it again.">
+        <SettingsPart title="Your team" text="Everyone here has their own sign in. Closing an account signs that person out at once, and you can open it again.">
           <Paged className={styles.passes}>{staff.map((s) => (
             <li key={s.id} className={styles.staff} data-closed={s.active ? undefined : ""}>
               <span aria-hidden="true">{s.name.split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase()}</span>
@@ -29,6 +31,11 @@ export default async function StaffPage() {
                 <h3>{s.name}</h3>
                 <p>{ROLES[s.role as Role]}{s.id === me.id && ", you"}{!s.active && ", account closed"}</p>
                 <p>{s.email}</p>
+                {s.role === "organizer" && s.active && (
+                  <ActionForm action={setPowersAction} id={s.id} submit="Save" plain className={styles.may}>
+                    <fieldset><legend>May</legend>{MAY.map(([power, label]) => <label key={power}><input type="checkbox" name={power} defaultChecked={!s.blocked?.includes(power)} />{label}</label>)}</fieldset>
+                  </ActionForm>
+                )}
                 {s.id !== me.id && s.active && (
                   <ActionForm action={resetStaffPasswordAction} id={s.id} submit="New password" plain yes="Make new password" confirm={`Give ${s.name} a new password?\nThe old one stops working and they are signed out everywhere. You'll see the new one here to pass on.`} />
                 )}
@@ -40,11 +47,11 @@ export default async function StaffPage() {
               </div>
             </li>
           ))}</Paged>
-        </Part>
-        <Part title="Add someone" text="Choose a role by what they need to open. Give each person their own account, so you can close one without changing the others.">
+        </SettingsPart>
+        <SettingsPart title="Add someone" text="Choose a role by what they need to open. Give each person their own account, so you can close one without changing the others.">
           <ActionForm action={addStaffAction} submit="Add to team" small clear className={site.form}>
-            <Field label="Name" name="name" required maxLength={100} />
-            <Field label="Email" name="email" type="email" required maxLength={100} />
+            <FormField label="Name" name="name" required maxLength={100} />
+            <FormField label="Email" name="email" type="email" required maxLength={100} />
             <fieldset className={styles.roles}><legend>Role</legend>{ORDER.map((r) => (
               <label key={r} className={styles.role}>
                 <span><input type="radio" name="role" value={r} defaultChecked={r === "organizer"} aria-label={ROLES[r]} />{ROLES[r]}</span>
@@ -52,7 +59,7 @@ export default async function StaffPage() {
               </label>
             ))}</fieldset>
           </ActionForm>
-        </Part>
+        </SettingsPart>
       </div>
     </>
   );

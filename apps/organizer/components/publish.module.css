@@ -5,19 +5,19 @@
 /* What will go out, at a glance. The three terms change as you choose below. */
 .bill { display: grid; background: var(--surface-2); }
 
-.photo { display: grid; place-items: center; min-height: 190px; background: color-mix(in srgb, var(--gold) 16%, var(--surface-2)) center / cover no-repeat; }
+.photo { display: grid; place-items: center; min-height: 150px; background: color-mix(in srgb, var(--gold) 16%, var(--surface-2)) center / cover no-repeat; }
 
-.about { padding: clamp(22px, 3vw, 34px); }
+.about { padding: 20px 24px; }
 
-.about h2 { font-size: clamp(30px, 3.4vw, 42px); line-height: 1.12; overflow-wrap: anywhere; }
+.about h2 { font-size: clamp(22px, 2.4vw, 28px); line-height: 1.2; overflow-wrap: anywhere; }
 
-.about p { margin-top: 12px; font-size: 16px; line-height: 1.6; color: var(--on-surface-muted); }
+.about p { margin-top: 6px; font-size: 15px; line-height: 1.55; color: var(--on-surface-muted); }
 
-.about .price { font-size: 18px; color: var(--on-surface); }
+.about .price { font-size: 16px; color: var(--on-surface); }
 
-.about > span { margin-top: 16px; }
+.about > span { margin-top: 12px; }
 
-.terms { display: grid; gap: 14px 24px; margin: 0; padding: 20px clamp(22px, 3vw, 34px); border-top: 1px solid var(--surface-line); }
+.terms { display: grid; gap: 12px 24px; margin: 0; padding: 14px 24px; border-top: 1px solid var(--surface-line); }
 
 .terms dt { font-size: 14px; color: var(--on-surface-muted); }
 
@@ -37,20 +37,44 @@
 
 .words h3 + p { margin: 4px 0 14px; }
 
-/* The heading beside it already asks the question; the legend stays for screen readers. */
-.quiet { display: grid; gap: 26px; }
+/* The choices on the left, what they mean in days beside them. */
+.rules { display: grid; gap: 22px 40px; align-items: start; }
 
-.quiet > fieldset:first-child legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (min-width: 760px) { .rules { grid-template-columns: repeat(2, minmax(0, 1fr)); } .rules > div { grid-row: span 2; } }
 
-.tips { list-style: none; margin: -11px 0 0; padding: 0; }
+/* The event as it will go out, with what is left to do beside it. */
+.review { display: grid; gap: 14px; align-items: start; grid-template-columns: minmax(0, 1fr); }
 
-.tips li { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; padding: 11px 0; border-bottom: 1px solid var(--surface-line); font-size: 15px; }
+@media (min-width: 900px) {
+  .review[data-two] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+  .review[data-two] .bill { grid-template-columns: minmax(0, 1fr); }
+
+  .review[data-two] .terms { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+
+  .review[data-two] .terms div { display: flex; justify-content: space-between; gap: 16px; }
+
+  .review[data-two] .terms dd { margin: 0; font-size: 15px; text-align: right; }
+}
+
+.review:not([data-two]) > div { display: none; }
+
+/* On a small screen, what is left to do comes first. */
+@media (max-width: 899px) { .review > div { order: -1; } }
+
+.tips { padding: 16px 24px; border: 1px solid var(--surface-line); background: var(--card); --surface: var(--card); }
+
+.tips h2 { font-size: 18px; }
+
+.tips ul { margin: 6px 0 0; padding: 0; list-style: none; }
+
+.tips li { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; padding: 8px 0; border-bottom: 1px solid var(--surface-line); font-size: 15px; }
 
 .tips li:last-child { border-bottom: 0; }
 
 .tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; padding: 0; list-style: none; }
 
-.tags li { display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px 2px 14px; border: 1px solid var(--surface-line); border-radius: 99px; font-size: 14px; }
+.tags li { display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px 2px 14px; border: 1px solid var(--surface-line); font-size: 14px; }
 
 .tags button { display: grid; place-items: center; width: 30px; height: 30px; border: 0; background: none; }
 
@@ -60,94 +84,31 @@
 
 .add button { margin-top: 32px; }
 
-.stops { padding: 20px 24px; border: 1px solid var(--gold); outline-offset: 3px; }
+.stops { padding: 16px 24px; border: 1px solid var(--surface-line); background: var(--card); --surface: var(--card); border-color: var(--gold); outline-offset: 3px; }
 
 .stops[data-asked] { border-color: var(--danger); }
 
-.stops h2 { font-family: var(--font-display); font-size: 22px; }
+.stops h2 { font-family: var(--font-display); font-size: 18px; }
 
 .stops ul { margin: 10px 0 0; padding: 0; list-style: none; }
 
 .stops li { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; padding: 8px 0; border-top: 1px solid var(--surface-line); font-size: 15px; }
 
-.wrong, .box .wrong { margin-top: 14px; color: var(--danger); font-size: 14px; }
+.wrong.wrong { margin-top: 14px; color: var(--danger); font-size: 14px; }
 
 .link { margin-top: 12px; overflow-wrap: anywhere; user-select: all; }
 
-.left { margin-top: 18px; padding: 14px 18px; border: 1px solid var(--gold); font-size: 14px; }
+.left { margin-top: 14px; padding: 12px 16px; border: 1px solid var(--gold); font-size: 14px; }
 
 .left ul { margin: 6px 0 0; padding-left: 18px; }
 
-/* Heights are in %, as some phones shrink dvh far too much while the keyboard is open. */
-.box { position: fixed; width: min(520px, calc(100vw - 32px)); max-height: calc(100% - 32px); margin: auto; padding: 32px clamp(20px, 5vw, 36px); border: 1px solid var(--gold); background: var(--surface); color: var(--on-surface); overflow-y: auto; }
-
-.box::backdrop { background: rgb(0 0 0 / 0.6); }
-
-.box > h2 { margin-bottom: 14px; padding-right: 40px; font-family: var(--font-display); font-size: 28px; line-height: 1.15; }
-
-.box > button:first-child { position: absolute; top: 16px; right: 20px; }
-
-.box > p { font-size: 15px; color: var(--on-surface-muted); }
-
-.box > :global(.btn) { margin-top: 18px; }
-
-/* A form written out as a ticket: the questions, then the stub past the tear. Notches sit at both ends of the tear. */
-.box[data-wide] { --stub: 312px; width: min(940px, calc(100vw - 32px)); padding: 0; overflow: hidden; }
-
-.box[data-wide][open] { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) var(--stub); }
-
-.box[data-wide] > h2 { margin: 0; padding: 26px 36px 12px; }
-
-@media (min-width: 800px) {
-  .box[data-wide] { --at: calc(100% - var(--stub)); --hole: transparent 96%, #000; mask: radial-gradient(circle 11px at var(--at) 0, var(--hole)) top / 100% 51% no-repeat, radial-gradient(circle 11px at var(--at) 100%, var(--hole)) bottom / 100% 51% no-repeat; }
-}
-
 @media (max-width: 799.98px) {
   /* It scrolls as one, so the keyboard never squeezes the questions between the title and the stub. */
-  .box[data-wide] { width: min(560px, calc(100vw - 24px)); max-height: calc(100% - 24px); overflow: hidden auto; }
-
-  .box[data-wide][open] { display: block; }
-
-  .box[data-wide] > h2 { padding: 22px 56px 14px 20px; }
 }
 
-.mark { display: inline-block; margin-bottom: 8px; color: var(--gold); }
+.cheer.cheer { margin-bottom: 8px; font-size: 17px; color: var(--on-surface); }
 
-.mark svg { width: 48px; height: 48px; }
-
-.box[data-cheer] { text-align: center; overflow: hidden; }
-
-.box[data-cheer] > h2 { padding-right: 0; }
-
-.box[data-cheer] .mark { display: grid; place-items: center; width: 72px; height: 72px; margin: 8px auto 14px; border: 1px solid var(--gold); border-radius: 50%; background: color-mix(in srgb, var(--gold) 14%, transparent); animation: pop 0.45s ease-out; }
-
-.box[data-cheer] .cheer { margin-bottom: 8px; font-size: 17px; color: var(--on-surface); }
-
-.box[data-cheer] > :global(.btn) { margin-top: 22px; }
-
-.sparks { position: absolute; inset: 0; pointer-events: none; }
-
-.sparks i { position: absolute; top: 46%; left: 50%; width: 8px; height: 8px; border-radius: 1px; background: var(--gold); animation: burst 0.9s ease-out both; }
-
-.sparks i:nth-child(1) { --x: -92px; --y: -78px; background: #e3c98f; }
-.sparks i:nth-child(2) { --x: 86px; --y: -70px; animation-delay: 0.04s; }
-.sparks i:nth-child(3) { --x: -110px; --y: 18px; width: 6px; height: 6px; background: #c9a45a; animation-delay: 0.08s; }
-.sparks i:nth-child(4) { --x: 108px; --y: 12px; animation-delay: 0.02s; }
-.sparks i:nth-child(5) { --x: -48px; --y: -108px; width: 5px; height: 10px; animation-delay: 0.1s; }
-.sparks i:nth-child(6) { --x: 42px; --y: -112px; width: 10px; height: 5px; background: #e3c98f; }
-.sparks i:nth-child(7) { --x: -70px; --y: 72px; animation-delay: 0.06s; }
-.sparks i:nth-child(8) { --x: 74px; --y: 68px; width: 6px; height: 6px; background: #c9a45a; animation-delay: 0.12s; }
-
-@keyframes pop { from { transform: scale(0.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-
-@keyframes burst { from { transform: translate(-50%, -50%) scale(0.4); opacity: 1; } to { transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) rotate(40deg); opacity: 0; } }
-
-@media (prefers-reduced-motion: reduce) {
-  .box[data-cheer] .mark, .sparks i { animation: none; }
-  .sparks { display: none; }
-}
-
-.paid { width: 100%; background: none; color: inherit; text-align: left; display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-top: 20px; padding: 18px 20px; border: 1px solid var(--surface-line); font-size: 22px; }
+.paid { width: 100%; color: inherit; text-align: left; display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-top: 16px; padding: 14px 20px; border: 1px solid var(--surface-line); background: var(--card); --surface: var(--card); font-size: 22px; }
 
 .paid:hover { border-color: var(--gold); }
 
@@ -157,6 +118,6 @@
 
 .paid small { display: block; margin-top: 4px; font-size: 14px; color: var(--on-surface-muted); }
 
-.bill :focus-visible, .words :focus-visible, .tips :focus-visible, .box :focus-visible, .stops :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.bill :focus-visible, .words :focus-visible, .tips :focus-visible, .stops :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 
 }

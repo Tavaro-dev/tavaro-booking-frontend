@@ -1,0 +1,124 @@
+@layer theme, base, components, utilities;
+
+/* The panel at the side and the pop-up in the middle, from Popup.tsx. */
+@layer components {
+
+/* ---- side panel ---- */
+.side { width: min(480px, 100vw); max-width: none; height: 100%; max-height: none; margin: 0 0 0 auto; padding: 0; border: 0; border-left: 1px solid var(--gold); background: var(--surface); color: var(--on-surface); }
+
+.side::backdrop { background: rgb(0 0 0 / 0.55); }
+
+@media (prefers-reduced-motion: no-preference) { .side[open] { animation: slide 0.25s ease-out; } }
+
+.side form { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: 100%; }
+
+.side header { display: flex; align-items: center; justify-content: space-between; padding: 12px 24px; border-bottom: 1px solid var(--surface-line); }
+
+.side header h2 { font-family: var(--font-display); font-size: 20px; line-height: 1.25; }
+
+.close { display: grid; place-items: center; width: 40px; height: 40px; margin-right: -8px; border: 0; background: none; color: inherit; font-size: 26px; line-height: 1; }
+
+.body { display: grid; align-content: start; gap: 20px; grid-template-columns: minmax(0, 1fr); }
+
+.side form > .body { padding: 24px; overflow-y: auto; }
+
+.side form > .body > p { font-size: 14px; color: var(--on-surface-muted); }
+
+.side footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; padding: 16px 24px; border-top: 1px solid var(--surface-line); }
+
+.side footer p { flex: 1 1 100%; margin: 0; font-size: 14px; }
+
+.side footer p:empty { display: none; }
+
+.side footer p:not(:empty) { padding: 10px 14px; border: 1px solid currentColor; color: var(--danger); }
+
+.side input:disabled { opacity: 0.55; }
+
+.side :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+.adv { border-block: 1px solid var(--surface-line); }
+
+.adv summary { padding: 14px 0; font-size: 15px; cursor: pointer; }
+
+.adv > .body { padding-bottom: 20px; }
+
+@keyframes slide { from { transform: translateX(40px); opacity: 0; } }
+
+.form { display: grid; gap: 16px; margin-top: 12px; text-align: left; grid-template-columns: minmax(0, 1fr); }
+
+/* Heights are in %, as some phones shrink dvh far too much while the keyboard is open. */
+.box { position: fixed; width: min(520px, calc(100vw - 32px)); max-height: calc(100% - 32px); margin: auto; padding: 24px clamp(20px, 4vw, 28px); border: 1px solid var(--surface-line); background: var(--surface); color: var(--on-surface); overflow-y: auto; }
+
+.box::backdrop { background: rgb(0 0 0 / 0.6); }
+
+.box > h2 { margin-bottom: 10px; padding-right: 40px; font-family: var(--font-display); font-size: 22px; line-height: 1.2; }
+
+.box > button:first-child { position: absolute; top: 16px; right: 20px; }
+
+.box > p { font-size: 15px; color: var(--on-surface-muted); }
+
+.box > :global(.btn) { margin-top: 18px; }
+
+/* A form written out as a ticket: the questions, then the stub past the tear. Notches sit at both ends of the tear. */
+.box[data-wide] { --stub: 312px; width: min(940px, calc(100vw - 32px)); padding: 0; overflow: hidden; }
+
+.box[data-wide][open] { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) var(--stub); }
+
+.box[data-wide] > h2 { margin: 0; padding: 26px 36px 12px; }
+
+@media (min-width: 800px) {
+  .box[data-wide] { --at: calc(100% - var(--stub)); --hole: transparent 96%, #000; mask: radial-gradient(circle 11px at var(--at) 0, var(--hole)) top / 100% 51% no-repeat, radial-gradient(circle 11px at var(--at) 100%, var(--hole)) bottom / 100% 51% no-repeat; }
+}
+
+@media (max-width: 799.98px) {
+  .box[data-wide] { width: min(560px, calc(100vw - 24px)); max-height: calc(100% - 24px); overflow: hidden auto; }
+
+  .box[data-wide][open] { display: block; }
+
+  .box[data-wide] > h2 { padding: 22px 56px 14px 20px; }
+}
+
+.mark { display: inline-block; margin-bottom: 8px; color: var(--gold); }
+
+.mark svg { width: 48px; height: 48px; }
+
+.box[data-cheer] { text-align: center; overflow: hidden; }
+
+.box[data-cheer] > h2 { padding-right: 0; }
+
+.box[data-cheer] .mark { display: grid; place-items: center; width: 72px; height: 72px; margin: 8px auto 14px; border: 1px solid var(--gold); border-radius: 50%; background: color-mix(in srgb, var(--gold) 14%, transparent); animation: pop 0.45s ease-out; }
+
+.box[data-cheer] > :global(.btn) { margin-top: 22px; }
+
+.sparks { position: absolute; inset: 0; pointer-events: none; }
+
+.sparks i { position: absolute; top: 46%; left: 50%; width: 8px; height: 8px; background: var(--gold); animation: burst 0.9s ease-out both; }
+
+.sparks i:nth-child(1) { --x: -92px; --y: -78px; background: var(--gold-soft); }
+
+.sparks i:nth-child(2) { --x: 86px; --y: -70px; animation-delay: 0.04s; }
+
+.sparks i:nth-child(3) { --x: -110px; --y: 18px; width: 6px; height: 6px; background: var(--gold-bright); animation-delay: 0.08s; }
+
+.sparks i:nth-child(4) { --x: 108px; --y: 12px; animation-delay: 0.02s; }
+
+.sparks i:nth-child(5) { --x: -48px; --y: -108px; width: 5px; height: 10px; animation-delay: 0.1s; }
+
+.sparks i:nth-child(6) { --x: 42px; --y: -112px; width: 10px; height: 5px; background: var(--gold-soft); }
+
+.sparks i:nth-child(7) { --x: -70px; --y: 72px; animation-delay: 0.06s; }
+
+.sparks i:nth-child(8) { --x: 74px; --y: 68px; width: 6px; height: 6px; background: var(--gold-bright); animation-delay: 0.12s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .box[data-cheer] .mark, .sparks i { animation: none; }
+  .sparks { display: none; }
+}
+
+.box :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+@keyframes pop { from { transform: scale(0.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+@keyframes burst { from { transform: translate(-50%, -50%) scale(0.4); opacity: 1; } to { transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) rotate(40deg); opacity: 0; } }
+
+}

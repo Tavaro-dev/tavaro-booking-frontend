@@ -1,9 +1,9 @@
 import type { BuiltEvent, FormSettings } from "@tavaro/core/offer";
 import type { EventAdmin } from "@tavaro/core/organizer";
 import { tidyGstin, waysOn } from "./tax.ts";
-import type { Draft } from "../components/EventBuilder.tsx";
+import type { Draft } from "./draft.ts";
 import { addDays, datesOf, endAt, startAt } from "./dates.ts";
-import { hasChoices, type Options } from "./options.ts";
+import { hasChoices, respondMinutes, waitMode, type Options } from "./options.ts";
 import { blockers, takesMoney, type Blocker } from "./publish.ts";
 import { newDraft, type Settings } from "./settings.ts";
 import * as T from "./tickets.ts";
@@ -50,6 +50,16 @@ export const formFrom = (s: FormSettings): Options["form"] => ({
   questions: s.questions.map(({ to, ...q }) => ({ ...q, all: !to, to: to ?? [] })),
 });
 
+/** Left out while there is none, as it was before there were waitlists. */
+function waitOf(d: Draft): Pick<BuiltEvent["settings"], "waitlist"> {
+  const w = d.options.waitlist;
+  const mode = waitMode(d.options, d.setup);
+  return mode === "off" ? {} : { waitlist: {
+    open: true, on: mode === "event" ? null : forSale(d).filter((t) => t.waitlist).map((t) => t.id), auto: w.release === "auto", minutes: respondMinutes(w),
+    most: w.max.trim() ? Number(w.max) : null, each: Number(w.each), phone: w.phone, joined: w.joined.trim(), offered: w.released.trim(),
+  } };
+}
+
 /** Everything but dates and tickets. Discounts, add-ons and questions point at tickets by the builder's ids, sent along as each ticket's key. */
 function settingsOf(d: Draft): BuiltEvent["settings"] {
   const { setup: s, pub: p, options: { form, confirm, tax } } = d;
@@ -65,6 +75,7 @@ function settingsOf(d: Draft): BuiltEvent["settings"] {
       id: x.id, kind: x.kind, name: x.name, unit: x.unit, off: x.kind === "bxgy" ? 0 : x.unit === "percent" ? Number(x.off || 0) : paise(x.off), minTickets: x.kind === "quantity" ? Number(x.minTickets) : 1,
       get: x.kind === "bxgy" ? Number(x.get) : 1, pay: x.kind === "bxgy" ? Number(x.pay) : 1, limit: x.limit.trim() ? Number(x.limit) : null, reveal: x.reveal, on: x.all ? null : x.to, from: x.from, to: x.until,
     })),
+    ...waitOf(d),
   };
 }
 
@@ -74,6 +85,7 @@ export function toSite(d: Draft): BuiltEvent {
   const held = s.tickets.reduce((n, t) => n + T.heldOf(s, t.id) * Number(t.admits), 0);
   return {
     id: p.site || null,
+    ...(p.site && p.version && { version: p.version }),
     event: {
       title: d.title, category: p.category, description: d.summary, about: about(d), imageAlt: p.kept?.alt && p.kept.cover === coverMark(d.cover) ? p.kept.alt : photoFor(d.title), duration: lasts(d) || (p.kept?.length ?? ""),
       venue: d.where === "venue" ? d.place : d.where === "online" ? "Online" : "To be announced",
@@ -134,6 +146,7 @@ export function fromSite(e: EventAdmin, account: Settings, cover: string, now: s
   const rupees = (n: number) => (n ? String(n / 100) : "");
   const order = (x: { min: number; max: number }) => ({ min: String(x.min), max: String(x.max) });
   const tax = s.gstRate > 0;
+  const w = s.waitlist;
 
   const setup: T.Setup = {
     ...base.setup, showLeft: s.showLeft, button: s.button, endedNote: s.endedNote,
@@ -142,7 +155,7 @@ export function fromSite(e: EventAdmin, account: Settings, cover: string, now: s
       const kind = t.rules.donation ? "donation" : t.price ? "paid" : "free";
       return {
         ...T.newTicket(kind), id: t.id, name: t.name, description: t.description, quantity: String(t.quantity ?? places), price: rupees(t.price), admits: String(t.admits), section: t.rules.section,
-        coverFee: kind !== "free" && !t.rules.fee, gst: !tax || kind === "free" || t.rules.gst, showEnd: t.rules.showEnd, hidden: t.rules.hidden, from: t.rules.from, to: t.rules.to, ...order(t.rules),
+        coverFee: kind !== "free" && !t.rules.fee, gst: !tax || kind === "free" || t.rules.gst, waitlist: w.open && !!w.on?.includes(t.id), showEnd: t.rules.showEnd, hidden: t.rules.hidden, from: t.rules.from, to: t.rules.to, ...order(t.rules),
       };
     }),
     addons: s.addons.map((x) => ({ ...T.newAddon(), id: x.id, name: x.name, description: x.description, note: x.note, price: rupees(x.price), quantity: String(x.quantity), needs: x.needs, from: x.from, to: x.to, ...order(x) })),
@@ -166,14 +179,14 @@ export function fromSite(e: EventAdmin, account: Settings, cover: string, now: s
     ...base, ...when, setup, title: e.title, summary: e.description, cover, overview: e.about === e.description ? "" : e.about,
     where: e.venue === "Online" ? "online" : e.venue === "To be announced" ? "tba" : "venue", place: e.venue === "Online" || e.venue === "To be announced" ? "" : e.venue, link: s.link,
     options: {
-      ...base.options, form: formFrom(s), confirm: { ...base.options.confirm, page: s.done, email: "", perTicket: notes.length > 0, byTicket: Object.fromEntries(notes) },
+      ...base.options, ...(w.open && { waitlist: { event: !w.on, release: w.auto ? "auto" : "manual", max: w.most ? String(w.most) : "", each: String(w.each), phone: w.phone, hours: String(Math.floor(w.minutes / 60)), minutes: String(w.minutes % 60), joined: w.joined, released: w.offered } }), form: formFrom(s), confirm: { ...base.options.confirm, page: s.done, email: "", perTicket: notes.length > 0, byTicket: Object.fromEntries(notes) },
       // The booking system has no name for the GST details, and never gets one.
       tax: tax ? { ...base.options.tax, on: true, gstin: s.gstin, rate: String(s.gstRate), mode: s.gstMode, exempt: s.gstExempt, name: base.options.tax.name || account.org.name } : { ...base.options.tax, on: false, mode: s.gstMode, exempt: s.gstExempt, gstin: "" },
     },
     pub: {
       ...base.pub, kind: s.kind, category: e.category, tags: s.tags, pin: s.pin, access: s.access, password: "", organizer: s.organizer || base.pub.organizer,
       ...(s.refundDays !== undefined && (s.refundDays === null ? { refunds: "no" } : { refunds: "yes", refundDays: String(s.refundDays) })),
-      when: goes ? "later" : "now", at: goes, liveAt: live ? goes || now : "", site: e.id, siteTickets: Object.fromEntries(keyed.map((t) => [t.id, t.site])),
+      when: goes ? "later" : "now", at: goes, liveAt: live ? goes || now : "", site: e.id, version: e.version, siteTickets: Object.fromEntries(keyed.map((t) => [t.id, t.site])),
       kept: { length: "", alt: e.imageAlt === photoFor(e.title) ? "" : e.imageAlt, cover: coverMark(cover), password: !!s.password },
     },
   };
@@ -203,13 +216,10 @@ export function siteStops(d: Draft, now: string): Blocker[] {
 
 /** What was set up here and guests won't get yet, so nobody finds out from a guest. */
 export function notYet(d: Draft): string[] {
-  const { setup: s, options: o, pub: p } = d;
+  const { setup: s, options: o } = d;
   return [
-    s.tickets.some((t) => t.waitlist) || o.waitlist.event ? "The waitlist" : "",
     takesMoney(d) && waysOn(o.offline).length > 0 && "Offline payments. Guests pay online",
     (o.changes.type || o.changes.date) && "Changing their own tickets",
-    takesMoney(d) && p.refunds === "yes" && p.review === "auto" && "Automatic refunds. You send each one yourself",
     s.qr !== "now" && "QR codes sent later. They show as soon as a guest books",
-    p.pin && p.access === "public" && "Showing it first on the Tavaro site. It is first on the booking pages",
   ].filter((x) => !!x) as string[];
 }

@@ -1,0 +1,55 @@
+@layer theme, base, components, utilities;
+
+/* The boxes, ticks and switches of fields.tsx. */
+@layer components {
+
+.pair { display: grid; gap: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+
+.top { display: flex; justify-content: space-between; gap: 12px; }
+
+.top i { font-style: normal; letter-spacing: 0; }
+
+.help { font-size: 13px; letter-spacing: 0; text-transform: none; }
+
+.check { display: flex; align-items: flex-start; gap: 12px; padding: 4px 0; font-size: 15px; cursor: pointer; }
+
+.check input { flex: none; width: 18px; height: 18px; margin: 3px 0 0; accent-color: var(--gold); }
+
+.check [aria-invalid="true"] { box-shadow: 0 0 0 2px var(--danger); }
+
+.check small { display: block; font-size: 13px; color: var(--on-surface-muted); }
+
+.radios { display: grid; gap: 6px; margin: 0; padding: 0; border: 0; min-width: 0; }
+
+.radios legend { margin-bottom: 6px; padding: 0; font-size: 14px; color: var(--on-surface-muted); }
+
+.radios[data-row] { display: flex; flex-wrap: wrap; gap: 6px 28px; }
+
+section > .radios { margin-top: 22px; }
+
+.switch { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 0; border-top: 1px solid var(--surface-line); font-size: 15px; cursor: pointer; }
+
+section > .switch { margin-top: 16px; }
+
+section > div > .switch:first-child { padding-top: 0; border-top: 0; }
+
+.switch input { flex: none; appearance: none; position: relative; width: 44px; height: 24px; margin: 0; border: 1px solid var(--on-surface-muted); border-radius: 99px; background: none; cursor: pointer; transition: background 0.2s; }
+
+.switch input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--on-surface-muted); transition: transform 0.2s; }
+
+.switch input:checked { border-color: var(--gold); background: var(--gold); }
+
+.switch input:checked::after { transform: translateX(20px); background: var(--on-gold); }
+
+.field { display: grid; gap: 6px; font-size: 14px; color: var(--on-surface-muted); }
+
+.field input, .field select, .field textarea { width: 100%; padding: 12px 14px; border: 1px solid var(--surface-line); background: transparent; color: var(--on-surface); font: inherit; font-size: 15px; }
+
+/* The browser's own arrow sits hard against the edge. */
+.field select { appearance: none; padding-right: 36px; background: linear-gradient(45deg, transparent 50%, var(--accent-ink) 50%) right 20px center / 6px 6px no-repeat, linear-gradient(-45deg, transparent 50%, var(--accent-ink) 50%) right 14px center / 6px 6px no-repeat; }
+
+.field [aria-invalid="true"] { border-color: var(--danger); }
+
+.field input:focus, .field select:focus, .field textarea:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
+
+}

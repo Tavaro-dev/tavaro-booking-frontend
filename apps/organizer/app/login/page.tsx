@@ -1,12 +1,12 @@
 import { redirect } from "next/navigation";
-import { ActionForm, Field } from "@tavaro/ui/ActionForm";
+import { ActionForm, FormField } from "@tavaro/ui/ActionForm";
 import { PasswordField } from "@/components/PasswordField";
 import styles from "@/components/login.module.css";
 import site from "@/components/site.module.css";
 import { current, SCANNER_URL } from "@/lib/session";
-import { signInAction, signOutAction } from "../actions";
+import { signInAction, signInCodeAction, signOutAction } from "../actions";
 
-export const metadata = { title: "Sign in | Tavaro" };
+export const metadata = { title: "Sign in | Tavaro Booking" };
 
 /** The engraving on the ticket: one closed wave per ring, turned a little for each copy, which weaves the pattern. */
 const RINGS = [
@@ -26,7 +26,8 @@ const Engraving = () => (
 );
 
 /** The one sign in page for all staff. The scanner sends people here too. */
-export default async function LoginPage() {
+export default async function LoginPage(props: PageProps<"/login">) {
+  const { changed, code } = await props.searchParams;
   const staff = await current();
   if (staff && staff.role !== "gate") redirect("/dashboard");
   return (
@@ -34,7 +35,10 @@ export default async function LoginPage() {
       <div className={styles.ticket}>
         <div className={styles.pass}>
           <Engraving />
-          <span className={`logo-art ${styles.logo}`} role="img" aria-label="Tavaro" />
+          <div className={styles.name}>
+            <span className={`logo-art ${styles.logo}`} role="img" aria-label="Tavaro" />
+            <span>Booking</span>
+          </div>
         </div>
         <div className={styles.side}>
           {staff ? <>
@@ -45,11 +49,18 @@ export default async function LoginPage() {
               <a href={SCANNER_URL} className="btn solid">Open the scanner</a>
               <button type="submit" className="btn outline">Sign out</button>
             </form>
+          </> : code ? <>
+            <h1>Check your email</h1>
+            <p>We sent you a code with 6 digits. It works for 10 minutes.</p>
+            <ActionForm key="code" action={signInCodeAction} submit="Sign in" className={`${site.form} ${styles.form}`}>
+              <FormField label="Code" name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]*" maxLength={7} required autoFocus />
+            </ActionForm>
+            <p className={styles.help}>No email? <a href="/login">Start again</a> to get a new code.</p>
           </> : <>
             <h1>Sign in</h1>
-            <p>One sign in for the whole team. We&apos;ll open the right page for you.</p>
-            <ActionForm action={signInAction} submit="Sign in" className={`${site.form} ${styles.form}`}>
-              <Field label="Email" name="email" type="email" autoComplete="username" required />
+            {changed ? <p role="status">Your password is changed. Sign in with the new one.</p> : <p>One sign in for the whole team. We&apos;ll open the right page for you.</p>}
+            <ActionForm key="password" action={signInAction} submit="Sign in" className={`${site.form} ${styles.form}`}>
+              <FormField label="Email" name="email" type="email" autoComplete="username" required />
               <PasswordField />
             </ActionForm>
             <p className={styles.help}>No account? Ask a Tavaro admin.</p>

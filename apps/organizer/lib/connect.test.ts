@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { BuiltEventSchema, FormSchema } from "@tavaro/core/offer";
-import type { Draft } from "../components/EventBuilder.tsx";
+import type { Draft } from "./draft.ts";
 import * as C from "./connect.ts";
 import type { EventAdmin } from "@tavaro/core/organizer";
 import { EMPTY } from "./draft.ts";
@@ -99,7 +99,7 @@ const served = (d: Draft, part: Partial<EventAdmin> = {}): EventAdmin => {
   return {
     id: "concert", status: "published", imageId: "photo", ...x.event, goesLiveAt: x.liveAt ? new Date(`${x.liveAt}:00+05:30`) : null, settings: { ...x.settings, password: x.settings.password && "set" },
     slots: x.startsAt.map((at, i) => ({ id: `s${i}`, startsAt: new Date(`${at}:00+05:30`), capacity: Number(x.capacity), sold: 0, arrived: 0, held: 0, revenue: 0 })),
-    ticketTypes: x.tickets.map((t, i) => ({ id: tid(i), ...t.input, rules: t.rules, sold: 0, revenue: 0 })), ...part,
+    ticketTypes: x.tickets.map((t, i) => ({ id: tid(i), ...t.input, rules: t.rules, sold: 0, revenue: 0, used: false })), ...part,
   };
 };
 const reopen = (e: EventAdmin, s = DEFAULTS) => C.fromSite(e, s, "data:x", NOW);
@@ -157,7 +157,7 @@ test("a password stays when it isn't typed again", () => {
   assert.match(stops({ ...d, pub: { ...d.pub, password: "abc" } }), /at least 4/);
 });
 
-test("the event's own GST wins over this browser's settings", () => {
+test("the event's own GST wins over the account's settings", () => {
   const s = { ...DEFAULTS, tax: { ...DEFAULTS.tax, on: true, rate: "18" } };
   assert.equal(C.toSite(reopen(served(event()), s)).settings.gstRate, 0);
   assert.equal(C.toSite(reopen(served(full), DEFAULTS)).settings.gstRate, 5);
@@ -180,8 +180,19 @@ test("only dates with the same time and places fit the builder", () => {
   assert.deepEqual(C.toSite(reopen(second({ startsAt: new Date("2026-03-13T19:00:00+05:30") }))).startsAt, ["2027-03-06T18:00"]);
 });
 
-test("the copy in this browser is used while the booking system still has the same", () => {
+test("the saved draft is used while the booking system still has the same", () => {
   const mine = event({ faqs: [{ q: "Parking?", a: "Yes" }] }, { site: "concert" });
   assert.equal(C.sameOnSite(mine, reopen(served(mine))), true);
   assert.equal(C.sameOnSite(mine, reopen(served(mine, { title: "Changed on its page" }))), false);
+});
+
+test("the waitlist goes across and comes back, and an event without one is sent as before", () => {
+  assert.equal("waitlist" in C.toSite(event()).settings, false);
+  const waitlist = { ...EMPTY.options.waitlist, release: "manual" as const, max: "20", each: "2", hours: "1", minutes: "30", phone: true };
+  const one = C.toSite(event({ setup: { ...setup, tickets: [a, { ...pass, waitlist: true }] }, options: { ...EMPTY.options, waitlist } })).settings.waitlist!;
+  assert.deepEqual([one.open, one.on, one.auto, one.minutes, one.most, one.each, one.phone], [true, ["b"], false, 90, 20, 2, true]);
+  assert.equal(C.toSite(event({ options: { ...EMPTY.options, waitlist: { ...waitlist, event: true } } })).settings.waitlist!.on, null);
+  assert.equal(BuiltEventSchema.shape.settings.safeParse({ waitlist: one }).success, true);
+  const back = reopen(served(event({ setup: { ...setup, tickets: [a, { ...pass, waitlist: true }] }, options: { ...EMPTY.options, waitlist } })));
+  assert.deepEqual([back.options.waitlist, back.setup.tickets.map((t) => t.waitlist)], [waitlist, [false, true]]);
 });

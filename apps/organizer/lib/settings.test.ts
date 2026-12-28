@@ -3,7 +3,7 @@ import { test } from "node:test";
 import * as X from "./settings.ts";
 
 const P = { ...X.newProfile(), id: "b", name: "Tavaro Live" };
-const S = X.saveProfile(X.DEFAULTS, P);
+const S = { ...X.DEFAULTS, profiles: [...X.DEFAULTS.profiles, P] };
 
 test("web addresses and handles", () => {
   assert.equal(X.tidySite("tavaro.in"), "https://tavaro.in");
@@ -17,10 +17,11 @@ test("profiles need their own name", () => {
   assert.ok(X.checkProfile({ ...P, name: " TAVARO " }, S.profiles).name);
   assert.ok(X.checkProfile({ ...P, name: "T", website: "x", instagram: "a b", email: "a@" }, S.profiles).email);
 });
-test("removing the main profile picks another, and the last one stays", () => {
-  const left = X.removeProfile(S, "tavaro");
-  assert.equal(X.mainProfile(left).name, "Tavaro Live");
-  assert.equal(X.removeProfile(left, "b").profiles.length, 1);
+test("stored settings fill in what nobody has set yet", () => {
+  assert.deepEqual(X.settingsOf(null), X.DEFAULTS);
+  const s = X.settingsOf({ tax: { on: true, rate: "5" }, profiles: [{ id: "b", name: "Tavaro Live" }], main: "b" });
+  assert.deepEqual([s.tax.on, s.tax.rate, s.tax.mode, s.refunds, X.mainProfile(s).name, s.profiles[0].website], [true, "5", "add", X.REFUNDS, "Tavaro Live", ""]);
+  assert.equal(X.mainProfile({ ...s, main: "gone" }).name, "Tavaro Live");
 });
 test("business details and refund days", () => {
   assert.deepEqual(X.checkOrg(X.DEFAULTS.org), {});

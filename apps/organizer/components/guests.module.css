@@ -6,10 +6,10 @@
 
 .sample { margin-top: 0; }
 
-.desk { display: grid; gap: 22px; grid-template-columns: minmax(0, 1fr); margin-top: 24px; }
+.desk { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); margin-top: 16px; }
 
 /* Stays in view, so the answer is seen from anywhere in a long list. */
-.said[data-on] { position: sticky; top: 96px; z-index: 2; background: var(--surface-2); }
+.said[data-on] { position: sticky; top: 96px; z-index: 2; background: color-mix(in srgb, var(--gold) 14%, var(--surface)); }
 
 @media (min-width: 960px) { .said[data-on] { top: 16px; } }
 
@@ -21,7 +21,7 @@
 
 .date { max-width: 320px; }
 
-.bar { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 20px; padding: 14px 16px; background: var(--surface-2); font-size: 14px; }
+.bar { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 20px; padding: 12px 16px; background: var(--surface-2); font-size: 14px; }
 
 .bar span { color: var(--on-surface-muted); }
 
@@ -38,8 +38,6 @@
 .one { white-space: nowrap; min-width: 170px; }
 
 .owes.owes { color: var(--danger); }
-
-.form { display: grid; gap: 18px; margin-top: 14px; text-align: left; grid-template-columns: minmax(0, 1fr); }
 
 .rows { list-style: none; margin: 12px 0 0; padding: 0; }
 
@@ -91,33 +89,17 @@
 
 .progress strong { font-size: 24px; color: var(--on-surface); }
 
-.progress > span { display: block; height: 10px; border: 1px solid var(--surface-line); border-radius: 5px; background: none; overflow: hidden; }
+.progress > span { display: block; height: 10px; border: 1px solid var(--surface-line); background: none; overflow: hidden; }
 
-.progress i { display: block; height: 100%; background: var(--gold); }
-
-.sheet { min-width: 0; }
+.progress i { display: block; height: 100%; background: var(--chart); }
 
 /* Rows on other pages are left out on screen, but print. */
-@media screen {
-  .sheet [data-other] { display: none; }
-}
-
-.sheet > h2 { font-family: var(--font-display); font-size: 24px; line-height: 1.2; }
-
-.sheet > p { margin: 4px 0 14px; font-size: 14px; color: var(--on-surface-muted); }
-
-.sheet td small { display: block; font-size: 13px; color: var(--on-surface-muted); }
 
 .square { display: inline-block; width: 18px; height: 18px; border: 1px solid var(--on-surface-muted); }
 
 /* On paper: no row split over two pages. */
 @media print {
-  .sheet, .sheet.sheet > div:has(table) { padding: 0; border: 0; }
-  .sheet li { break-inside: avoid; }
   .bar.bar { padding-inline: 0; }
-  .sheet tr { break-inside: avoid; }
-  .sheet.sheet :is(td, th) { padding-block: 8px; font-size: 12px; }
-  .sheet.sheet td small { font-size: 11px; }
 }
 
 }

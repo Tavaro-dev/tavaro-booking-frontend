@@ -1,8 +1,11 @@
 import { EventPhoto } from "@/components/EventPhoto";
-import { formatDate, formatInr, formatTime, formatWhen } from "@tavaro/ui/format";
+import { formatDays, formatInr, formatTime, formatWhen } from "@tavaro/ui/format";
 import styles from "./ticket-booking.module.css";
 
 export const STEPS = ["Tickets", "Cart", "Details", "Payment", "Done"] as const;
+
+/** ", at Lake Hall", or that the place is still to come. */
+export const atVenue = (venue: string) => (venue === "Online" ? ", online" : venue === "To be announced" ? ", place to be announced" : `, at ${venue}`);
 
 export type Line = { name: string; price: number; count: number };
 
@@ -27,7 +30,7 @@ export const refundText = (days: number | null | undefined, startsAt: string) =>
 };
 
 /** What was taken off and added on, and the terms. */
-export type Extra = { extras?: Line[]; discount?: number; fee?: number; gst?: number; organizer?: string; duration?: string | null; refunds?: string; gstin?: string };
+export type Extra = { extras?: Line[]; discount?: number; fee?: number; gst?: number; organizer?: string; duration?: string | null; refunds?: string; gstin?: string; gstMode?: "add" | "include" };
 type Summary = Extra & { title: string; startsAt: string; venue: string; imageSrc: string; imageAlt: string; items: Line[]; total: number };
 
 /** What is paid for, line by line, down to the total. */
@@ -45,9 +48,9 @@ function Sums({ items, extras = [], discount = 0, fee = 0, gst = 0, total, label
   );
 }
 
-const Terms = ({ gstin, gst = 0, refunds, total, items }: Summary) => (
+const Terms = ({ gstin, gstMode, gst = 0, refunds, total, items }: Summary) => (
   <>
-    {gstin && <p className={styles.terms}>{gst > 0 ? "GST is shown separately from the ticket price." : "Prices include GST where it applies."} GSTIN {gstin}</p>}
+    {gstin && <p className={styles.terms}>{gst > 0 || gstMode === "add" ? "GST is added to the prices where it applies." : "Prices include GST where it applies."} GSTIN {gstin}</p>}
     {refunds && (total > 0 || !items.length) && <p className={styles.terms}>{refunds}</p>}
   </>
 );
@@ -60,7 +63,7 @@ export function TicketSummary(props: Summary) {
       <EventPhoto src={imageSrc} alt={imageAlt} />
       <div className={styles.passFace}>
         <h2>{title}</h2>
-        <p>{formatDate(startsAt)}, {formatTime(startsAt)}</p>
+        <p>{formatDays(startsAt, duration)}, {formatTime(startsAt)}</p>
         <p>{venue}</p>
         {duration && <p>{duration}</p>}
         {organizer && <p>Organized by {organizer}</p>}
@@ -78,7 +81,7 @@ export function Receipt({ code, bookedBy, ...props }: Summary & { code: string; 
   return (
     <section className={styles.receipt}>
       <h2>Receipt</h2>
-      <p>{props.title}, {formatDate(props.startsAt)}</p>
+      <p>{props.title}, {formatDays(props.startsAt, props.duration)}</p>
       <p>Booking {code}, booked by {bookedBy}</p>
       {props.organizer && <p>Organized by {props.organizer}</p>}
       <Sums {...props} label="Paid" />

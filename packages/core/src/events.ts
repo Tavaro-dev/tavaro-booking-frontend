@@ -34,9 +34,17 @@ export async function useCode(eventId: string, code: string): Promise<{ promo: P
   }
 }
 
+/** Puts a guest on the list for a sold-out ticket. Throws an OrderError with what is wrong. */
+export async function joinWaitlist(eventId: string, input: { slotId: string; ticketTypeId: string; count: number; name: string; email: string; phone: string }) {
+  const pass = await eventPass(eventId);
+  await api(`/store/events/${encodeURIComponent(eventId)}/waitlist`, { method: "POST", body: JSON.stringify(input), headers: pass ? { "x-event-pass": pass } : {} });
+}
+
 export type PublicEvent = Pick<EventInfo, "id" | "title" | "description" | "category" | "venue" | "duration" | "imageSrc" | "imageAlt"> & {
   about: string;
   slots: string[];
+  /** Every date still to come is full. */
+  soldOut: boolean;
   ticketTypes: { id: string; name: string; description: string; price: number }[];
 };
 

@@ -17,7 +17,7 @@ export function AppFrame({ staff, children, ...menu }: Omit<Menu, "staff"> & { s
         <Link href="/" className="logo" aria-label={`Tavaro ${menu.app} home`}>
           <span className="logo-art" aria-hidden="true" />
         </Link>
-        {signedIn ? <PhoneMenu links={menu.groups.flat()} signOut={menu.signOut} /> : <ThemeToggle />}
+        {signedIn ? <PhoneMenu links={menu.groups.flatMap((g) => g.items)} signOut={menu.signOut} /> : <ThemeToggle />}
       </header>
       <main className={`section on-dark ${styles.page}`}>
         {signedIn ? (

@@ -1,94 +1,61 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { EventSummary } from "@tavaro/core/organizer";
-import { formatInr } from "@tavaro/ui/format";
 import admin from "@tavaro/ui/admin.module.css";
-import type { Guest } from "@/lib/events";
-import { showTime } from "@/lib/tickets";
-import { Status } from "./bits";
-import { GuestDetails } from "./GuestDetails";
-import { usePages } from "./Pages";
-import dash from "./dashboard.module.css";
+import type { Shown } from "@/lib/bookings-page";
+import { Bookings } from "./Bookings";
+import { AddBooking, type Shop } from "./PhoneBookings";
+import { Box } from "./Popup";
+import { useAsk } from "./useAsk";
+import ui from "./ui.module.css";
 import site from "./site.module.css";
-import tix from "./tickets.module.css";
+import styles from "./bookings.module.css";
 
-export type BookingEvent = Pick<EventSummary, "id" | "title" | "status">;
+export type BookingEvent = Pick<EventSummary, "id" | "title" | "status"> & { /** Someone can still be booked on it. */ open: boolean };
 
-/** Pick an event first, then see its bookings in a table. */
-export function BookingsHome({ events, event, list }: { events: BookingEvent[]; event?: BookingEvent; list: Guest[] }) {
-  const router = useRouter();
-  const [q, setQ] = useState("");
-  const [open, setOpen] = useState<Guest | null>(null);
-  const { cut, first } = usePages();
-  const look = q.trim().toLowerCase();
-  const found = list.filter((x) => [x.code, x.name, x.email, x.phone, x.tickets].some((v) => (v ?? "").toLowerCase().includes(look)));
-  const { from, to, pager } = cut(found.length, true);
-  const shown = found.slice(from, to);
-
-  return (
+/** Every booking, or those of the event picked beside the heading. `shop` is what can be booked for that event. */
+export function BookingsHome({ events, id, shop, add, ...shown }: Shown & { events: BookingEvent[]; id: string; shop?: Shop; add: boolean }) {
+  const { ask } = useAsk();
+  const [adding, setAdding] = useState(add);
+  const open = events.filter((e) => e.open);
+  const pick = (event: string, more = {}) => ask({ event, at: "", ...more });
+  const close = () => { setAdding(false); if (add) ask({ add: "" }); };
+  const options = (list: BookingEvent[]) => list.map((e) => <option key={e.id} value={e.id}>{e.title}</option>);
+  if (!events.length) return (
     <>
       <div className={admin.head}><h1 className="display-3">Bookings</h1></div>
-      {!events.length ? (
-        <section className={tix.blank}>
-          <h2>No events yet</h2>
-          <p>Publish an event, then come back here to see who booked.</p>
-          <Link href="/events/build?template=blank" className="btn solid sm">Create event</Link>
-        </section>
-      ) : (
-        <>
-          <div className={site.tools}>
-            <select aria-label="Event" value={event?.id ?? ""} onChange={(e) => router.push(e.target.value ? `/bookings?event=${encodeURIComponent(e.target.value)}` : "/bookings")}>
-              <option value="">Choose an event</option>
-              {events.map((e) => <option key={e.id} value={e.id}>{e.title}</option>)}
-            </select>
-            {event && list.length > 0 && <input type="search" placeholder="Name, email or booking" aria-label="Search bookings" value={q} onChange={(e) => { setQ(e.target.value); first(); }} />}
-            {event && list.length > 0 && <a href={`/events/${event.id}/bookings/export`} className={tix.link}>Download</a>}
-            {event && <Link href={`/events/${event.id}/bookings`} className={tix.link}>Attendees</Link>}
-            {event && <Link href={`/events/${event.id}?tab=answers`} className={tix.link}>Answers</Link>}
-          </div>
-
-          {!event ? (
-            <section className={tix.blank}>
-              <h2>Choose an event</h2>
-              <p>Bookings are shown for one event at a time.</p>
-            </section>
-          ) : !list.length ? (
-            <section className={tix.blank}>
-              <h2>No bookings yet</h2>
-              <p>Each guest for {event.title} shows up here as soon as they book.</p>
-            </section>
-          ) : !shown.length ? (
-            <section className={tix.blank}>
-              <h2>No booking matches that</h2>
-              <p>Check the spelling, or show every booking again.</p>
-              <button type="button" className="btn outline sm" onClick={() => setQ("")}>Show all bookings</button>
-            </section>
-          ) : (
-            <>
-              <div className={`${admin.panel} ${dash.flat} ${admin.scroll}`} data-rows="">
-                <table className={`${admin.table} ${admin.stack}`}>
-                  <thead><tr><th>Guest</th><th>Booking</th><th>Tickets</th><th className={admin.num}>Total</th><th>Status</th><th aria-label="Details" /></tr></thead>
-                  <tbody>{shown.map((x) => (
-                    <tr key={x.id}>
-                      <td>{x.name}<small>{x.email}</small><small>{x.phone}</small></td>
-                      <td data-label="Booking"><span>{x.code}<small>{showTime(x.paid)}</small></span></td>
-                      <td data-label="Tickets"><span>{x.tickets}<small>For {showTime(x.at)}</small></span></td>
-                      <td data-label="Total" className={admin.num}>{x.total ? formatInr(x.total) : "Free"}</td>
-                      <td data-label="Status"><Status of={x.status} /></td>
-                      <td><button type="button" className={tix.link} aria-label={`Details of ${x.name}, ${x.code}`} onClick={() => setOpen(x)}>Details</button></td>
-                    </tr>
-                  ))}</tbody>
-                </table>
-              </div>
-              {pager}
-              {open && <GuestDetails x={open} event={event.title} onClose={() => setOpen(null)} />}
-            </>
-          )}
-        </>
-      )}
+      <section className={ui.blank}>
+        <h2>No events yet</h2>
+        <p>Publish an event, then come back here to see who booked.</p>
+        <Link href="/events/build?template=blank" className="btn solid sm">Create event</Link>
+      </section>
     </>
+  );
+  return (
+    <div className={`${site.page} ${ui.main}`}>
+      <div className={ui.topbar}>
+        <div className={styles.pick}>
+          <h1 className="display-3">Bookings</h1>
+          <div className={ui.filters}>
+            <select aria-label="Event" value={id} onChange={(e) => pick(e.target.value)}>
+              <option value="">All events</option>
+              {open.length > 0 && <optgroup label="On sale">{options(open)}</optgroup>}
+              {open.length < events.length && <optgroup label="Other events">{options(events.filter((e) => !e.open))}</optgroup>}
+            </select>
+            {id && <Link href={`/events/${id}`} className={ui.link}>Open event</Link>}
+          </div>
+        </div>
+        {(id ? shop : open.length > 0) && <button type="button" className="btn solid sm" onClick={() => setAdding(true)}>Add booking</button>}
+      </div>
+      <Bookings {...shown} event={id || undefined} />
+      {adding && shop && <AddBooking {...shop} onClose={close} />}
+      {adding && !id && (
+        <Box title="Which event is it for?" onClose={close}>
+          <ul className={styles.which}>{open.map((e) => <li key={e.id}><button type="button" onClick={() => pick(e.id, { add: "1", status: "", q: "" })}>{e.title}</button></li>)}</ul>
+        </Box>
+      )}
+    </div>
   );
 }

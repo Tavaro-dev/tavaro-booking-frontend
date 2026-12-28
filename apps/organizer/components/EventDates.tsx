@@ -6,10 +6,10 @@ import * as D from "@/lib/dates";
 import * as G from "@/lib/guests";
 import { stateOf } from "@/lib/publish";
 import * as T from "@/lib/tickets";
-import type { Draft } from "./EventBuilder";
-import { Select } from "./TicketsStep";
-import b from "./builder.module.css";
-import tix from "./tickets.module.css";
+import type { Draft } from "@/lib/draft";
+import { Select } from "./fields";
+import boxes from "./fields.module.css";
+import ui from "./ui.module.css";
 import styles from "./dates.module.css";
 
 /** Each choice is drawn as two weeks, with the days it is on filled in. */
@@ -30,8 +30,8 @@ type Props = { d: Draft; onChange: (part: Partial<Draft>) => void; children: Rea
 export function EventDates({ d, onChange, children }: Props) {
   // What was already typed carries over to the new choice.
   const choose = (type: Draft["type"]) => onChange({ type, ...(type === "recurring" ? !d.dates.length && d.startDate && { dates: [d.startDate] } : !d.startDate && d.dates.length > 0 && { startDate: D.startOf(d).slice(0, 10) }) });
-  const time = (label: string, key: "startTime" | "endTime") => <label className={b.field}>{label}<input type="time" value={d[key]} onChange={(e) => onChange({ [key]: e.target.value })} /></label>;
-  const day = (label: string, key: "startDate" | "endDate", min?: string) => <label className={b.field}>{label}<input type="date" value={d[key]} min={min} onChange={(e) => onChange({ [key]: e.target.value })} /></label>;
+  const time = (label: string, key: "startTime" | "endTime") => <label className={boxes.field}>{label}<input type="time" value={d[key]} onChange={(e) => onChange({ [key]: e.target.value })} /></label>;
+  const day = (label: string, key: "startDate" | "endDate", min?: string) => <label className={boxes.field}>{label}<input type="date" value={d[key]} min={min} onChange={(e) => onChange({ [key]: e.target.value })} /></label>;
   const late = !!d.endTime && d.endTime <= d.startTime;
   const hours = `${d.startTime ? `, ${clock(d.startTime)}` : ""}${d.endTime ? ` to ${clock(d.endTime)}${late ? " the next day" : ""}` : ""}`;
   const long = d.endDate > d.startDate && !!d.startDate;
@@ -50,12 +50,12 @@ export function EventDates({ d, onChange, children }: Props) {
       {d.type === "days" && <div className={styles.row}>{day("First day", "startDate")}{time("Starts at", "startTime")}{day("Last day", "endDate", d.startDate && D.addDays(d.startDate, 1))}{time("Ends at", "endTime")}</div>}
       {d.type === "recurring" && <>
         <div className={styles.row} data-times="">{time("Start time", "startTime")}{time("End time", "endTime")}</div>
-        <p className={b.note}>Every date starts and ends at these times.{late && " It ends the next morning."}</p>
+        <p className={ui.note}>Every date starts and ends at these times.{late && " It ends the next morning."}</p>
         <Repeats d={d} onChange={onChange} />
       </>}
 
       {children}
-      {d.type === "single" && (d.startDate ? <p className={styles.read}>{D.dayName(d.startDate, LONG)}{hours}</p> : <p className={b.note}>If it runs past midnight, enter the time it ends, like 1:00 am.</p>)}
+      {d.type === "single" && (d.startDate ? <p className={styles.read}>{D.dayName(d.startDate, LONG)}{hours}</p> : <p className={ui.note}>If it runs past midnight, enter the time it ends, like 1:00 am.</p>)}
       {d.type === "days" && long && <p className={styles.read}><strong>{(Date.parse(d.endDate) - Date.parse(d.startDate)) / 86_400_000 + 1} days.</strong> {D.dayName(d.startDate, LONG)}{d.startTime && `, ${clock(d.startTime)}`}, to {D.dayName(d.endDate, LONG)}{d.endTime && `, ${clock(d.endTime)}`}</p>}
     </>
   );
@@ -108,14 +108,14 @@ function Repeats({ d, onChange }: Omit<Props, "children">) {
           {WEEK.map((name, i) => <button key={name} type="button" aria-label={name} aria-pressed={on.includes(i)} onClick={() => setOn(on.includes(i) ? on.filter((x) => x !== i) : [...on, i])}>{name.slice(0, 3)}</button>)}
         </div>
         <div className={styles.span}>
-          <label className={b.field}>From<input type="date" value={from} min={today} onChange={(e) => setFrom(e.target.value || today)} /></label>
-          <label className={b.field}>Until<input type="date" value={until} min={start} onChange={(e) => setUntil(e.target.value)} /></label>
+          <label className={boxes.field}>From<input type="date" value={from} min={today} onChange={(e) => setFrom(e.target.value || today)} /></label>
+          <label className={boxes.field}>Until<input type="date" value={until} min={start} onChange={(e) => setUntil(e.target.value)} /></label>
           <button type="button" className="btn outline sm" disabled={!!why} onClick={fill}>{why ? "Add dates" : `Add ${count(more.length)}`}</button>
         </div>
-        {why && (until || !on.length) && <p className={b.note}>{why}</p>}
+        {why && (until || !on.length) && <p className={ui.note}>{why}</p>}
       </div>
 
-      <p className={tix.said} role="status" data-on={said ? "" : undefined}>{said}</p>
+      <p className={ui.said} role="status" data-on={said ? "" : undefined}>{said}</p>
 
       <div className={styles.plan}>
         <section className={styles.month} aria-label="Calendar">
@@ -129,20 +129,20 @@ function Repeats({ d, onChange }: Omit<Props, "children">) {
             const day = `${month}-${String(i + 1).padStart(2, "0")}`;
             return <button key={day} type="button" style={i ? undefined : { gridColumnStart: D.weekday(first) + 1 }} aria-pressed={d.dates.includes(day)} aria-label={D.dayName(day, LONG)} data-today={day === today ? "" : undefined} disabled={day < today} onClick={() => flip(day)}>{i + 1}</button>;
           })}</div>
-          <p className={b.note}>Press a day to add it. Press it again to take it off.</p>
+          <p className={ui.note}>Press a day to add it. Press it again to take it off.</p>
         </section>
 
         <section className={styles.list} aria-label="Your dates">
-          <header><h3>{d.dates.length ? count(d.dates.length) : "No dates yet"}</h3>{d.dates.length > 1 && <button type="button" className={tix.link} onClick={clear}>Remove all</button>}</header>
+          <header><h3>{d.dates.length ? count(d.dates.length) : "No dates yet"}</h3>{d.dates.length > 1 && <button type="button" className={ui.link} onClick={clear}>Remove all</button>}</header>
           {d.dates.length ? <ul tabIndex={0} aria-label="Dates">{d.dates.map((day) => {
             const over = !coming.includes(day);
             return (
               <li key={day} data-over={over ? "" : undefined}>
                 <span><strong>{D.dayName(day)}</strong>{over ? <small>Over</small> : live && places > 0 && <small>{booked(day)} of {places.toLocaleString("en-IN")} booked</small>}</span>
-                {!over && <button type="button" className={tix.link} aria-label={`Remove ${D.dayName(day, LONG)}`} onClick={() => remove(day)}>Remove</button>}
+                {!over && <button type="button" className={ui.link} aria-label={`Remove ${D.dayName(day, LONG)}`} onClick={() => remove(day)}>Remove</button>}
               </li>
             );
-          })}</ul> : <p className={b.note}>Pick days in the calendar, or fill in many at once.</p>}
+          })}</ul> : <p className={ui.note}>Pick days in the calendar, or fill in many at once.</p>}
         </section>
       </div>
     </>
@@ -150,9 +150,9 @@ function Repeats({ d, onChange }: Omit<Props, "children">) {
 }
 
 /** Chooses one date of an event that repeats. Nothing to choose otherwise. `all` adds a first option for every date. */
-export function DatePick({ d, value, set, all, label = "Date" }: { d: Draft; value: string; set: (day: string) => void; all?: string; label?: string }) {
+export function DatePick({ d, value, set, all, label = "Date", error }: { d: Draft; value: string; set: (day: string) => void; all?: string; label?: string; error?: string | false }) {
   if (!D.repeats(d)) return null;
-  return <Select label={label} value={value} set={set} options={[...(all ? [["", all]] : []), ...d.dates.map((x) => [x, D.dayName(x)])]} />;
+  return <Select label={label} value={value} set={set} error={error} options={[...(all ? [["", all]] : []), ...d.dates.map((x) => [x, D.dayName(x)])]} />;
 }
 /** The date a door list or check-in opens on: today's or the next one. */
 export const doorDate = (d: Draft, now: string) => (D.repeats(d) ? D.startOf(d, now).slice(0, 10) : "");

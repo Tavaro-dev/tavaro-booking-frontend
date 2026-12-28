@@ -19,18 +19,20 @@
 
 :global([data-theme="dark"]) .ticket { --paper: #1a1713; box-shadow: none; }
 
-.pass { --hole: radial-gradient(circle 7px at 50% 100%, transparent 94%, #000); position: relative; display: grid; place-items: center; min-height: 256px; overflow: hidden; background: var(--brand-maroon); mask: var(--hole) bottom / var(--gap) 100% round no-repeat; }
+.pass { --gold: var(--gold-bright); --on-gold: var(--black); --accent-ink: var(--gold-bright); --hole: radial-gradient(circle 7px at 50% 100%, transparent 94%, #000); position: relative; display: grid; place-items: center; min-height: 256px; overflow: hidden; background: var(--brand-maroon); mask: var(--hole) bottom / var(--gap) 100% round no-repeat; }
 
 /* The printed border. */
 .pass::before { content: ""; position: absolute; inset: 16px; border: 1px solid rgb(201 164 90 / 0.55); }
 
 .pass > * { grid-area: 1 / 1; }
 
-.engraving { width: 208px; fill: none; stroke: #c9a45a; stroke-width: 1.1; }
+.engraving { width: 208px; fill: none; stroke: var(--gold-bright); stroke-width: 1.1; }
 
 .engraving g { stroke-opacity: 0.62; }
 
-.logo.logo { width: 92px; background: #d9b872; }
+.name { display: grid; justify-items: center; gap: 8px; font-family: var(--font-display); font-size: 17px; font-weight: 600; line-height: 1; color: var(--gold-light); }
+
+.logo.logo { width: 84px; background: #d9b872; }
 
 /* Signing in pulls the stub loose. A wrong password lets it settle back. */
 .side { --hole: radial-gradient(circle 7px at 50% 0, transparent 94%, #000); min-width: 0; padding: 34px 26px 26px; background: var(--paper); mask: var(--hole) top / var(--gap) 100% round no-repeat; transform-origin: 100% 0; transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
@@ -56,6 +58,7 @@
 .password button:focus-visible, .side input:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
 
 .help { margin-top: 22px; font-size: 14px; line-height: 1.5; color: var(--on-surface-muted); }
+.help a { color: var(--accent-ink); text-decoration: underline; }
 
 @media (min-width: 900px) {
   .login { padding: 90px clamp(24px, 5vw, 80px); }
@@ -63,7 +66,8 @@
   .pass { --hole: radial-gradient(circle 8px at 100% 50%, transparent 94%, #000); min-height: 0; mask: var(--hole) right / 100% var(--gap) no-repeat round; }
   .pass::before { inset: 24px; }
   .engraving { width: min(78%, 540px); }
-  .logo.logo { width: min(34%, 236px); }
+  .name { gap: 14px; font-size: clamp(26px, 2.8vw, 38px); }
+  .logo.logo { width: clamp(130px, 15vw, 210px); }
   .side { --hole: radial-gradient(circle 8px at 0 50%, transparent 94%, #000); display: grid; align-content: center; padding: 48px clamp(32px, 4vw, 56px); mask: var(--hole) left / 100% var(--gap) no-repeat round; transform-origin: 0 100%; }
   .ticket:has([type="submit"]:disabled) .side { transform: translateX(16px) rotate(1.2deg); }
 }

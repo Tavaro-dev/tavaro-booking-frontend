@@ -1,0 +1,57 @@
+/* For the organizer and scanner apps, loaded after globals.css. The brand (gold, maroon, cream and black, square corners,
+   tickets and buttons) stays. For people who look at it all day, the shades here are softer: no pure black behind bright
+   cream, quiet lines between rows, clear lines round what you type in. Every shade is mixed from the brand's own colours. */
+
+:root:root:root { --font-sans: system-ui, "Segoe UI", Roboto, Arial, sans-serif; } /* reads narrower than the wide brand font, which breaks emails in tables */
+
+:root:root { --container: 1600px; }
+.display-3 { font-size: clamp(24px, 2.2vw, 30px); }
+
+@media screen {
+  :root:root {
+    --surface: var(--near-black);
+    --card: var(--panel);
+    --surface-2: color-mix(in srgb, var(--gold-bright) 8%, var(--panel));
+    --on-surface: color-mix(in srgb, var(--cream) 90%, var(--near-black));
+    --surface-line: color-mix(in srgb, var(--gold-bright) 24%, var(--panel));
+    --tear: color-mix(in srgb, var(--gold-bright) 60%, var(--panel));
+    --field: var(--near-black);
+    --field-line: color-mix(in srgb, var(--gold-bright) 60%, var(--panel));
+  }
+
+  :root:root[data-theme="light"] {
+    --surface: var(--cream);
+    --card: color-mix(in srgb, var(--cream) 40%, #fff);
+    --surface-2: var(--cream-2);
+    --on-surface: color-mix(in srgb, var(--ink) 94%, var(--cream));
+    --on-surface-muted: color-mix(in srgb, var(--muted-on-light) 80%, var(--ink));
+    --surface-line: color-mix(in srgb, var(--gold-dark) 34%, var(--cream));
+    --tear: color-mix(in srgb, var(--gold-dark) 75%, var(--cream));
+    --field: #fff;
+    --field-line: color-mix(in srgb, var(--gold-dark) 90%, var(--ink));
+    --accent-ink: color-mix(in srgb, var(--gold-dark) 60%, var(--ink)); /* small gold words, deep enough to read on cream */
+  }
+
+  dialog { --surface: var(--card); }
+
+  :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), select, textarea) { border-color: var(--field-line); background-color: var(--field); }
+}
+
+/* Fingers need more room than a mouse. */
+@media (max-width: 959px) {
+  dialog button, main :is(a, button):not(.btn, h2 a, h3 a, p a, small button) { min-height: 40px; }
+}
+
+/* The shared buttons are sized with !important. Among those, the earliest layer wins. */
+@layer theme {
+  .btn { padding: 12px 20px !important; font-size: 12px !important; letter-spacing: 0.1em !important; }
+  .btn.sm { padding: 10px 15px !important; font-size: 11px !important; }
+
+  /* The website fills a lone outline button on phones. Here solid gold is only for the main thing to do. */
+  @media (max-width: 768px) {
+    .btn:not(.solid) { color: inherit !important; }
+    .btn:not(.solid)::before { transform: translateX(-101%) !important; }
+  }
+}
+
+.btn { font-family: var(--font-archivo), sans-serif; }

@@ -1,21 +1,21 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useReady } from "./ready";
 import { useTheme } from "./Theme";
 import styles from "./layout.module.css";
-
-const emptySubscribe = () => () => {};
 
 /** Shared with the other tavaro.in sites; elsewhere (localhost) the browser ignores the domain and drops it. "system" forgets the choice. */
 export const shareTheme = (theme: string) => { document.cookie = `theme=${theme}; domain=tavaro.in; path=/; max-age=${theme === "system" ? 0 : 31536000}; samesite=lax`; };
 
-export function ThemeToggle({ className }: { className?: string }) {
-  const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
+/** A round button. With `textClass` it is a row of the menu instead, with its name beside the icon. */
+export function ThemeToggle({ className, textClass }: { className?: string; textClass?: string }) {
+  const look = textClass ? className : `${styles["theme-toggle"]} ${className ?? ""}`.trim();
+  const mounted = useReady();
   const { resolvedTheme, setTheme } = useTheme();
 
   if (!mounted) {
     // Return a placeholder with the same dimensions to avoid layout shift
-    return <button type="button" className={`${styles["theme-toggle"]} ${className ?? ""}`.trim()} aria-hidden="true" />;
+    return <button type="button" className={look} aria-hidden="true" />;
   }
 
   const toggle = () => {
@@ -27,9 +27,10 @@ export function ThemeToggle({ className }: { className?: string }) {
   return (
     <button
       type="button"
-      className={`${styles["theme-toggle"]} ${className ?? ""}`.trim()}
+      className={look}
       onClick={toggle}
       aria-label={resolvedTheme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+      title={textClass && (resolvedTheme === "dark" ? "Switch to light mode" : "Switch to dark mode")}
     >
       {resolvedTheme === "dark" ? (
         <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -51,6 +52,7 @@ export function ThemeToggle({ className }: { className?: string }) {
           />
         </svg>
       )}
+      {textClass && <span className={textClass}>{resolvedTheme === "dark" ? "Light mode" : "Dark mode"}</span>}
     </button>
   );
 }

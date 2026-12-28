@@ -1,10 +1,10 @@
 import { dateProblem, lastStart, repeats, startOf } from "./dates.ts";
 import { changeProblem, replyProblem, waitProblems } from "./options.ts";
-import type { Draft } from "../components/EventBuilder.tsx";
+import type { Draft } from "./draft.ts";
 import { offlineProblems, taxProblems } from "./tax.ts";
 import * as T from "./tickets.ts";
 
-// Publishing sends the event to the booking system (lib/connect.ts). The draft itself stays in this browser.
+// Publishing sends the event to the booking system (lib/connect.ts). The draft is kept there too, for the whole team.
 export type Publishing = {
   kind: string; category: string; tags: string[]; organizer: string; pin: boolean;
   access: "public" | "link" | "password"; password: string;
@@ -14,6 +14,8 @@ export type Publishing = {
   liveAt: string; // when it goes on sale; empty while it is a draft
   site: string; siteTickets: Record<string, string>; sent: string; // its id in the booking system, its tickets' ids there, and what was last sent
   /** Set when it was opened from the booking system: what the builder has no box for. `cover` is the photo that `alt` describes. */
+  /** The event in the booking system these changes began from, so nobody else's are written over. */
+  version?: string;
   kept?: { length: string; alt: string; cover: string; password: boolean };
 };
 export const EMPTY_PUBLISHING: Publishing = {
@@ -42,10 +44,11 @@ export const takesMoney = (d: Draft) => d.setup.tickets.some((t) => t.kind !== "
 export function fromPrice(d: Draft, now: string): string {
   const seen = d.setup.tickets.filter((t) => !t.hidden);
   if (!seen.length) return "No tickets";
-  if (seen.some((t) => t.kind === "free")) return seen.some((t) => t.kind !== "free") ? "Free or paid" : "Free";
+  if (seen.some((t) => t.kind === "free")) return seen.some((t) => t.kind !== "free") ? "Free and paid tickets" : "Free";
   const paid = seen.filter((t) => t.kind === "paid").map((t) => T.shownPrice(t, d.setup, lastStart(d), now));
-  if (!paid.length) return "Pay what you want";
-  return `${seen.length > 1 ? "From " : ""}${T.rupees(Math.min(...paid))}`;
+  const gifts = seen.filter((t) => t.kind === "donation").map((t) => Number(t.price || 0));
+  if (gifts.includes(0)) return paid.length ? `Pay what you want, or from ${T.rupees(Math.min(...paid))}` : "Pay what you want";
+  return `${seen.length > 1 || gifts.length ? "From " : ""}${T.rupees(Math.min(...paid, ...gifts))}`;
 }
 
 export const STEPS = ["page", "tickets", "publish", "dashboard", "form", "confirmation", "changes", "waitlist", "payments", "offline", "tax", "guests", "reports"] as const;
@@ -66,10 +69,10 @@ export function blockers(d: Draft, now: string): Blocker[] {
   add("page", d.where === "venue" && !d.place.trim() && "Add the venue.", "where");
   add("page", d.where === "online" && !/^https?:\/\/\S+\.\S+/.test(d.link.trim()) && "Add the link to join, starting with https://", "where");
   add("tickets", !d.setup.tickets.length && "Add at least one ticket.");
-  for (const t of d.setup.tickets) { const e = T.checkTicket(t, d.setup, last); add("tickets", e && `${t.name}: ${e}`); }
-  for (const a of d.setup.addons) { const e = T.checkAddon(a, last); add("tickets", e && `${a.name}: ${e}`); }
-  for (const x of d.setup.donations) { const e = T.checkDonation(x, last); add("tickets", e && `${x.name}: ${e}`); }
-  for (const x of d.setup.promos) { const e = T.checkPromo(x, d.setup, last); add("tickets", e && `${x.name}: ${e}`); }
+  for (const t of d.setup.tickets) { const [e] = T.checkTicket(t, d.setup, last); add("tickets", e && `${t.name}: ${e}`); }
+  for (const a of d.setup.addons) { const [e] = T.checkAddon(a, last); add("tickets", e && `${a.name}: ${e}`); }
+  for (const x of d.setup.donations) { const [e] = T.checkDonation(x, last); add("tickets", e && `${x.name}: ${e}`); }
+  for (const x of d.setup.promos) { const [e] = T.checkPromo(x, d.setup, last); add("tickets", e && `${x.name}: ${e}`); }
   add("tickets", d.setup.tickets.length > 0 && d.setup.tickets.every((t) => t.hidden) && !d.setup.promos.some((x) => x.kind === "code" && x.reveal) && "Every ticket is hidden. Show one, or add a promo code that unlocks them.");
   add("confirmation", replyProblem(d.options) && "Fix the reply email address.");
   add("changes", changeProblem(d.options) && "Fix the hours for ticket changes.");

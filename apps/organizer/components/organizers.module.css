@@ -2,13 +2,13 @@
 
 @layer components {
 
-.intro { max-width: 68ch; margin: 14px 0 26px; font-size: 15px; line-height: 1.55; color: var(--on-surface-muted); }
+.intro { max-width: 100ch; margin: 0 0 16px; font-size: 14px; line-height: 1.55; color: var(--on-surface-muted); }
 
 /* ---------- The list: the whole ticket opens it ---------- */
 
 .card { position: relative; }
 
-.card h2 { min-width: 0; font-family: var(--font-display); font-size: 30px; line-height: 1.1; overflow-wrap: anywhere; }
+.card h2 { min-width: 0; font-family: var(--font-display); font-size: 20px; line-height: 1.2; overflow-wrap: anywhere; }
 
 .card h2 a { color: inherit; }
 
@@ -18,7 +18,7 @@
 
 .card:has(a:focus-visible) { outline: 2px solid var(--gold); outline-offset: 3px; }
 
-.card:hover h2 { text-decoration: underline; text-decoration-color: #c9a45a; text-decoration-thickness: 1px; text-underline-offset: 6px; }
+.card:hover h2 { text-decoration: underline; text-decoration-color: var(--gold); text-decoration-thickness: 1px; text-underline-offset: 4px; }
 
 .card p { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
 
@@ -26,17 +26,17 @@
 
 /* ---------- One organizer ---------- */
 
-.name { display: flex; align-items: center; gap: 20px; }
+.name { display: flex; align-items: center; gap: 16px; }
 
-.name > :first-child { width: 76px; height: 76px; border-color: #c9a45a; background-color: rgb(247 242 231 / 0.08); font-size: 34px; color: #e3c98f; }
+.name > :first-child { width: 56px; height: 56px; border-color: var(--gold-bright); background-color: rgb(247 242 231 / 0.08); font-size: 26px; color: var(--gold-soft); }
 
 .name h1 { min-width: 0; }
 
-.bio.bio { max-width: 60ch; margin-top: 20px; line-height: 1.55; white-space: pre-line; }
+.bio.bio { max-width: 90ch; margin-top: 12px; line-height: 1.55; white-space: pre-line; }
 
 .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; }
 
-.acts + div { margin-top: 26px; }
+.acts + div { margin-top: 16px; }
 
 /* The message after saving sits close to what it is about, not on it. */
 .intro + [data-on] { margin-bottom: 20px; }
@@ -45,9 +45,9 @@
 
 .none { max-width: 48ch; margin-top: 14px; font-size: 14px; line-height: 1.55; color: var(--on-surface-muted); }
 
-.facts { margin: 10px 0 0; }
+.facts { margin: 6px 0 0; }
 
-.facts div { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--surface-line); font-size: 15px; line-height: 1.45; }
+.facts div { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--surface-line); font-size: 15px; line-height: 1.45; }
 
 .facts div:last-child { border-bottom: 0; }
 
@@ -58,20 +58,19 @@
 .facts a { text-decoration: underline; text-decoration-color: var(--gold); text-underline-offset: 4px; }
 
 @media (max-width: 599px) {
-  .name { flex-direction: column; align-items: flex-start; gap: 14px; }
 
-  .name > :first-child { width: 60px; height: 60px; font-size: 26px; }
+  .name > :first-child { width: 48px; height: 48px; font-size: 22px; }
 
   .facts div { grid-template-columns: 122px minmax(0, 1fr); }
 }
 
 /* ---------- The form, and choosing one for an event ---------- */
 
-.group { font-family: var(--font-display); font-size: 21px; line-height: 1.2; }
+.group { font-family: var(--font-display); font-size: 18px; line-height: 1.25; }
 
 .group small { display: block; margin-top: 4px; font-family: var(--font-sans); font-size: 14px; font-weight: 400; color: var(--on-surface-muted); }
 
-div + .group { margin-top: 10px; padding-top: 24px; border-top: 1px solid var(--surface-line); }
+div + .group { margin-top: 6px; padding-top: 18px; border-top: 1px solid var(--surface-line); }
 
 .choose { display: grid; gap: 20px; }
 

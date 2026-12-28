@@ -2,33 +2,29 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import ui from "./ui.module.css";
 import admin from "@tavaro/ui/admin.module.css";
-import { downloadCsv } from "@/lib/csv";
+import { downloadCsv, fileName } from "@/lib/csv";
 import * as G from "@/lib/guests";
 import * as P from "@/lib/publish";
 import * as R from "@/lib/reports";
 import { repeats } from "@/lib/dates";
 import * as T from "@/lib/tickets";
 import { Columns, when } from "./EventDashboard";
-import { fileName, Head, NotLive, Problem, Sample, type Page } from "./GuestPages";
 import { usePages } from "./Pages";
-import b from "./builder.module.css";
+import { Head, NotLive, type Page } from "./screen";
+import { Problem } from "./fields";
 import dash from "./dashboard.module.css";
-import ev from "./event.module.css";
-import guests from "./guests.module.css";
-import opt from "./options.module.css";
-import site from "./site.module.css";
-import tix from "./tickets.module.css";
 import styles from "./reports.module.css";
 
 export function Reports({ tab, ...page }: Page & { tab: string }) {
   const [now] = useState(T.indiaNow);
   if (P.stateOf(page.d.pub, now) === "draft") return <NotLive title={tab === "analytics" ? "Analytics" : "Event reports"} text="Reports fill up once it is published and people start booking." onGo={page.onGo} />;
-  return tab === "analytics" ? <Analytics now={now} {...page} /> : R.isReport(tab) ? <One key={tab} id={tab} now={now} {...page} /> : <All {...page} />;
+  return tab === "analytics" ? <Analytics now={now} {...page} /> : R.isReport(tab) ? <ReportPage key={tab} id={tab} now={now} {...page} /> : <All {...page} />;
 }
 
 const num = (n: number) => n.toLocaleString("en-IN");
-const Back = ({ onGo }: Pick<Page, "onGo">) => <button type="button" className={`${tix.link} ${styles.back} no-print`} onClick={() => onGo("reports")}>← Event reports</button>;
+const Back = ({ onGo }: Pick<Page, "onGo">) => <button type="button" className={`${ui.link} ${styles.back} no-print`} onClick={() => onGo("reports")}>← Event reports</button>;
 
 /* ---------- The list of reports ---------- */
 
@@ -44,24 +40,23 @@ const GROUPS: { title: string; text: string; cards: Card[] }[] = [
   ] },
 ];
 
-const All = ({ d, onChange, onGo }: Page) => (
-  <div className={b.main}>
+const All = ({ onGo }: Page) => (
+  <div className={ui.main}>
     <Head title="Event reports" text="Open a report to read it, print it or download it as a spreadsheet." />
-    <Sample d={d} onChange={onChange} />
     {GROUPS.map((g) => (
       <section key={g.title} className={dash.block}>
-        <div><h2>{g.title}</h2><p className={b.note}>{g.text}</p></div>
+        <div><h2>{g.title}</h2><p className={ui.note}>{g.text}</p></div>
         <ul className={styles.cards}>{g.cards.map((c) => <li key={c.title}><button type="button" onClick={() => onGo(c.step, c.tab)}><strong>{c.title}</strong><span>{c.text}</span></button></li>)}</ul>
       </section>
     ))}
-    <p><Link className={tix.link} href="/reports">Reports for all your events</Link></p>
+    <p><Link className={ui.link} href="/reports">Reports for all your events</Link></p>
   </div>
 );
 
 /* ---------- One report ---------- */
 
-/** Goes inside `site.tools`. */
-export function Dates({ range, set, label = "Booked" }: { label?: string; range: R.Range; set: (r: R.Range) => void }) {
+/** Goes inside `ui.filters`. */
+export function DateRange({ range, set, label = "Booked" }: { label?: string; range: R.Range; set: (r: R.Range) => void }) {
   return (
     <>
       <select aria-label={label} value={range.days} onChange={(e) => set({ ...range, days: e.target.value as R.Range["days"] })}>{R.RANGES.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>
@@ -78,7 +73,7 @@ export function Sheet({ title, r }: { title: string; r: R.Report }) {
   const right = (as?: R.Col["as"]) => (as === "money" || as === "num" ? admin.num : as === "time" ? styles.time : undefined);
   const cell = (c: R.Col) => (c.head === "Booking" ? styles.code : right(c.as));
   return (
-    <section className={guests.sheet} data-rows="">
+    <section className={ui.sheet} data-rows="">
       <h2 className="paper-only">{title}</h2>
       <div className={`${styles.wide} ${styles.sheet}`} tabIndex={0} role="region" aria-label={title}><table className={`${admin.table} ${admin.stack}`}>
         <thead><tr>{cols.map((c) => <th key={c.head} className={right(c.as)}>{c.head.replace(", ₹", "")}</th>)}</tr></thead>
@@ -92,32 +87,31 @@ export function Sheet({ title, r }: { title: string; r: R.Report }) {
   );
 }
 
-function One({ id, d, now, onChange, onGo }: Page & { id: R.Id; now: string }) {
+function ReportPage({ id, d, now, onGo }: Page & { id: R.Id; now: string }) {
   const [range, setRange] = useState(R.ALL_TIME);
   const info = R.REPORTS[id];
   const problem = info.dates ? R.rangeProblem(range) : "";
   const r = R.report(id, d, now, range);
   const tax = d.options.tax.on;
   return (
-    <div className={b.main}>
+    <div className={ui.main}>
       <Back onGo={onGo} />
       <Head title={info.title} text={info.text} />
-      <Sample d={d} onChange={onChange} />
-      <div className={`${site.tools} ${styles.line} no-print`}>
-        {info.dates && <Dates range={range} set={setRange} />}
-        <span className={tix.actions}>
+      <div className={`${ui.filters} ${styles.line} no-print`}>
+        {info.dates && <DateRange range={range} set={setRange} />}
+        <span className={ui.actions}>
           <button type="button" className="btn outline sm" disabled={!r.rows.length || !!problem} onClick={() => window.print()}>Print</button>
-          <button type="button" className="btn solid sm" disabled={!r.rows.length || !!problem} onClick={() => downloadCsv(fileName(d, id), R.toFile(r))}>Download</button>
+          <button type="button" className="btn solid sm" disabled={!r.rows.length || !!problem} onClick={() => downloadCsv(fileName(d.title, id), R.toFile(r))}>Download</button>
         </span>
       </div>
       <Problem text={problem} />
       {problem ? null : r.rows.length ? (
         <Sheet title={`${d.title.trim() || "Untitled event"}: ${info.title}`} r={r} />
-      ) : <p className={opt.empty}>{info.empty}</p>}
-      {id === "orders" && r.rows.length > 0 && <p className={b.note}>The last row adds up bookings that are paid. Unpaid and refunded ones are listed but not counted. The download also has each guest&apos;s email, phone number and how they paid.</p>}
-      {id === "addons" && r.rows.length > 0 && <p className={b.note}>Guests&apos; emails and phone numbers are in the download.</p>}
-      {id === "places" && r.rows.length > 0 && <p className={b.note}>&ldquo;Left&rdquo; is what you can still sell. It can be lower than the other numbers suggest when a section or the whole event is nearly full. Unpaid bookings count as booked while their place is held. {num(T.capacity(d.setup))} people fit in {repeats(d) && d.dates.length > 1 ? "on each date" : "all"}.</p>}
-      {tax && (id === "orders" || id === "tickets") && <p className={b.note}>GST is worked out on tickets from your tax settings. It isn&apos;t worked out on add-ons, or on guests you added yourself. Check with your accountant before you file.</p>}
+      ) : <p className={ui.empty}>{info.empty}</p>}
+      {id === "orders" && r.rows.length > 0 && <p className={ui.note}>The last row adds up bookings that are paid. Unpaid and refunded ones are listed but not counted. The download also has each guest&apos;s email, phone number and how they paid.</p>}
+      {id === "addons" && r.rows.length > 0 && <p className={ui.note}>Guests&apos; emails and phone numbers are in the download.</p>}
+      {id === "places" && r.rows.length > 0 && <p className={ui.note}>&ldquo;Left&rdquo; is what you can still sell. It can be lower than the other numbers suggest when a section or the whole event is nearly full. Unpaid bookings count as booked while their place is held. {num(T.capacity(d.setup))} people fit in {repeats(d) && d.dates.length > 1 ? "on each date" : "all"}.</p>}
+      {tax && (id === "orders" || id === "tickets") && <p className={ui.note}>GST is worked out on tickets from your tax settings. It isn&apos;t worked out on add-ons, or on guests you added yourself. Check with your accountant before you file.</p>}
     </div>
   );
 }
@@ -128,11 +122,11 @@ const MEASURES: [R.Measure, string][] = [["people", "People"], ["tickets", "Tick
 export const BY: [R.By, string][] = [["when", "Date booked"], ["ticket", "Ticket"], ["city", "City"], ["pay", "How they paid"], ["weekday", "Day of the week"]];
 const UNIT: Partial<Record<R.Measure, [string, string]>> = { people: ["person", "people"], tickets: ["ticket", "tickets"], bookings: ["booking", "bookings"] };
 
-function Analytics({ d, now, onChange, onGo }: Page & { now: string }) {
+function Analytics({ d, now, onGo }: Page & { now: string }) {
   return (
-    <Analysis file={fileName(d, "analytics")} by={BY} rows={G.bookings(d, now)} now={now} pick={{ label: "Ticket", all: "All tickets", options: d.setup.tickets.map((t) => [t.id, t.name]) }}
+    <Analysis file={fileName(d.title, "analytics")} by={BY} rows={G.bookings(d, now)} now={now} pick={{ label: "Ticket", all: "All tickets", options: d.setup.tickets.map((t) => [t.id, t.name]) }}
       note={d.options.tax.on && d.options.tax.mode === "add" ? " Online sales are shown before GST." : ""}
-      top={(button) => <><Back onGo={onGo} /><Head title="Analytics" text="See when people book, where they come from and what sells.">{button}</Head><Sample d={d} onChange={onChange} /></>} />
+      top={(button) => <><Back onGo={onGo} /><Head title="Analytics" text="See when people book, where they come from and what sells.">{button}</Head></>} />
   );
 }
 
@@ -160,19 +154,19 @@ export function Analysis({ rows: every, now, by: BY, pick, only, note, file, fir
   );
   const save = () => downloadCsv(file, [[byName, "People", "Tickets", "Bookings", "Sales, INR"], ...rows.map((g) => [name(g), ...MEASURES.map(([m]) => g[m])]), ["Total", ...MEASURES.map(([m]) => total[m])]]);
   return (
-    <div className={b.main}>
+    <div className={ui.main}>
       {heading(<button type="button" className="btn outline sm" disabled={!!problem || !total.bookings} onClick={save}>Download</button>)}
-      <section className={`${ev.house} ${styles.board}`}>
+      <section className={`${ui.house} ${styles.board}`}>
         <div className={styles.measures} role="group" aria-label="What to show">{MEASURES.map(([m, t]) => {
           const by = before ? R.change(total[m], before[m]) : null;
           return <button key={m} type="button" aria-pressed={what === m} onClick={() => setWhat(m)}><span>{t}</span><strong>{problem ? "" : show(m, total[m])}</strong>{before && !problem && <small>{by === null ? "None in the time before" : by === 0 ? "Same as the time before" : `${Math.abs(by)}% ${by > 0 ? "more" : "less"} than the time before`}</small>}</button>;
         })}</div>
         <header>
           <h2>{MEASURES.find(([m]) => m === what)![1]} by {byName[0].toLowerCase() + byName.slice(1)}</h2>
-          <div className={site.tools}>
+          <div className={ui.filters}>
             <select aria-label="Group by" value={by} onChange={(e) => setBy(e.target.value as R.By)}>{BY.map(([v, t]) => <option key={v} value={v}>By {t[0].toLowerCase() + t.slice(1)}</option>)}</select>
             <select aria-label={pick.label} value={ticket} onChange={(e) => setTicket(e.target.value)}><option value="">{pick.all}</option>{pick.options.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>
-            <Dates range={range} set={setRange} />
+            <DateRange range={range} set={setRange} />
           </div>
         </header>
         <Problem text={problem} />
@@ -182,9 +176,9 @@ export function Analysis({ rows: every, now, by: BY, pick, only, note, file, fir
               : <ul className={styles.bars}>{list.map((g) => <li key={g.label}><span>{g.label}</span><i><b style={{ width: `${(g[what] / top) * 100}%` }} /></i><strong>{show(what, g[what])}</strong></li>)}</ul>}
             <details key={by} className={dash.table}><summary>All the numbers</summary><div className={styles.wide} tabIndex={0} role="region" aria-label="All the numbers">{table}</div></details>
           </div>
-        ) : <section className={tix.blank}><h2>No bookings in this time</h2><p>Try a longer time, or {pick.all.toLowerCase()}.</p>{(range.days || ticket) && <button type="button" className="btn outline sm" onClick={() => { setRange(R.ALL_TIME); setTicket(""); }}>Show all bookings</button>}</section>}
+        ) : <section className={ui.blank}><h2>No bookings in this time</h2><p>Try a longer time, or {pick.all.toLowerCase()}.</p>{(range.days || ticket) && <button type="button" className="btn outline sm" onClick={() => { setRange(R.ALL_TIME); setTicket(""); }}>Show all bookings</button>}</section>}
       </section>
-      {!problem && <p className={b.note}>Refunded and cancelled bookings are left out. Unpaid ones count as people, but not as sales.{note}{by === "city" && " The city comes from each guest's profile."}</p>}
+      {!problem && <p className={ui.note}>Refunded and cancelled bookings are left out. Unpaid ones count as people, but not as sales.{note}{by === "city" && " The city comes from each guest's profile."}</p>}
     </div>
   );
 }

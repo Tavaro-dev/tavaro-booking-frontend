@@ -2,29 +2,29 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { formatInr } from "@tavaro/ui/format";
+import ui from "./ui.module.css";
 import admin from "@tavaro/ui/admin.module.css";
 import { sure } from "@tavaro/ui/sure";
 import { downloadCsv } from "@/lib/csv";
-import { ofDraft, type Row } from "@/lib/events";
+import { changeSettingsAction } from "@/app/actions";
+import type { Row } from "@/lib/events";
 import { newId } from "@/lib/guests";
 import { shrink } from "@/lib/image";
 import { slug } from "@/lib/sales";
 import * as X from "@/lib/settings";
 import { showTime } from "@/lib/tickets";
-import { Said } from "./GuestPages";
 import { Paged } from "./Pages";
-import { Logo } from "./Settings";
-import { Area, Field, Icon, Select } from "./TicketsStep";
-import { FULL, useKept, useStored } from "./useKept";
+import { changed, SidePanel } from "./Popup";
+import { Said } from "./screen";
+import { Logo, OFFLINE } from "./Settings";
+import { useSettings } from "./TeamSettings";
+import { Area, Field, Problem, Select } from "./fields";
 import pass from "@tavaro/ui/account.module.css";
 import b from "./builder.module.css";
 import one from "./customers.module.css";
-import ev from "./event.module.css";
-import opt from "./options.module.css";
 import set from "./settings.module.css";
-import tix from "./tickets.module.css";
 import styles from "./organizers.module.css";
 
 const STATE = { draft: "Draft", published: "On sale", cancelled: "Cancelled" };
@@ -36,37 +36,37 @@ const linksOf = (p: X.Profile): [text: string, href: string][] => [
 ];
 
 /** Everyone who runs events, and with `?id=` one of them. */
-export function Organizers({ events }: { events: Row[] }) {
+export function Organizers({ events: all }: { events: Row[] }) {
   const id = useSearchParams().get("id");
-  const [kept, change] = useKept();
-  const [s, setS] = useStored(X.loadSettings, X.saveSettings);
+  const s = useSettings();
   const [form, setForm] = useState<X.Profile | null>(null);
   const [note, setSaid] = useState({ at: "", text: "" }); // a message stays on the page it was about
   const said = note.at === (id ?? "") ? note.text : "";
-  const top = <div className={admin.head}><h1 className="display-3">Organizers<span className={admin.sample}></span></h1>{s && <button type="button" className="btn solid sm" onClick={() => setForm(X.newProfile())}>Add organizer</button>}</div>;
-  if (!s || !kept) return id ? null : top;
+  const top = <div className={admin.head}><h1 className="display-3">Organizers</h1><button type="button" className="btn solid sm" onClick={() => setForm(X.newProfile())}>Add organizer</button></div>;
 
-  const mine = kept.d && ofDraft(kept.d, kept.now);
-  const all = mine ? [...events, mine] : events;
-  /** Works on what is stored now, so a change from another tab is kept. */
-  const write = (to: (x: X.Settings) => X.Settings, text: string, at = id ?? "") => { try { setS(to(X.loadSettings())); setSaid({ at, text }); return true; } catch { setSaid({ at: id ?? "", text: FULL }); return false; } };
-  const save = (p: X.Profile) => {
-    const before = s.profiles.find((x) => x.id === p.id);
-    const ok = write((x) => X.saveProfile(x, p), `${p.name} is saved.`);
-    if (ok && before && before.name !== p.name && kept.d && X.runs(before, kept.d.pub.organizer)) change((d) => ({ ...d, pub: { ...d.pub, organizer: p.name } }), null); // the event keeps its organizer by name
+  const write = async (part: X.Change, text: string, at = id ?? "") => {
+    const { error } = await changeSettingsAction(part).catch(() => ({ error: OFFLINE }));
+    setSaid(error ? { at: id ?? "", text: error } : { at, text });
+    return !error;
+  };
+  /** Gives back what went wrong, so the form stays open with everything typed. Drafts keep their organizer by name, and the server renames them too. */
+  const save = async (p: X.Profile) => {
+    const { error } = await changeSettingsAction({ saveProfile: p }).catch(() => ({ error: OFFLINE }));
+    if (error) return error;
+    setSaid({ at: id ?? "", text: `${p.name} is saved.` });
     setForm(null);
   };
   const remove = async (p: X.Profile) => {
     const n = all.filter((e) => X.runs(p, e.by)).length;
     if (!(await sure(`Remove ${p.name}?\n${n ? `${n === 1 ? "Their event keeps" : `Their ${n} events keep`} the name, but guests won't see the logo or anything else about them. ` : ""}Their details will be deleted. This can't be undone.`, "Remove organizer", true))) return;
-    if (write((x) => X.removeProfile(x, p.id), `${p.name} was removed.`, "")) window.history.replaceState(null, "", "/organizers");
+    if (await write({ removeProfile: p.id }, `${p.name} was removed.`, "")) window.history.replaceState(null, "", "/organizers");
   };
   const box = form && <OrganizerForm start={form} all={s.profiles} onSave={save} onClose={() => setForm(null)} />;
 
   const p = s.profiles.find((x) => x.id === id);
   if (p) return (
     <>
-      <One p={p} events={all.filter((e) => X.runs(p, e.by))} main={s.main === p.id} said={said} onEdit={() => setForm(p)} onRemove={() => remove(p)} onMain={() => write((x) => ({ ...x, main: p.id }), `New events will start with ${p.name}.`)} />
+      <OrganizerPage p={p} events={all.filter((e) => X.runs(p, e.by))} main={s.main === p.id} said={said} onEdit={() => setForm(p)} onRemove={() => remove(p)} onMain={() => write({ main: p.id }, `New events will start with ${p.name}.`)} />
       {box}
     </>
   );
@@ -91,7 +91,7 @@ export function Organizers({ events }: { events: Row[] }) {
   );
 }
 
-function One({ p, events, main, said, onEdit, onRemove, onMain }: { p: X.Profile; events: Row[]; main: boolean; said: string; onEdit: () => void; onRemove: () => void; onMain: () => void }) {
+function OrganizerPage({ p, events, main, said, onEdit, onRemove, onMain }: { p: X.Profile; events: Row[]; main: boolean; said: string; onEdit: () => void; onRemove: () => void; onMain: () => void }) {
   const sales = events.reduce((n, e) => n + e.revenue, 0);
   const booked = events.reduce((n, e) => n + e.sold, 0);
   const file = () => downloadCsv(`${slug(p.name) || "organizer"}-events.csv`, [["Organizer", "Event", "Status", "Date", "Booked", "Places", "Sales (INR)"], ...events.map((e) => [p.name, e.title, STATE[e.status], e.start.replace("T", " "), e.sold, e.capacity, e.revenue / 100])]);
@@ -102,7 +102,7 @@ function One({ p, events, main, said, onEdit, onRemove, onMain }: { p: X.Profile
   const known = facts.filter(([, v]) => v);
   return (
     <div className={one.one}>
-      <Link href="/organizers" className={b.back}>← All organizers</Link>
+      <Link href="/organizers" className={ui.back}>← All organizers</Link>
       <section className={`${pass.pass} ${one.pass}`}>
         <div className={pass.holder}>
           <div>
@@ -119,18 +119,18 @@ function One({ p, events, main, said, onEdit, onRemove, onMain }: { p: X.Profile
       <Said text={said} />
       <div className={styles.acts}>
         <button type="button" className="btn solid sm" onClick={onEdit}>Edit details</button>
-        {!main && <button type="button" className={tix.link} onClick={onMain}>Use for new events</button>}
-        {!main && <button type="button" className={tix.link} onClick={onRemove}>Remove</button>}
+        {!main && <button type="button" className={ui.link} onClick={onMain}>Use for new events</button>}
+        {!main && <button type="button" className={ui.link} onClick={onRemove}>Remove</button>}
       </div>
-      <div className={ev.pair}>
+      <div className={ui.halves}>
         <section>
-          <header><h2>Events</h2>{events.length > 0 && <button type="button" className={tix.link} onClick={file}>Download</button>}</header>
+          <header><h2>Events</h2>{events.length > 0 && <button type="button" className={ui.link} onClick={file}>Download</button>}</header>
           {events.length ? <Paged>{events.map((e) => (
             <li key={e.id} className={one.row}>
               <div><strong><Link href={e.href}>{e.title}</Link></strong><p>{e.start ? showTime(e.start) : "Date not set"}</p><p>{e.past && e.status === "published" ? "Over" : STATE[e.status]}</p></div>
               <div><strong>{formatInr(e.revenue)}</strong><p>{e.sold.toLocaleString("en-IN")} of {e.capacity.toLocaleString("en-IN")} booked</p></div>
             </li>
-          ))}</Paged> : <p className={styles.none}>No events yet. Choose {p.name} in the Organizer part of an event page. <Link className={tix.link} href="/events/build">Open the event page</Link></p>}
+          ))}</Paged> : <p className={styles.none}>No events yet. Choose {p.name} in the Organizer part of an event page. <Link className={ui.link} href="/events/build?template=blank">Create an event</Link></p>}
         </section>
         <section>
           <header><h2>For your team only</h2></header>
@@ -141,43 +141,42 @@ function One({ p, events, main, said, onEdit, onRemove, onMain }: { p: X.Profile
   );
 }
 
-const PUBLIC = ["name", "website", "instagram", "email"];
-
-function OrganizerForm({ start, all, onSave, onClose }: { start: X.Profile; all: X.Profile[]; onSave: (p: X.Profile) => void; onClose: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null);
+function OrganizerForm({ start, all, onSave, onClose }: { start: X.Profile; all: X.Profile[]; onSave: (p: X.Profile) => Promise<string | undefined>; onClose: () => void }) {
   const [f, setF] = useState(start);
   const [tried, setTried] = useState(false);
   const [photo, setPhoto] = useState("");
-  useEffect(() => { ref.current?.showModal(); }, []);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState("");
   const put = (part: Partial<X.Profile>) => setF((x) => ({ ...x, ...part }));
   const bad = X.checkProfile(f, all);
   const wrong = Object.keys(bad);
   const line = (k: Exclude<keyof X.Profile, "id" | "logo">, label: string, max: number, more: { hint?: string; placeholder?: string } = {}) => (
-    <div data-of={k}><Field label={label} value={f[k]} max={max} set={(v) => put({ [k]: v })} {...more} />{tried && bad[k] && <p className={opt.warn}>{bad[k]}</p>}</div>
+    <div><Field label={label} value={f[k]} max={max} set={(v) => put({ [k]: v })} {...more} error={tried && bad[k]} /></div>
   );
   const pick = async (file?: File) => {
     if (!file) return;
     if (file.size > 5 * 1024 * 1024) return setPhoto("That image is over 5 MB. Choose a smaller one.");
     try { put({ logo: await shrink(file, 320) }); setPhoto(""); } catch { setPhoto("That image couldn't be opened. Use a JPEG or PNG."); }
   };
-  const submit = () => {
-    if (!wrong.length) return onSave(X.tidyProfile({ ...f, id: f.id || newId() }));
+  const submit = async (form: HTMLFormElement) => {
+    if (!wrong.length) {
+      setBusy(true);
+      setFailed((await onSave(X.tidyProfile({ ...f, id: f.id || newId() }))) ?? "");
+      return setBusy(false);
+    }
     setTried(true);
-    const at = [...PUBLIC, "phone", "mail", "gstin"].find((k) => wrong.includes(k));
-    ref.current?.querySelector<HTMLElement>(`[data-of="${at}"] input`)?.focus();
+    requestAnimationFrame(() => form.querySelector<HTMLElement>("[aria-invalid]")?.focus());
   };
   return (
-    <dialog ref={ref} className={tix.side} onClose={onClose} aria-labelledby="organizer-form">
-      <form noValidate onSubmit={(e) => { e.preventDefault(); submit(); }}>
-        <header><h2 id="organizer-form">{f.id ? "Edit organizer" : "Add an organizer"}</h2><button type="button" className={tix.close} aria-label="Close" onClick={() => ref.current?.close()}><Icon of="close" /></button></header>
-        <div className={tix.fields}>
+    <SidePanel title={f.id ? "Edit organizer" : "Add an organizer"} typed={changed(start, f)} busy={busy} save="Save organizer" onSubmit={submit} onClose={onClose}
+      error={!tried || !wrong.length ? failed : wrong.length === 1 ? "Fix one thing above to save." : `Fix ${wrong.length} things above to save.`}>
           <h3 className={styles.group}>What guests see</h3>
           <div className={set.pick}>
             <Logo p={f} />
             <label className={b.upload}>{f.logo ? "Change logo" : "Upload a logo"}<small>JPEG or PNG, up to 5 MB</small><input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ""; }} /></label>
-            {f.logo && <button type="button" className={tix.link} onClick={() => put({ logo: "" })}>Remove logo</button>}
+            {f.logo && <button type="button" className={ui.link} onClick={() => put({ logo: "" })}>Remove logo</button>}
           </div>
-          {photo && <p className={opt.warn} role="alert">{photo}</p>}
+          <Problem text={photo} />
           {line("name", "Name", 60)}
           <Area label="About them" value={f.bio} max={300} set={(bio) => put({ bio })} placeholder="Who they are, and the kind of events they run." />
           {line("website", "Website", 200, { placeholder: "example.com" })}
@@ -190,30 +189,29 @@ function OrganizerForm({ start, all, onSave, onClose }: { start: X.Profile; all:
           <Area label="Address" value={f.address} max={300} set={(address) => put({ address })} />
           {line("gstin", "GST number", 20, { hint: "For invoices between you and them." })}
           <Area label="Notes" value={f.notes} max={500} set={(notes) => put({ notes })} placeholder="What you agreed, or anything the team should know. Don't put bank details here." />
-        </div>
-        <footer><p role="alert">{tried && wrong.length > 0 ? (wrong.length === 1 ? "Fix one thing above to save." : `Fix ${wrong.length} things above to save.`) : ""}</p><button type="button" className="btn outline sm" onClick={() => ref.current?.close()}>Cancel</button><button type="submit" className="btn solid sm">Save organizer</button></footer>
-      </form>
-    </dialog>
+    </SidePanel>
   );
 }
 
 /** Chooses who runs an event, or adds someone new. The event keeps the name. */
-export function EventOrganizer({ name, set: choose }: { name: string; set: (name: string) => void }) {
-  const [s, setS] = useStored(X.loadSettings, X.saveSettings);
+export function EventOrganizer({ name, set: choose, error }: { name: string; set: (name: string) => void; error?: string }) {
+  const s = useSettings();
   const [form, setForm] = useState(false);
-  const [bad, setBad] = useState("");
-  if (!s) return null;
   const p = X.profileOf(s, name);
-  const add = (x: X.Profile) => { try { setS(X.saveProfile(X.loadSettings(), x)); choose(x.name); setBad(""); } catch { setBad(FULL); } setForm(false); };
+  const add = async (x: X.Profile) => {
+    const { error } = await changeSettingsAction({ saveProfile: x }).catch(() => ({ error: OFFLINE }));
+    if (error) return error;
+    choose(x.name);
+    setForm(false);
+  };
   return (
     <div className={styles.choose}>
-      <Select label="Organized by" value={name} set={choose} options={[...new Set([...s.profiles.map((x) => x.name), name])].map((x) => [x, x || "Choose"])} />
+      <Select label="Organized by" value={name} set={choose} options={[...new Set([...s.profiles.map((x) => x.name), name])].map((x) => [x, x || "Choose"])} error={error} />
       {name && <div className={set.by}><Logo p={p ?? { name, logo: "" }} /><div><strong>{name}</strong><p>{p ? p.bio || "Nothing about them yet, so guests only see the name." : "They were removed from your organizers, so guests only see the name."}</p></div></div>}
       <div className={styles.acts}>
         <button type="button" className="btn outline sm" onClick={() => setForm(true)}>Add a new organizer</button>
-        {p && <Link className={tix.link} href={`/organizers?id=${p.id}`}>See their details</Link>}
+        {p && <Link className={ui.link} href={`/organizers?id=${p.id}`}>See their details</Link>}
       </div>
-      {bad && <p className={opt.warn} role="alert">{bad}</p>}
       {form && <OrganizerForm start={X.newProfile()} all={s.profiles} onSave={add} onClose={() => setForm(false)} />}
     </div>
   );

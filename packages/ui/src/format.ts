@@ -19,4 +19,9 @@ export function formatTime(iso: string) {
   const p = parts(iso);
   return `${p.hour}:${p.minute} ${p.dayPeriod}`;
 }
+/** The day, or from the first to the last for an event over several, which the dashboard writes as "3 days". */
+export function formatDays(iso: string, duration?: string | null) {
+  const days = Number(/^(\d+) days$/.exec(duration ?? "")?.[1] ?? 0);
+  return days > 1 ? `${formatDate(iso)} to ${formatDate(new Date(Date.parse(iso) + (days - 1) * 86_400_000).toISOString())}` : formatDate(iso);
+}
 export const formatWhen = (iso: string) => `${formatDate(iso)} · ${formatTime(iso)}`;

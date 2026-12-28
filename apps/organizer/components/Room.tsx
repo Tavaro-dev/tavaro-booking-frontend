@@ -1,9 +1,9 @@
 import { room } from "@/lib/room";
-import b from "./builder.module.css";
+import ui from "./ui.module.css";
 import ev from "./event.module.css";
 
-/** Every place in the room, filled from the front row back. The colours come from a parent with `ev.house`. */
-export function Room({ capacity, people, fresh, aside, asideName = "Kept aside", small }: { capacity: number; people: number; fresh: number; aside: number; asideName?: string; /** Only the picture, for one of several dates. */ small?: boolean }) {
+/** Every place in the room, filled from the front row back. The colours come from a parent with `ui.house`. */
+export function Room({ capacity, people, fresh, aside, asideName = "Kept aside" }: { capacity: number; people: number; fresh: number; aside: number; asideName?: string }) {
   const before = Math.max(0, people - fresh);
   const { rows, r, each } = room(capacity, before, fresh, aside);
   const n = (x: number) => x.toLocaleString("en-IN");
@@ -17,12 +17,11 @@ export function Room({ capacity, people, fresh, aside, asideName = "Kept aside",
         <p aria-hidden="true"><strong>{n(people)}</strong>of {n(capacity)} booked</p>
       </div>
   );
-  if (small) return stage;
   return (
     <div className={ev.room}>
       {stage}
       <ul className={ev.key} aria-hidden="true">{shown.map(([label, count, s]) => <li key={s}><i data-s={s} />{label} <strong>{n(count)}</strong></li>)}</ul>
-      <p className={b.note}>{each === 1 ? "Each dot is one place." : `Each dot is about ${n(each)} places.`} They fill from the front and don&apos;t show who sits where.</p>
+      <p className={ui.note}>{each === 1 ? "Each dot is one place." : `Each dot is about ${n(each)} places.`} They fill from the front and don&apos;t show who sits where.</p>
     </div>
   );
 }

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { cancelOrderAction, confirmRazorpayAction, payTestAction } from "@/app/actions";
+import { cancelOrderAction, confirmRazorpayAction, payTestAction, takeFreeAction } from "@/app/actions";
 import { formatInr } from "@tavaro/ui/format";
 import { sure } from "@tavaro/ui/sure";
 import { CONTACT } from "@/lib/site";
@@ -115,6 +115,11 @@ export function PaymentPanel({
     setState("busy");
     remember(code);
     try {
+      if (!total) {
+        await takeFreeAction(token);
+        router.refresh();
+        return;
+      }
       if (!razorpay) {
         await payTestAction(token);
         router.refresh();
@@ -147,7 +152,7 @@ export function PaymentPanel({
       box.on("payment.failed", (r) => { failure = r.error?.description || REFUSED; });
       box.open();
     } catch {
-      setProblem({ title: "Payment didn't start", text: "Nothing has been charged. Check your connection and try again." });
+      setProblem(total ? { title: "Payment didn't start", text: "Nothing has been charged. Check your connection and try again." } : { title: "Your tickets aren't booked yet", text: "We couldn't reach the server. Please try again." });
       setState("ready");
     }
   };
@@ -180,10 +185,10 @@ export function PaymentPanel({
 
   return (
     <div>
-      <h1 className={`display-2 ${styles.title}`}>Pay for your tickets</h1>
+      <h1 className={`display-2 ${styles.title}`}>{total ? "Pay for your tickets" : "Book your tickets"}</h1>
 
       <div className={styles.held} data-soon={(left !== null && left < 120) || undefined}>
-        <p>We&apos;re holding your tickets. Pay before the time runs out.</p>
+        <p>We&apos;re holding your tickets. {total ? "Pay" : "Book them"} before the time runs out.</p>
         <strong className={styles.hold} role="timer">{left === null ? "–:––" : clock(left)}</strong>
       </div>
 
@@ -202,7 +207,8 @@ export function PaymentPanel({
       </dl>
 
       <p className={styles.note}>
-        {razorpay
+        {!total ? "There is nothing to pay. Your tickets are ready as soon as you book."
+          : razorpay
           ? "You'll pay in Razorpay's secure window, by UPI, card or netbanking. Tavaro never sees your card or bank details."
           : "Test payment: no money is taken and no card, UPI or bank details are asked for."}
       </p>
@@ -212,7 +218,7 @@ export function PaymentPanel({
           Change tickets
         </button>
         <button type="button" className="btn solid" onClick={pay} disabled={state !== "ready"}>
-          {state === "ready" ? `Pay ${formatInr(total)}` : "Processing..."}
+          {state !== "ready" ? "Processing..." : total ? `Pay ${formatInr(total)}` : "Book now"}
         </button>
       </div>
     </div>

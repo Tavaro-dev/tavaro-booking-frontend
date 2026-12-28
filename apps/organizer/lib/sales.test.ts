@@ -1,21 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { Draft } from "../components/EventBuilder.tsx";
 import { toCsv } from "./csv.ts";
 import * as S from "./sales.ts";
-import * as T from "./tickets.ts";
 
 const NOW = "2026-12-22T12:00";
-const d = { startDate: "2027-01-31", startTime: "18:00", setup: T.EMPTY_SETUP } as Draft;
 const order = (part: Partial<S.Order> = {}): S.Order => ({
   code: "TV-1", name: "Asha", email: "asha@example.com", phone: "999", at: "2026-12-20T10:00",
   lines: [{ ticket: "a", name: "General", count: 2, admits: 1, price: 1000 }], extras: [], refunded: false, on: "", ...part,
 });
 
-test("there are no generated sample bookings", () => {
-  assert.deepEqual(S.sampleOrders(d, NOW), []);
-  assert.deepEqual(S.sampleOrders({ ...d, setup: T.EMPTY_SETUP }, NOW), []);
-});
 test("a refund moves money and tickets out of sales", () => {
   const paid = order();
   const refunded = order({ code: "TV-2", refunded: true });

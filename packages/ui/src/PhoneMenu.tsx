@@ -31,8 +31,8 @@ export function PhoneMenu({ links, signOut }: { links: { href: string; label: st
         </nav>
         <div className={styles.sub}>
           <Link href="/account" className="nav-cta" aria-current={isOn(path, "/account") ? "page" : undefined} onClick={close}>Account</Link>
+          <ThemeToggle className={`nav-cta outline ${styles.theme}`} textClass={styles.name} />
           <form action={signOut}><button type="submit" className="nav-cta outline">Sign out</button></form>
-          <ThemeToggle className={styles.theme} />
         </div>
       </dialog>
     </>

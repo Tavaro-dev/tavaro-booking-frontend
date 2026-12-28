@@ -1,0 +1,33 @@
+@layer theme, base, components, utilities;
+
+/* Finance and Reports: the days they cover, and their tables. */
+@layer components {
+.days { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 28px; padding: 12px 20px; border: 1px solid var(--surface-line); background: var(--card); --surface: var(--card); }
+
+.days form { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; font-size: 14px; }
+
+.days label { display: flex; align-items: center; gap: 8px; }
+
+.days input { height: 40px; padding: 0 12px; border: 1px solid var(--surface-line); background: transparent; color: inherit; font: inherit; }
+
+.days nav { display: flex; flex-wrap: wrap; gap: 4px 6px; font-size: 14px; }
+
+.days nav a { display: flex; align-items: center; min-height: 36px; padding: 0 12px; color: var(--on-surface-muted); }
+
+.days nav a:hover { background: var(--surface-2); color: var(--on-surface); }
+
+.days nav a[aria-current] { background: var(--gold); color: var(--on-gold); }
+
+.sheets { display: grid; gap: 16px; margin-top: 16px; grid-template-columns: minmax(0, 1fr); }
+.sheets.sheets > * { margin-top: 0; }
+
+.sheet > header { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+
+.sheet h2 { font-family: var(--font-display); font-size: 20px; line-height: 1.25; }
+
+.sheet table { margin-top: 8px; }
+
+.total { margin-top: 16px; }
+
+.days :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+}

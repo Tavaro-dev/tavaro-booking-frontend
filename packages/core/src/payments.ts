@@ -10,15 +10,3 @@ export async function paymentProvider(): Promise<Provider | "off"> {
     return process.env.NODE_ENV === "production" ? "off" : "test";
   }
 }
-
-export async function openPayment(_provider: Provider, _order: { id: string; code: string; total: number }): Promise<string> {
-  return "";
-}
-
-export async function confirmFromBrowser(_providerOrderId: string, _paymentId: string, _signature: string) {
-  return undefined;
-}
-
-export async function handleWebhook(_rawBody: string, _signature: string): Promise<boolean> {
-  return false;
-}

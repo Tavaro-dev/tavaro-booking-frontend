@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { Draft } from "../components/EventBuilder.tsx";
+import type { Draft } from "./draft.ts";
 import { EMPTY_OPTIONS } from "./options.ts";
 import { EMPTY_GUESTS } from "./guests.ts";
 import * as P from "./publish.ts";
@@ -41,6 +41,10 @@ test("refund deadline, state and price", () => {
   assert.deepEqual(["", "2027-01-01T10:00", NOW].map((liveAt) => P.stateOf({ ...P.EMPTY_PUBLISHING, liveAt }, NOW)), ["draft", "scheduled", "published"]);
   assert.equal(P.fromPrice(draft(), NOW), "₹1,000");
   assert.equal(P.fromPrice(draft({ setup: { ...T.EMPTY_SETUP, tickets: [ticket(), ticket({ price: "10", hidden: true }), ticket({ price: "800" })] } }), NOW), "From ₹800");
+  const with_ = (...tickets: T.Ticket[]) => P.fromPrice(draft({ setup: { ...T.EMPTY_SETUP, tickets } }), NOW);
+  assert.equal(with_(ticket(), ticket({ kind: "donation", price: "100" })), "From ₹100");
+  assert.equal(with_(ticket(), ticket({ kind: "donation", price: "" })), "Pay what you want, or from ₹1,000");
+  assert.equal(with_(ticket({ kind: "donation", price: "" })), "Pay what you want");
 });
 
 test("tags", () => {

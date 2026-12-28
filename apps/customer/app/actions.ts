@@ -3,8 +3,8 @@
 import { cookies } from "next/headers";
 import { hasPass, passName } from "@/lib/pass";
 import { openEvent } from "@tavaro/core/access";
-import { getEvents, useCode as findCode } from "@tavaro/core/events";
-import { answerQuestions, BusyError, cancelOrder, getOrder, OrderError, payTest, placeOrder, verifyPay } from "@tavaro/core/orders";
+import { getEvents, joinWaitlist, useCode as findCode } from "@tavaro/core/events";
+import { answerQuestions, askRefund, BusyError, cancelOrder, getOrder, OrderError, payTest, placeOrder, takeFree, verifyPay } from "@tavaro/core/orders";
 import { paymentProvider } from "@tavaro/core/payments";
 
 const FAILED = "Something went wrong on our side. Please try again.";
@@ -29,6 +29,19 @@ export async function useCodeAction(id: string, code: string) {
   return { promo: found.promo, ticketTypes: found.ticketTypes };
 }
 
+/** Puts a guest on the waitlist of a sold-out ticket. Gives back what went wrong, or nothing. */
+export async function joinWaitlistAction(eventId: string, input: Record<string, unknown>): Promise<string> {
+  const text = (key: string, most: number) => String(input[key] ?? "").trim().slice(0, most);
+  try {
+    await joinWaitlist(String(eventId), { slotId: text("slotId", 40), ticketTypeId: text("ticketTypeId", 40), count: Number(input.count) || 1, name: text("name", 100), email: text("email", 100), phone: text("phone", 20) });
+    return "";
+  } catch (e) {
+    if (e instanceof OrderError || e instanceof BusyError) return e.message;
+    console.error(e);
+    return FAILED;
+  }
+}
+
 export async function answerAction(token: string, answers: unknown): Promise<{ error?: string }> {
   try {
     await answerQuestions(String(token), answers);
@@ -38,6 +51,22 @@ export async function answerAction(token: string, answers: unknown): Promise<{ e
     console.error(e);
     return { error: FAILED };
   }
+}
+
+/** Asks the team for the money back. */
+export async function askRefundAction(token: string, note: string): Promise<{ error?: string }> {
+  try {
+    await askRefund(String(token), String(note).trim().slice(0, 500));
+    return {};
+  } catch (e) {
+    if (e instanceof OrderError || e instanceof BusyError) return { error: e.message };
+    console.error(e);
+    return { error: FAILED };
+  }
+}
+
+export async function takeFreeAction(token: string) {
+  await takeFree(String(token));
 }
 
 /** Holds the tickets and opens the payment. Every value is checked and priced again on booking-backend. */

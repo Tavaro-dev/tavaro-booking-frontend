@@ -1,7 +1,7 @@
 @layer theme, base, components, utilities;
 
 @layer components {
-.pager { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin-top: 22px; font-size: 14px; color: var(--on-surface-muted); }
+.pager { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin-top: 14px; font-size: 14px; color: var(--on-surface-muted); }
 
 .pager p { margin: 0; }
 
@@ -11,13 +11,11 @@
 
 .per select { appearance: none; padding: 0 34px 0 12px; background: linear-gradient(45deg, transparent 50%, var(--accent-ink) 50%) right 19px center / 6px 6px no-repeat, linear-gradient(-45deg, transparent 50%, var(--accent-ink) 50%) right 13px center / 6px 6px no-repeat; }
 
-.per option { background: var(--surface); }
-
 .per input { width: 84px; padding: 0 0 0 12px; }
 
 .pager nav { display: flex; align-items: center; gap: 12px; margin-left: auto; }
 
-.pager nav button { width: 40px; height: 40px; border: 1px solid var(--surface-line); background: none; color: var(--accent-ink); cursor: pointer; }
+.pager nav button { width: 40px; height: 40px; border: 1px solid var(--surface-line); background: var(--card); color: var(--accent-ink); cursor: pointer; }
 
 .pager nav button:disabled { opacity: 0.35; cursor: default; }
 

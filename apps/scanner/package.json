@@ -8,6 +8,7 @@
     "start": "NODE_ENV=production PORT=3013 node live.mjs",
     "lint": "eslint",
     "test": "node --test lib/*.test.ts",
+    "test:image": "node --test tests/image.test.mjs",
     "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {

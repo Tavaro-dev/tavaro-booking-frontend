@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { changePassword, signOut } from "@tavaro/core/auth";
 import { BusyError, OrderError } from "@tavaro/core/orders";
 import type { Result } from "@tavaro/ui/ActionForm";
-import { COOKIE, COOKIE_SCOPE, requireStaff } from "@/lib/session";
+import { LOGIN_URL, COOKIE, COOKIE_SCOPE, requireStaff } from "@/lib/session";
 
 const text = (form: FormData, name: string) => String(form.get(name) ?? "");
 
@@ -27,5 +27,5 @@ export async function changePasswordAction(_: Result, form: FormData): Promise<R
     if (e instanceof OrderError || e instanceof BusyError) return { error: e.message };
     throw e;
   }
-  redirect("/login");
+  redirect(`${LOGIN_URL}?changed=1`);
 }

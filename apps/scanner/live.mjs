@@ -1,4 +1,5 @@
 /** Scanner HTTP server: Next handles pages, this process upgrades the gate live socket. */
+import { existsSync, readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { parse } from "node:url";
 import { fileURLToPath } from "node:url";
@@ -12,6 +13,9 @@ nextEnv.loadEnvConfig(dir);
 const dev = process.env.NODE_ENV !== "production";
 const port = Number(process.env.PORT || 3013);
 const hostname = process.env.HOSTNAME || "0.0.0.0";
+// The Docker image leaves out what Next needs to read next.config, so it is given the built one, as Next's own server.js does.
+const built = fileURLToPath(new URL(".next/required-server-files.json", import.meta.url));
+if (!dev && existsSync(built)) process.env.__NEXT_PRIVATE_STANDALONE_CONFIG = JSON.stringify(JSON.parse(readFileSync(built, "utf8")).config);
 const app = next({ dev, dir, hostname, port });
 const handle = app.getRequestHandler();
 const live = new WebSocketServer({ noServer: true });

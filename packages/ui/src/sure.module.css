@@ -2,7 +2,7 @@
 
 @layer components {
 
-.box { width: min(460px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); margin: auto; padding: 0; border: 1px solid var(--gold); background: var(--surface); color: var(--on-surface); overflow-y: auto; transition: opacity 0.18s, translate 0.18s; }
+.box { width: min(460px, calc(100vw - 32px)); max-height: calc(100% - 32px); margin: auto; padding: 0; border: 1px solid var(--gold); background: var(--surface); color: var(--on-surface); overflow-y: auto; transition: opacity 0.18s, translate 0.18s; }
 
 .box::backdrop { background: rgb(0 0 0 / 0.6); }
 
@@ -24,7 +24,7 @@
 
 .box button:hover { border-color: var(--gold); }
 
-.box button[value="yes"] { border-color: var(--gold); background: var(--gold); color: var(--black); font-weight: 600; }
+.box button[value="yes"] { border-color: var(--gold); background: var(--gold); color: var(--on-gold); font-weight: 600; }
 
 /* The same red in both themes: the dark theme's --danger is a pale one, made for text. */
 .box button[data-danger][value="yes"] { border-color: #a3281c; background: #a3281c; color: #fff; }

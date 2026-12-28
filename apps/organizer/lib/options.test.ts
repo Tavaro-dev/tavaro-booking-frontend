@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { Draft } from "../components/EventBuilder.tsx";
+import type { Draft } from "./draft.ts";
 import * as O from "./options.ts";
 import { EMPTY_PUBLISHING } from "./publish.ts";
 import { EMPTY_SETUP, newTicket } from "./tickets.ts";
@@ -44,6 +44,4 @@ test("the waitlist follows the tickets' own switch", () => {
   assert.deepEqual([O.waitMode(E, EMPTY_SETUP), O.waitMode(E, s), O.waitMode({ ...E, waitlist: { ...E.waitlist, event: true } }, s)], ["off", "tickets", "event"]);
   const w = (part: object) => Object.keys(O.waitProblems({ ...E, waitlist: { ...E.waitlist, event: true, ...part } }, s));
   assert.deepEqual([w({}), w({ max: "0" }), w({ each: "11" }), w({ hours: "0", minutes: "10" }), w({ hours: "x" })], [[], ["max"], ["each"], ["time"], ["time"]]);
-  assert.equal(O.offerEnds("2026-12-22T22:30", { ...E.waitlist, hours: "3", minutes: "15" }), "2026-12-23T01:45");
-  assert.deepEqual(O.sampleWaiting({ ...draft({ ...E, waitlist: { ...E.waitlist, max: "3" } }), setup: s }), []);
 });

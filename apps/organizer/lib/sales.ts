@@ -1,15 +1,8 @@
-import type { Draft } from "../components/EventBuilder.tsx";
-
 export type Order = { code: string; name: string; email: string; phone: string; at: string; lines: { ticket: string; name: string; count: number; admits: number; price: number }[]; extras: Extra[]; refunded: boolean; /** The date they booked, when the event repeats. */ on: string };
 export type Extra = { id: string; name: string; count: number; price: number };
 
 const DAY = 86_400_000;
 export const dayBefore = (date: string, n: number) => new Date(Date.parse(`${date}T00:00:00Z`) - n * DAY).toISOString().slice(0, 10);
-
-/** No generated bookings. Real sales come from the booking system. */
-export function sampleOrders(_d: Draft, _now: string, _refunded: string[] = []): Order[] {
-  return [];
-}
 
 export const orderTotal = (o: Order) => [...o.lines, ...o.extras].reduce((n, l) => n + l.count * l.price, 0);
 export const orderTickets = (o: Order) => o.lines.reduce((n, l) => n + l.count, 0);

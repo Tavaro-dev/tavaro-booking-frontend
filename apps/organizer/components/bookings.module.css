@@ -1,121 +1,237 @@
 @layer theme, base, components, utilities;
 
-/* Every booking, under the day it came in. The tabs, tools and day headings are shared with an event's own bookings page. */
+/* The list of bookings, for one event or for all of them, and one booking as a ticket. */
 @layer components {
 
-/* ---------- The time, and what it brought in ---------- */
+.pick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; min-width: 0; }
 
-.when { min-width: 0; padding: 26px clamp(20px, 3vw, 34px) 22px; }
+.pick select { width: 300px; max-width: 100%; text-overflow: ellipsis; }
 
-.when header { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 20px; }
+.pick > div { flex: 0 1 auto; padding: 0; }
 
-.when header > div + div { width: auto; padding: 0; }
+.which { margin: 14px 0 0; border: 1px solid var(--surface-line); }
 
-.when h2 { font-size: 24px; line-height: 1.2; }
+.which li + li { border-top: 1px solid var(--surface-line); }
 
-.when header p { margin-top: 4px; font-size: 14px; color: var(--on-surface-muted); }
+.which button { width: 100%; min-height: 48px; padding: 12px 16px; border: 0; background: none; color: inherit; font-size: 15px; text-align: left; white-space: normal !important; }
 
-.bars { display: flex; align-items: stretch; height: 132px; margin-top: 18px; border-bottom: 1px solid var(--gold); }
+.which button:hover { background: color-mix(in srgb, var(--gold) 12%, transparent); }
 
-.bars button { flex: 1; display: flex; align-items: flex-end; min-width: 0; padding: 0 clamp(1px, 8%, 6px); border: 0; background: none; cursor: pointer; }
+/* ---------- Totals, on one ticket: how many, then the money past the tear ---------- */
 
-.bars button:disabled { cursor: default; }
+.totals { display: grid; margin: 0; background: var(--brand-maroon); color: var(--cream-2); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.totals div { min-width: 0; padding: 14px clamp(16px, 1.8vw, 24px); }
+.totals dt { font-size: 14px; line-height: 1.35; }
+.totals dd { margin: 0; font-size: 13px; line-height: 1.45; }
+.totals dt + dd { margin: 2px 0; font-family: var(--font-display); font-size: clamp(22px, 2.2vw, 28px); font-weight: 600; line-height: 1.15; color: var(--cream); overflow-wrap: anywhere; }
+.totals div:first-child dt + dd { color: var(--gold-soft); }
+.totals [data-none] dt + dd { color: rgb(247 242 231 / 0.72); }
+.totals div:nth-child(odd) { border-right: 2px dashed rgb(247 242 231 / 0.3); }
+.totals div:nth-child(-n + 2) { border-bottom: 2px dashed rgb(247 242 231 / 0.3); }
+@media (min-width: 760px) {
+  .totals { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .totals div:nth-child(n) { border: 0; }
+  .totals div:nth-child(1) { border-right: 2px dashed rgb(247 242 231 / 0.4); }
+}
 
-.bars i { display: block; width: 100%; min-height: 3px; background: var(--gold); transition: height 0.3s, opacity 0.2s; }
+.totals button { padding: 0; border: 0; background: none; color: var(--gold-soft); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 
-.bars button:disabled i { min-height: 0; }
+@media (pointer: coarse) { .totals button { margin-block: -8px; padding-block: 8px; } }
 
-.bars button:hover:not(:disabled) i { background: var(--fresh); }
+.totals button:focus-visible { outline: 2px solid var(--gold-soft); outline-offset: 2px; }
 
-.bars[data-one] button[aria-pressed="false"] i { opacity: 0.35; }
-
-.ends { display: flex; justify-content: space-between; margin-top: 8px; font-size: 13px; color: var(--on-surface-muted); }
-
-/* Added up like a till receipt: the lines first, the total last. */
-.sum dl { display: flex; flex-direction: column; margin: 0; padding: 26px clamp(20px, 3vw, 34px) 22px; border-top: 1px solid var(--surface-line); }
-
-@media (min-width: 1280px) { .sum dl { border-top: 0; } }
-
-.sum dl div { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 9px 0; font-size: 15px; }
-
-.sum dt { color: var(--on-surface-muted); }
-
-.sum dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
-
-.sum dl div:last-child { margin-top: auto; padding-top: 18px; border-top: 2px dashed var(--surface-line); }
-
-.sum dl div:last-child dt { font-size: 15px; color: var(--on-surface); }
-
-.sum dl div:last-child dd { font-family: var(--font-display); font-size: 38px; line-height: 1; color: var(--accent-ink); }
+@media (max-width: 639px) { .find.find input { flex: 1 1 180px; width: 0; } .find.find select { flex: 1 1 150px; } }
 
 /* ---------- The list ---------- */
 
-.day.day li { position: relative; gap: 4px 14px; align-items: start; padding: 16px 0; grid-template-columns: 20px minmax(0, 1fr) auto; }
+.list { width: 100%; table-layout: fixed; border: 1px solid var(--surface-line); border-collapse: collapse; background: var(--card); --surface: var(--card); font-size: 14px; line-height: 1.45; transition: opacity 0.2s 0.15s; }
 
-.day li input { position: relative; z-index: 1; width: 18px; height: 18px; margin: 3px 0 0; accent-color: var(--gold); cursor: pointer; }
+.list[aria-busy="true"] { opacity: 0.6; }
 
-.day li input:disabled { visibility: hidden; }
+.list :is(th, td) { padding: 11px 14px; text-align: left; vertical-align: top; font-variant-numeric: tabular-nums; }
 
-.day li[data-on] { background: color-mix(in srgb, var(--gold) 9%, transparent); }
+.list :is(th, td):first-child { padding-left: 20px; }
 
-.who { grid-column: 2; grid-row: 1; min-width: 0; }
+.list thead th { width: 12%; }
 
-.who p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.list thead th:first-child { width: 26%; }
 
-.for { grid-column: 2; grid-row: 2; min-width: 0; margin-top: 6px; }
+.list thead th:nth-child(2) { width: 20%; }
 
-.ref { grid-column: 2; grid-row: 3; }
+.list thead th:is(:nth-child(3), :nth-child(4)) { width: 15%; }
 
-.ref p { display: inline; }
+.list thead th:nth-child(6) { width: 156px; }
 
-.ref p + p { margin-left: 12px; }
+.list thead th:last-child { width: 104px; }
 
-.paid { grid-column: 3; grid-row: 1; text-align: right; }
+@media (min-width: 860px) and (max-width: 1279.98px) { .list thead th:first-child { width: 22%; } .list thead th:nth-child(2) { width: 18%; } .list thead th:is(:nth-child(3), :nth-child(4)) { width: 16%; } .list thead th:nth-child(5) { width: 11%; } .list thead th:nth-child(6) { width: 146px; } .list thead th:last-child { width: 84px; } .list :is(th, td) { padding-inline: 8px 6px; } }
 
-.day li[data-off] .paid strong { text-decoration: line-through; }
+.list thead th:last-child, .list td:last-child { padding-right: 20px; }
 
-.day li p[data-owed] { color: var(--danger); }
+.list td[data-of="status"] > span { white-space: normal; }
 
-.open { grid-column: 3; grid-row: 3; justify-self: end; padding: 0; border: 0; background: none; color: var(--accent-ink); font-size: 14px; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.list :is(thead th:nth-last-child(3), td[data-of="total"]) { padding-right: 20px; text-align: right; }
 
-/* The whole row opens the booking; the tick box sits above it. */
-.open::after { content: ""; position: absolute; inset: 0; }
+.list td[data-of="total"] strong { white-space: nowrap; }
 
-.day li:has(.open:hover) h3 { color: var(--accent-ink); }
+.list thead th { font-size: 13px; font-weight: 600; color: var(--on-surface-muted); white-space: nowrap; }
 
-@container (min-width: 760px) {
-  .day.day li { gap: 12px 20px; grid-template-columns: 20px minmax(0, 1.2fr) minmax(0, 1.4fr) 96px 110px 44px; }
+.list tbody th { padding-block: 9px; border-block: 1px solid var(--surface-line); background: var(--surface-2); }
 
-  .day.day > ul > li > :is(.who, .for, .ref, .paid, .open) { grid-area: auto; margin-top: 0; }
+.list tbody th > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 20px; }
 
-  .ref p { display: block; }
+.list h2 { font-size: 16px; line-height: 1.3; }
 
-  .ref p + p { margin-left: 0; }
+.list th p { font-size: 13px; font-weight: 400; color: var(--on-surface-muted); }
+
+.list td { min-width: 0; border-top: 1px solid var(--surface-line); overflow-wrap: anywhere; }
+
+.list td small { display: block; margin-top: 1px; font-size: 13px; color: var(--on-surface-muted); }
+
+.list td[data-of="who"] small { display: flex; flex-wrap: wrap; gap: 0 14px; }
+
+.list td strong { font-weight: 600; }
+
+.list td[data-of="booked"] small { white-space: nowrap; }
+
+.list td [data-soon], .list td [data-bad] { color: var(--danger); }
+
+.list td b { font-weight: 600; }
+
+.list tr:has(> td) { cursor: pointer; }
+
+.list tr:has(> td):hover { background: color-mix(in srgb, var(--gold) 9%, transparent); }
+
+.list tr:focus-within { outline: 2px solid var(--gold); outline-offset: -2px; }
+
+.list tr:has(> td) button { min-height: 0 !important; padding: 0; border: 0; background: none; color: inherit; font-size: 15px; font-weight: 600; line-height: 1.4; text-align: left; white-space: normal !important; overflow-wrap: anywhere !important; outline: 0; }
+
+/* Says that a booking opens. The whole row does it, so this is only the sign. */
+.list td[data-of="more"] { text-align: right; }
+
+.list td[data-of="more"] span { display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border: 1px solid var(--field-line, var(--surface-line)); background: var(--field, transparent); color: var(--accent-ink); font-size: 13px; font-weight: 600; }
+
+.list tr:hover td[data-of="more"] span { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 16%, var(--field, transparent)); }
+
+@media (min-width: 860px) and (max-width: 1279.98px) { .list td[data-of="more"] span { padding: 0 8px; } }
+
+.list tr:hover button { color: var(--accent-ink); text-decoration: underline; text-underline-offset: 3px; }
+
+.list tr[data-off] :is(td[data-of="total"], button) { color: var(--on-surface-muted); }
+
+/* No room for columns: each booking is two short columns of its own, the name and the money first. */
+@media (max-width: 859.98px) {
+  .list, .list tbody { display: block; }
+
+  .list thead { display: none; }
+
+  .list tbody tr:not(:has(td)), .list tbody th { display: block; }
+
+  .list tbody th, .list tbody th:first-child { padding: 9px 16px; }
+
+  .list tbody:first-of-type th { border-top: 0; }
+
+  .list tr:has(> td) { display: grid; gap: 8px 16px; padding: 13px 16px; border-top: 1px solid var(--surface-line); grid-template: "who total" "event status" "tickets booked" "more more" / minmax(0, 1fr) auto; }
+
+  .list tr:not(:has([data-of="event"])):has(> td) { grid-template-areas: "who total" "tickets status" "booked arrived" "more more"; }
+
+  .list td, .list td:first-child, .list td:last-child, .list td[data-of="total"] { width: auto; padding: 0; border: 0; }
+
+  .list td[data-of="who"] { grid-area: who; }
+
+  .list td[data-of="event"] { grid-area: event; }
+
+  .list td[data-of="tickets"] { grid-area: tickets; }
+
+  .list td[data-of="booked"] { grid-area: booked; }
+
+  .list td[data-of="arrived"] { grid-area: arrived; text-align: right; }
+
+  .list td[data-of="arrived"]:not(:empty)::before { content: "Arrived "; color: var(--on-surface-muted); }
+
+  .list td[data-of="status"], .list [data-of="event"] ~ [data-of="booked"] { text-align: right; }
+
+  .list td[data-of="status"] { grid-area: status; }
+
+  .list td[data-of="total"] { grid-area: total; padding-right: 0 !important; }
+
+  .list td[data-of="more"] { grid-area: more; }
+
+  .list td[data-of="more"] span { justify-content: center; width: 100%; min-height: 40px; font-size: 14px; }
 }
 
-.clear { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin-top: 18px; font-size: 14px; color: var(--on-surface-muted); }
+/* ---------- Short list, or everything about each booking ---------- */
 
-/* Follows along at the bottom, so a choice made far up the list can still be acted on. */
-.chosen { position: sticky; bottom: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; margin-top: 20px; padding: 14px 18px; border-top: 2px solid var(--gold); background: var(--surface-2); font-size: 15px; }
+.view { display: inline-flex; border: 1px solid var(--field-line, var(--surface-line)); background: var(--field, transparent); }
 
-.chosen p { flex: 1 1 200px; }
+.view :is(button, a) { display: inline-flex; align-items: center; justify-content: center; min-height: 38px; padding: 0 14px; border: 0; background: none; color: var(--on-surface-muted); font: inherit; font-size: 14px; text-decoration: none; cursor: pointer; }
 
-@media (max-width: 600px) {
-  .chosen { padding: 12px 16px; }
+.view > * + * { border-left: 1px solid var(--field-line, var(--surface-line)); }
 
-  /* Two lines: the count with Clear, then what to do about it. */
-  .chosen p { flex-basis: calc(100% - 80px); }
+.view :is([aria-pressed="true"], [aria-current="page"]) { background: var(--brand-maroon); color: var(--cream); font-weight: 600; }
 
-  .chosen button:nth-last-child(2) { order: 1; }
+.view :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 
-  .chosen button:not(:nth-last-child(2)) { order: 2; }
+.full { border: 1px solid var(--surface-line); background: var(--card); --surface: var(--card); transition: opacity 0.2s 0.15s; }
 
-  .chosen > :last-child { margin-left: auto; }
-}
+.full[aria-busy="true"] { opacity: 0.6; }
+
+.full > header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 20px; padding: 9px 20px; border-bottom: 1px solid var(--surface-line); background: var(--surface-2); }
+
+.full h2 { font-size: 16px; line-height: 1.3; }
+
+.full > header p { font-size: 13px; color: var(--on-surface-muted); }
+
+.full li { padding: 18px 20px; }
+
+.full li + li { border-top: 8px solid var(--surface-2); }
+
+.full li > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+
+.full li > header > div { min-width: 0; }
+
+.full li > header button { padding: 0; border: 0; background: none; color: var(--accent-ink); font-family: var(--font-display); font-size: 21px; font-weight: 600; line-height: 1.25; text-align: left; white-space: normal !important; overflow-wrap: anywhere !important; text-decoration: underline; text-decoration-color: var(--gold); text-decoration-thickness: 1px; text-underline-offset: 4px; cursor: pointer; }
+
+.full li > header button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+.full li > header p { margin-top: 2px; font-size: 14px; color: var(--on-surface-muted); }
+
+.full li[data-off] > header button { color: var(--on-surface-muted); }
+
+/* What is known about a booking: groups in up to three columns, each filled before the next. */
+.facts { columns: 3 250px; column-gap: 36px; }
+
+.facts section { break-inside: avoid; margin: 0 0 18px !important; }
+
+.facts h3 { padding-bottom: 6px; border-bottom: 1px solid var(--gold); font-size: 15px; font-weight: 600; }
+
+.facts dl { margin: 0; }
+
+.facts dl div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: center; gap: 12px; padding: 6px 0; border: 0; font-size: 14px; line-height: 1.45; }
+
+.facts dl div + div { border-top: 1px solid var(--surface-line); }
+
+.facts dt { color: var(--on-surface-muted); overflow-wrap: anywhere; }
+
+.facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; white-space: pre-line; }
+
+.facts dd a { align-content: center; color: inherit; text-decoration: underline; text-decoration-color: var(--gold); text-underline-offset: 3px; }
+
+@media (max-width: 639px) { .view { flex: 1 1 100%; } .view > * { flex: 1; min-height: 42px; } .full > header, .full li { padding-inline: 16px; } }
 
 /* ---------- One booking, as a ticket torn along the dashes ---------- */
 
-.ticket { --hole: transparent 96%, #000; width: min(500px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); margin: auto; padding: 0; border: 0; background: none; color: var(--on-surface); overflow-y: auto; transition: opacity 0.18s, translate 0.18s; }
+.ticket { --hole: transparent 96%, #000; width: min(500px, calc(100vw - 32px)); max-height: calc(100% - 32px); margin: auto; padding: 0; border: 0; background: none; color: var(--on-surface); overflow-y: auto; transition: opacity 0.18s, translate 0.18s; }
+
+@media (min-width: 760px) {
+  .ticket[data-wide] { width: min(1120px, calc(100vw - 48px)); }
+
+  .ticket[data-wide] header { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 40px; padding-block: 22px 20px; }
+
+  .ticket[data-wide] header > :is(p, h2) { grid-column: 1; }
+
+  .ticket[data-wide] header div { grid-area: 1 / 2 / span 3; flex-direction: column; align-items: flex-end; justify-content: flex-end; gap: 6px; margin: 0; padding-right: 48px; }
+}
 
 .ticket::backdrop { background: rgb(0 0 0 / 0.65); }
 
@@ -123,15 +239,15 @@
   .ticket[open] { opacity: 0; translate: 0 10px; }
 }
 
-.ticket header { position: relative; padding: 26px clamp(22px, 5vw, 32px) 24px; background: var(--brand-maroon); color: #f7f2e7; mask: radial-gradient(circle 10px at 0 100%, var(--hole)) left / 51% 100% no-repeat, radial-gradient(circle 10px at 100% 100%, var(--hole)) right / 51% 100% no-repeat; }
+.ticket header { --gold: var(--gold-bright); --on-gold: var(--black); --accent-ink: var(--gold-bright); position: relative; padding: 26px clamp(22px, 5vw, 32px) 24px; background: var(--brand-maroon); color: var(--cream); mask: radial-gradient(circle 10px at 0 100%, var(--hole)) left / 51% 100% no-repeat, radial-gradient(circle 10px at 100% 100%, var(--hole)) right / 51% 100% no-repeat; }
 
 .ticket header > button { position: absolute; top: 12px; right: 20px; }
 
-.ticket header svg { color: #f7f2e7; stroke: currentColor; }
+.ticket header svg { color: var(--cream); stroke: currentColor; }
 
 .ticket header p { font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; }
 
-.ticket header p:first-of-type { padding-right: 44px; color: #e3c98f; }
+.ticket header p:first-of-type { padding-right: 44px; color: var(--gold-soft); }
 
 .ticket h2 { margin: 6px 0; font-family: var(--font-display); font-size: 34px; line-height: 1.1; color: inherit; overflow-wrap: anywhere; }
 
@@ -149,7 +265,7 @@
 
 .under dl { margin: 0; }
 
-.under dl div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--surface-line); font-size: 15px; line-height: 1.45; }
+.under dl:not(.facts dl) div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--surface-line); font-size: 15px; line-height: 1.45; }
 
 .under dt { color: var(--on-surface-muted); overflow-wrap: anywhere; }
 
@@ -163,6 +279,21 @@
 
 .todo > * { display: inline-flex; align-items: center; min-height: 34px; }
 
+/* What needs doing about it, before everything else. */
+.under .tell { margin: 0 0 16px; padding: 10px 14px; border-left: 3px solid var(--gold); background: color-mix(in srgb, var(--gold) 12%, transparent); font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+.under .tell[data-bad] { border-color: var(--danger); background: color-mix(in srgb, var(--danger) 8%, transparent); }
+
+/* Always in reach, however long the ticket is. */
+.acts { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 22px calc(-1 * clamp(22px, 5vw, 32px)) -22px; padding: 14px clamp(22px, 5vw, 32px); border-top: 1px solid var(--surface-line); background: var(--surface-2); }
+@media (max-height: 479.98px) { .acts { position: static; } }
+.acts form > div { margin-top: 0; }
+.send { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.send > *, .acts button:not(:global(.btn)) { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 14px; border: 1px solid var(--field-line, var(--surface-line)); background: var(--field, transparent); color: var(--accent-ink); font: inherit; font-size: 14px; font-weight: 600; text-decoration: none; cursor: pointer; }
+.send > :hover, .acts button:not(:global(.btn)):hover { background: color-mix(in srgb, var(--gold) 16%, var(--field)); }
+.send > * { flex: 1 1 100px; }
+.send button:disabled, .acts button:disabled { opacity: 0.5; cursor: default; }
+.acts .stop, .acts .stop button { color: var(--danger) !important; }
+
 .undo.undo { color: var(--danger); }
 
 .dots { display: flex; flex-wrap: wrap; gap: 5px; }
@@ -171,12 +302,10 @@
 
 .dots i[data-in] { background: var(--gold); }
 
-.ticket :focus-visible, .chosen :focus-visible, .clear :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-
-.bars button:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+.ticket :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .ticket, .bars i { transition: none; }
+  .ticket { transition: none; }
 }
 
 }

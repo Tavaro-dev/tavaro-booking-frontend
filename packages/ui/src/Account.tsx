@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import { ActionForm, type Result } from "./ActionForm";
 import { useTheme } from "./Theme";
 import { shareTheme } from "./ThemeToggle";
 import styles from "./account.module.css";
+import { useReady } from "./ready";
 
 type ChangePassword = (state: Result, form: FormData) => Promise<Result>;
 
@@ -15,7 +16,7 @@ function PasswordForm({ min, action }: { min: number; action: ChangePassword }) 
   const [show, setShow] = useState(false);
   const type = show ? "text" : "password";
   const rules: [string, boolean][] = [
-    [`At least ${min} characters`, next.length >= min],
+    [`At least ${min} characters, not just spaces`, next.length >= min && next.replace(/\s/g, "").length >= 8],
     ["Different from your current one", !!next && !!current && next !== current],
     ["Typed the same twice", !!next && next === again],
   ];
@@ -38,9 +39,8 @@ const LOOKS = [["light", "Light", ""], ["dark", "Dark", ""], ["system", "Same as
 /** A small drawing of the app: the menu, a maroon pass and two lines. */
 const Screen = ({ dark }: { dark?: boolean }) => <span className={styles.screen} data-dark={dark ? "" : undefined}><i /><i /><i /></span>;
 
-const never = () => () => {};
 function Appearance() {
-  const ready = useSyncExternalStore(never, () => true, () => false); // the saved choice is only known in the browser
+  const ready = useReady(); // the saved choice is only known in the browser
   const { theme, setTheme } = useTheme();
   if (!ready) return <div className={styles.wait} />;
   return (
@@ -55,7 +55,7 @@ function Appearance() {
   );
 }
 
-export const Part = ({ title, text, children }: { title: React.ReactNode; text: React.ReactNode; children: React.ReactNode }) => (
+export const SettingsPart = ({ title, text, children }: { title: React.ReactNode; text: React.ReactNode; children: React.ReactNode }) => (
   <section className={styles.part}><header><h2>{title}</h2><p>{text}</p></header><div>{children}</div></section>
 );
 
@@ -78,11 +78,11 @@ export function Account({ name, email, pass, can, min, changePassword, signOut }
         </div>
       </section>
 
-      <Part title="Password" text="Changing it signs you out on every device. You then sign in again with the new one."><PasswordForm min={min} action={changePassword} /></Part>
-      <Part title="Appearance" text="Only changes how Tavaro looks in this browser."><Appearance /></Part>
-      <Part title="Sign out" text="Do this when you finish on a shared computer.">
+      <SettingsPart title="Password" text="Changing it signs you out on every device. You then sign in again with the new one."><PasswordForm min={min} action={changePassword} /></SettingsPart>
+      <SettingsPart title="Appearance" text="Only changes how Tavaro looks in this browser."><Appearance /></SettingsPart>
+      <SettingsPart title="Sign out" text="Do this when you finish on a shared computer.">
         <form action={signOut}><button type="submit" className="btn outline sm">Sign out of this device</button></form>
-      </Part>
+      </SettingsPart>
     </div>
   );
 }

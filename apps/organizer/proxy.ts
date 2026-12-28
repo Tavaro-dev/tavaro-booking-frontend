@@ -5,6 +5,8 @@ import { accessFresh, guestIp, refreshStaffTokens, staffCookie, STAFF_ACCESS, ST
 export async function proxy(request: NextRequest) {
   const access = request.cookies.get(STAFF_ACCESS)?.value;
   const refresh = request.cookies.get(STAFF_REFRESH)?.value;
+  // Before the loading screen starts, so a visitor gets a real redirect. The pages still check who it is.
+  if (!refresh && !access && request.method === "GET" && !/^\/(login$|api\/)/.test(request.nextUrl.pathname)) return NextResponse.redirect(new URL("/login", request.url));
   if (!refresh || accessFresh(access)) return NextResponse.next();
 
   const next = await refreshStaffTokens(refresh, guestIp(request.headers.get("x-forwarded-for")));

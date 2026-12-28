@@ -27,17 +27,9 @@ export async function answerQuestions(token: string, input: unknown) {
   });
 }
 
-export async function setProviderOrder(_orderId: string, _providerOrderId: string) {
-  // booking-backend opens the provider order when the hold is placed.
-}
-
 /** The order as it now stands: a payment can land just before the cancelling. */
 export async function cancelOrder(token: string): Promise<OrderView> {
   return api("/store/orders/current/cancel", { method: "POST", headers: { "x-order-token": token } });
-}
-
-export async function confirmPayment(_payment: { provider: Provider; providerOrderId: string; paymentId: string; amount: number }) {
-  // Test confirmation goes through payGuest; Razorpay uses verify.
 }
 
 export type OrderView = {
@@ -49,7 +41,7 @@ export type OrderView = {
   provider: Provider;
   providerOrderId: string | null;
   buyer: Pick<Buyer, "name" | "email" | "phone">;
-  event: { id: string; title: string; venue: string; imageSrc: string; imageAlt: string; startsAt: string; cancelled: boolean };
+  event: { id: string; title: string; venue: string; duration?: string | null; imageSrc: string; imageAlt: string; startsAt: string; cancelled: boolean };
   items: { name: string; price: number; count: number }[];
   extras: { id: string; name: string; price: number; count: number }[];
   discount: number;
@@ -57,7 +49,9 @@ export type OrderView = {
   gst: number;
   tickets: { code: string; name: string; position: number }[];
   answers: Answer[];
-  after: Pick<Settings, "link" | "done" | "formNote" | "refundDays" | "gstin" | "organizer"> & { notes: { name: string; note: string }[]; questions: { q: import("./offer.ts").Question; n: number; of: number }[]; canAnswer: boolean };
+  after: Pick<Settings, "link" | "done" | "formNote" | "refundDays" | "gstin" | "organizer"> & Partial<Pick<Settings, "gstMode">> & { notes: { name: string; note: string }[]; questions: { q: import("./offer.ts").Question; n: number; of: number }[]; canAnswer: boolean };
+  /** Asking for the money back: `until` when it can be done, and how it stands once it was. */
+  refund?: { until: string | null; state: "" | "asked" | "declined" };
   checkout?: { key: string; orderId: string } | null;
 };
 
@@ -68,6 +62,16 @@ export async function getOrder(token: string): Promise<OrderView | undefined> {
     if (error instanceof OrderError) return undefined;
     throw error;
   }
+}
+
+/** The team is asked for the money back. They decide. */
+export async function askRefund(token: string, note: string) {
+  await api("/store/orders/current/refund", { method: "POST", headers: { "x-order-token": token }, body: JSON.stringify({ note }) });
+}
+
+/** Books the free tickets that were held for someone on the waitlist. */
+export async function takeFree(token: string) {
+  await api("/store/orders/current/take", { method: "POST", headers: { "x-order-token": token } });
 }
 
 export async function payTest(token: string) {

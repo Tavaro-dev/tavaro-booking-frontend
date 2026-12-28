@@ -4,7 +4,14 @@ import { cookies, headers as incoming } from "next/headers";
 import { unstable_rethrow } from "next/navigation";
 import { accessFresh, guestIp, refreshStaffTokens, staffCookie, STAFF_ACCESS as ACCESS, STAFF_REFRESH as REFRESH } from "./staff-session.ts";
 
-export class OrderError extends Error {}
+export class OrderError extends Error {
+  /** What booking-backend answered with, or 0 when it wasn't asked. */
+  readonly status: number;
+  constructor(message: string, status = 0) {
+    super(message);
+    this.status = status;
+  }
+}
 /** booking-backend's limit was reached. Not an OrderError, so it is never taken for "wrong password" or "not on sale". */
 export class BusyError extends Error {
   constructor() {
@@ -46,6 +53,8 @@ async function headers(extra: Record<string, string> = {}) {
 
 async function parse<T>(res: Response): Promise<T> {
   if (res.status === 429) throw new BusyError();
+  // Our own trouble, so never taken for "not found" or "wrong password" either.
+  if (res.status >= 500) throw new Error(`booking-backend answered ${res.status}`);
   const text = await res.text();
   const body = text ? (JSON.parse(text) as Envelope<T> | T) : ({} as T);
   if (!res.ok) {
@@ -53,7 +62,7 @@ async function parse<T>(res: Response): Promise<T> {
       body && typeof body === "object" && "error" in body
         ? (body as Envelope<T>).error?.message
         : undefined;
-    throw new OrderError(message || "Something went wrong on our side. Please try again.");
+    throw new OrderError(message || "Something went wrong on our side. Please try again.", res.status);
   }
   if (body && typeof body === "object" && "success" in body && "data" in body) {
     return (body as Envelope<T>).data as T;
@@ -61,8 +70,14 @@ async function parse<T>(res: Response): Promise<T> {
   return body as T;
 }
 
+/** How long to wait for an answer: a page must say something is wrong, not load for ever. Photos and long files get more. */
+const limit = (ms: number) => AbortSignal.timeout(ms);
+const QUICK = 20_000;
+const LONG = 60_000;
+
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const res = await fetch(`${apiUrl()}/api/v1${path}`, {
+    signal: limit(init.body instanceof FormData ? LONG : QUICK),
     ...init,
     headers: await headers({
       ...(init.body && !(init.body instanceof FormData) ? { "Content-Type": "application/json" } : {}),
@@ -75,6 +90,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
 
 export async function apiRaw(path: string, init: RequestInit = {}) {
   return fetch(`${apiUrl()}/api/v1${path}`, {
+    signal: limit(LONG),
     ...init,
     headers: await headers(init.headers as Record<string, string> | undefined),
     cache: "no-store",

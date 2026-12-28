@@ -7,6 +7,7 @@ import { registerHooks } from "node:module";
 registerHooks({ resolve: (name, context, next) => next(/^next\/\w+$/.test(name) ? `${name}.js` : name, context) });
 const { openEvent } = await import("../src/access.ts");
 const { api, BusyError, OrderError } = await import("../src/api.ts");
+const { getStaff, signIn } = await import("../src/auth.ts");
 const { getEvents } = await import("../src/events.ts");
 const { getOrder } = await import("../src/orders.ts");
 const { guestIp, refreshStaffTokens } = await import("../src/staff-session.ts");
@@ -43,4 +44,16 @@ test("a limit is told apart from a wrong password and from an event that is not 
   assert.equal(await openEvent("party", "wrong"), undefined);
   assert.deepEqual(await getEvents(), []);
   await assert.rejects(api("/x"), OrderError);
+});
+
+test("our own trouble is never taken for a wrong password, a missing booking or an event that is not on sale", async () => {
+  for (status of [500, 503]) {
+    for (const ask of [() => signIn("a@x.in", "right"), () => openEvent("party", "moonlight"), () => getOrder("token"), () => getEvents(), () => getStaff("token")]) {
+      await assert.rejects(ask(), (e) => !(e instanceof OrderError) && !(e instanceof BusyError));
+    }
+  }
+  status = 401;
+  assert.equal(await signIn("a@x.in", "wrong"), undefined);
+  status = 404;
+  assert.equal(await getOrder("token"), undefined);
 });

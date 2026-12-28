@@ -1,8 +1,8 @@
-import type { Draft } from "../components/EventBuilder.tsx";
+import type { Draft } from "./draft.ts";
 import type { Order } from "./sales.ts";
 import type { Ticket } from "./tickets.ts";
 
-// FRONT END ONLY: GST and offline payments as the organizer sets them. The checkout must work out the same sums on the server.
+// GST and offline payments as the organizer sets them. The booking system works out what guests pay (packages/core/tests/price-cases.json holds both to the same sums).
 export type Tax = { on: boolean; gstin: string; name: string; rate: string; mode: "add" | "include"; exempt: boolean; all: boolean; to: string[] };
 export const EMPTY_TAX: Tax = { on: false, gstin: "", name: "", rate: "18", mode: "add", exempt: false, all: true, to: [] };
 
@@ -18,6 +18,9 @@ export function okGstin(v: string): boolean {
   const sum = [...g.slice(0, 14)].reduce((n, c, i) => { const x = CHARS.indexOf(c) * (i % 2 ? 2 : 1); return n + Math.floor(x / 36) + (x % 36); }, 0);
   return CHARS[(36 - (sum % 36)) % 36] === g[14];
 }
+
+/** Whether two events charge GST the same way. Without it nothing else matters. */
+export const sameTax = (a: Tax, b: Tax) => a.on === b.on && (!a.on || (["rate", "mode", "exempt"] as const).every((k) => a[k] === b[k]) && tidyGstin(a.gstin) === tidyGstin(b.gstin));
 
 export function taxProblems(x: Tax): { gstin?: string; name?: string; rate?: string; to?: string } {
   if (!x.on) return {};

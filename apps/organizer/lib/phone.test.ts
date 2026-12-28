@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { paidByText, paidDirect, paise, phoneSums, whatsapp, type Line, timeLeft } from "./phone.ts";
+import { FEE, NO_FEE } from "../../../packages/core/src/offer.ts";
+import { phoneOk, paidByText, paidDirect, paise, phoneSums, whatsapp, type Line, timeLeft } from "./phone.ts";
 
 const line = (count: number, price: number, rules = {}): Line => ({ count, price, type: { id: `t${price}`, name: "Adult", description: "", price: 99900, admits: 1, quantity: null, sold: 0, revenue: 0, rules: { key: "a", gst: true, fee: false, donation: false, ...rules } } as unknown as Line["type"] });
 const gst = (gstMode: "add" | "include", gstRate = 18) => ({ gstMode, gstRate, gstExempt: false });
@@ -34,4 +35,14 @@ test("the time left to pay is rounded down, and marked when it is short", () => 
   assert.deepEqual(left(12 * 60 + 59), { text: "12 hours left", soon: false });
   assert.deepEqual(left(3 * 1440 - 1), { text: "2 days left", soon: false });
   assert.deepEqual(left(-5), { text: "0 minutes left", soon: true });
+});
+test("only someone paying online is charged the payment fee", () => {
+  const lines = [line(2, 50000, { fee: true })];
+  assert.deepEqual([phoneSums(lines, gst("add", 0)).fee, phoneSums(lines, gst("add", 0), NO_FEE).total], [0, 100000]);
+  const online = phoneSums(lines, gst("add", 0), FEE);
+  assert.ok(online.fee > 0);
+  assert.equal(online.total, 100000 + online.fee);
+});
+test("one digit over and over is not a phone number", () => {
+  assert.deepEqual(["98765 43210", "0000000000", "+99 99999999", "123"].map(phoneOk), [true, false, false, false]);
 });

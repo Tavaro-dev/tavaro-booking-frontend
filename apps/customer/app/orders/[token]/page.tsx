@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import { cache } from "react";
-import { notFound } from "next/navigation";
+import { notFound, unstable_rethrow } from "next/navigation";
 import QRCode from "qrcode";
 import { getOrder } from "@tavaro/core/orders";
 import { Notice, Page } from "@/components/Layout";
 import { Stepper } from "@/components/Stepper";
 import { KeepLooking, PaidNote, PaymentPanel, PrintButton } from "@/features/ticket-booking/PaymentPanel";
-import { AfterBooking } from "@/features/ticket-booking/AfterBooking";
+import { AfterBooking, RefundRequest } from "@/features/ticket-booking/AfterBooking";
 import { Receipt, refundText, STEPS, TicketSummary } from "@/features/ticket-booking/shared";
-import { formatDate, formatInr, formatTime } from "@tavaro/ui/format";
+import { formatDays, formatInr, formatTime } from "@tavaro/ui/format";
 import { CONTACT, SITE_URL } from "@/lib/site";
 import { TicketReel } from "@/features/ticket-booking/TicketReel";
 import styles from "@/features/ticket-booking/ticket-booking.module.css";
@@ -19,10 +19,23 @@ const load = cache(getOrder);
 
 export default async function OrderPage(props: PageProps<"/orders/[token]">) {
   const { token } = await props.params;
-  const order = await load(token);
+  const order = await load(token).catch((e) => {
+    unstable_rethrow(e);
+    console.error(e);
+    return null;
+  });
+  if (order === null) {
+    return (
+      <Page>
+        <Notice title="We can't show your booking just now.">
+          Your booking and any payment are safe. This page tries again by itself, so please don&apos;t pay twice. If it doesn&apos;t open in a few minutes, contact us on {CONTACT.phone} or {CONTACT.email}.<KeepLooking />
+        </Notice>
+      </Page>
+    );
+  }
   if (!order) notFound();
   const { event, after } = order;
-  const summary = { title: event.title, startsAt: event.startsAt, venue: event.venue, imageSrc: event.imageSrc, imageAlt: event.imageAlt, items: order.items, total: order.total, extras: order.extras, discount: order.discount, fee: order.fee, gst: order.gst ?? 0, organizer: after.organizer, gstin: after.gstin, refunds: refundText(after.refundDays, event.startsAt) };
+  const summary = { title: event.title, startsAt: event.startsAt, duration: event.duration, venue: event.venue, imageSrc: event.imageSrc, imageAlt: event.imageAlt, items: order.items, total: order.total, extras: order.extras, discount: order.discount, fee: order.fee, gst: order.gst ?? 0, organizer: after.organizer, gstin: after.gstin, gstMode: after.gstMode, refunds: refundText(after.refundDays, event.startsAt) };
   const again = <a href={`/events/${event.id}`} className="btn solid">Book again</a>;
 
   if (order.status === "pending") {
@@ -107,7 +120,7 @@ export default async function OrderPage(props: PageProps<"/orders/[token]">) {
                   <span className={`logo-art no-print ${styles.mark}`} aria-hidden="true" />
                   <h2>{event.title}</h2>
                   <dl>
-                    <div><dt>Date</dt><dd>{formatDate(event.startsAt)}</dd></div>
+                    <div><dt>Date</dt><dd>{formatDays(event.startsAt, event.duration)}</dd></div>
                     <div><dt>Time</dt><dd>{formatTime(event.startsAt)}</dd></div>
                     <div><dt>Venue</dt><dd>{event.venue}</dd></div>
                   </dl>
@@ -137,6 +150,7 @@ export default async function OrderPage(props: PageProps<"/orders/[token]">) {
           </div>
           <p className={`no-print ${styles.note}`}>We&apos;re also sending your {many ? "tickets" : "ticket"} to {order.buyer.email}. Anyone with this page&apos;s link can use {many ? "them" : "it"}, so keep it private.</p>
           <Receipt {...summary} code={order.code} bookedBy={order.buyer.name} />
+          {(order.refund?.state || order.refund?.until) && <RefundRequest token={token} state={order.refund.state} email={order.buyer.email} />}
           {order.provider === "test" && <p className={styles.note}>This was a test payment. No money was taken.</p>}
           <p className="no-print tw:mt-[28px]"><a href={`${SITE_URL}/experiences`} className="text-link">← Back to Experiences</a></p>
         </div>

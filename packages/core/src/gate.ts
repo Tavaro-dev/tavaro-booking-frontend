@@ -22,7 +22,6 @@ export type CheckIn =
   | { outcome: "cancelled"; guest: string }
   | { outcome: "unknown" };
 
-export const readCode = (text: string) => text.toUpperCase().replace(/[\s-]/g, "").replace(/O/g, "0").replace(/[IL]/g, "1");
 
 export async function checkIn(_staffId: string, slotId: string, scanned: string): Promise<CheckIn> {
   const r = await staffApi<CheckIn>(`/store/gate/slots/${encodeURIComponent(slotId)}/check-in`, {

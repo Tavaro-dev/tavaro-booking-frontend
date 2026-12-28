@@ -1,4 +1,4 @@
-import type { Draft } from "../components/EventBuilder.tsx";
+import type { Draft } from "./draft.ts";
 import { capacity, indiaNow, showTime } from "./tickets.ts";
 
 // When the event is on. "single": one day. "days": several days in a row on one ticket. "recurring": guests book one of `dates`, and each has its own places.

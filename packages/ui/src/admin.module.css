@@ -4,9 +4,9 @@
 
 .page { min-height: 80vh; padding: 150px 0 80px; }
 
-.head { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap; margin-bottom: 40px; }
+.head { display: flex; justify-content: space-between; align-items: center; gap: 12px 20px; flex-wrap: wrap; margin-bottom: 40px; }
 
-.panel { margin-top: 32px; padding: clamp(20px, 3vw, 34px); border: 1px solid var(--surface-line); }
+.panel { margin-top: 16px; padding: clamp(16px, 2vw, 24px); border: 1px solid var(--surface-line); background: var(--card); --surface: var(--card); }
 
 .panel > h2 { margin-bottom: 20px; }
 
@@ -16,7 +16,7 @@
 
 .stat strong { display: block; margin-top: 6px; font-family: var(--font-display); font-size: 30px; font-variant-numeric: tabular-nums; }
 
-.label { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--on-surface-muted); }
+.label { font-size: 13px; color: var(--on-surface-muted); }
 
 .hint { font-size: 12px; color: var(--on-surface-muted); }
 
@@ -25,7 +25,7 @@
 
 .table { width: 100%; border-collapse: collapse; font-size: 14px; }
 
-.table th { padding: 10px 14px 10px 0; text-align: left; font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--on-surface-muted); white-space: nowrap; }
+.table th { padding: 10px 14px 10px 0; text-align: left; font-size: 13px; font-weight: 600; color: var(--on-surface-muted); white-space: nowrap; }
 
 .table td { padding: 14px 14px 14px 0; border-top: 1px solid var(--surface-line); vertical-align: top; font-variant-numeric: tabular-nums; }
 
@@ -35,11 +35,19 @@
 
 .muted { font-size: 12.5px; color: var(--on-surface-muted); }
 
-.tag { display: inline-block; padding: 3px 9px; border: 1px solid var(--surface-line); font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; }
+.tag { display: inline-block; padding: 3px 9px; border: 1px solid var(--surface-line); font-family: var(--font-archivo), sans-serif; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; }
 
-.tag[data-tone="good"] { background: var(--gold); border-color: var(--gold); color: var(--black); }
+.tag[data-tone="good"] { border-color: color-mix(in srgb, var(--gold) 45%, transparent); background: color-mix(in srgb, var(--gold) 20%, transparent); color: var(--accent-ink); }
 
-.tag[data-tone="bad"] { border-color: currentColor; color: var(--error); }
+.tag[data-tone="bad"] { border-color: color-mix(in srgb, var(--danger) 50%, transparent); background: color-mix(in srgb, var(--danger) 9%, transparent); color: var(--danger); }
+
+/* A table on its own sheet. */
+.panel:has(> .table) { padding: 0; overflow: hidden; }
+
+.panel > .table :is(th, td) { padding: 12px 16px; }
+
+.panel > .table thead { background: color-mix(in srgb, var(--surface-2) 45%, transparent); }
+.panel > .table tbody tr:hover { background: color-mix(in srgb, var(--gold) 5%, transparent); }
 
 .row { display: flex; gap: 14px 24px; align-items: flex-end; flex-wrap: wrap; }
 
@@ -73,8 +81,13 @@
 .content { min-width: 0; }
 
 /* Phones and tablets: a slim fixed bar with the menu button, in place of the full navigation. */
+/* Easy to press with a finger, without moving what is around them. */
+@media (max-width: 959px), (pointer: coarse) { .table a { display: inline-block; margin-block: -10px; padding-block: 10px; } }
+
 @media (max-width: 959px) {
   .page { padding-top: 88px; }
+
+  .page .head { margin-bottom: 16px; }
 }
 
 @media (min-width: 960px) {
@@ -83,15 +96,15 @@
 
   :global(body):has(.side) :global(.site-header) { display: none; }
 
-  .page:has(.side) { padding-top: 36px; }
+  .page:has(.side) { padding-block: 28px 56px; }
 
-  .page:has(.side) .head { margin-bottom: 24px; }
+  .page:has(.side) .head { margin-bottom: 16px; }
 
   .side > * { height: 100%; }
 
   .content { margin-left: 232px; transition: margin-left 0.3s; }
 
-  .content > :global(.container) { padding-inline: clamp(24px, 3vw, 48px); }
+  .content > :global(.container) { padding-inline: clamp(20px, 2.2vw, 36px); }
 
   .frame:has([data-collapsed]) .content { margin-left: 68px; }
 }
@@ -103,7 +116,7 @@
 
 .facts { display: grid; grid-template-columns: auto 1fr; gap: 10px 20px; margin: 0; font-size: 14px; }
 
-.facts dt { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--on-surface-muted); padding-top: 2px; }
+.facts dt { font-size: 13px; color: var(--on-surface-muted); padding-top: 2px; }
 
 .facts dd { margin: 0; overflow-wrap: anywhere; }
 
@@ -122,37 +135,29 @@
 /* Booked-of-capacity bar under an event's name: one glance at how full it is. */
 .fill { display: block; width: 100%; max-width: 200px; height: 3px; margin-top: 8px; background: var(--surface-line); }
 
-.fill > i { display: block; height: 100%; background: var(--gold); }
+.fill > i { display: block; height: 100%; background: var(--chart); }
 
 /* Phones: tables with .stack become one card per row, each cell labelled by its data-label. */
 @media (max-width: 640px) {
-  .head { margin-bottom: 24px; }
+  .head { margin-bottom: 16px; }
 
   .stat { padding: 16px 16px; }
 
   .stat strong { font-size: 24px; }
 
-  .panel:has(.stack) { padding: 0; border: 0; }
+  .panel:has(.stack) { padding: 0; border: 0; background: none; }
 
   .stack, .stack thead, .stack tbody, .stack tr, .stack td { display: block; }
 
   .stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
-  .stack tr { margin-bottom: 14px; padding: 16px 18px; border: 1px solid var(--surface-line); }
-
-  .stack td { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 7px 0; border: 0; text-align: right; font-size: 13px; }
-
-  .stack td::before { white-space: nowrap; content: attr(data-label); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--on-surface-muted); text-align: left; }
-
-  .stack td:first-child { display: block; padding: 0 0 10px; margin-bottom: 4px; border-bottom: 1px solid var(--surface-line); text-align: left; font-family: var(--font-display); font-size: 20px; }
-
+  .stack tr { display: grid; gap: 8px 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 12px; padding: 14px 16px; border: 1px solid var(--surface-line); background: var(--card); }
+  .panel > .stack td, .stack td, .stack .num { padding: 0; border: 0; font-size: 14px; text-align: left; overflow-wrap: anywhere; }
+  .stack td::before { display: block; content: attr(data-label); font-size: 13px; color: var(--on-surface-muted); }
+  .panel > .stack td:first-child, .stack td:first-child { grid-column: 1 / -1; padding: 0 0 8px; border-bottom: 1px solid var(--surface-line); font-family: var(--font-display); font-size: 17px; font-weight: 600; }
+  .stack td:first-child :is(small, p) { font-family: var(--font-sans); font-weight: 400; }
   .stack td:first-child::before { display: none; }
-
-  .stack td:has(.fill) { flex-wrap: wrap; }
-
-  .stack td .fill { flex: 1 0 100%; max-width: none; margin-top: 2px; }
-
-  .filled { justify-content: flex-end; }
+  .stack td .fill { max-width: none; margin-top: 2px; }
 }
 
 }

@@ -3,55 +3,52 @@
 @layer components {
 
 /* The staff pass: brand maroon in both themes, torn along the line like a ticket. */
-.pass { --notch: 11px; display: grid; margin: 28px 0 20px; background: var(--brand-maroon); color: #f7f2e7; }
+.pass { --gold: var(--gold-bright); --on-gold: var(--black); --accent-ink: var(--gold-bright); --hole: transparent 96%, #000; display: grid; margin: 16px 0; background: var(--brand-maroon); color: var(--cream); }
 
-.holder, .stub { padding: clamp(22px, 3vw, 34px); min-width: 0; }
+.holder, .stub { padding: 20px 24px; min-width: 0; }
 
-.holder { display: flex; flex-direction: column; justify-content: space-between; gap: 40px; }
+.holder { display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }
 
-.logo { width: 74px; background: #c9a45a; }
+.logo { width: 74px; background: var(--gold-bright); }
 
 .holder h2 { font-family: var(--font-display); font-size: clamp(30px, 4vw, 44px); line-height: 1.1; color: inherit; overflow-wrap: anywhere; }
 
-.holder p { margin-top: 8px; font-size: 15px; color: #efe7d4; overflow-wrap: anywhere; }
+.holder p { margin-top: 8px; font-size: 15px; color: var(--cream-2); overflow-wrap: anywhere; }
 
-.stub { border-top: 2px dashed rgba(247, 242, 231, 0.4); }
+.stub { border-top: 2px dashed rgb(247 242 231 / 0.4); }
 
-.stub h3 { font-family: var(--font-display); font-size: 22px; color: #e6cf9e; }
+.stub h3 { font-family: var(--font-display); font-size: 22px; color: var(--gold-light); }
 
-.stub ul { list-style: none; display: grid; gap: 8px; margin: 14px 0 0; padding: 0; font-size: 15px; }
+.stub ul { list-style: none; display: grid; gap: 5px; margin: 8px 0 0; padding: 0; font-size: 14px; }
 
 .stub li[data-no] { color: rgb(247 242 231 / 0.7); text-decoration: line-through; }
 
-.stub p { margin-top: 16px; font-size: 14px; color: #efe7d4; }
+.stub p { margin-top: 16px; font-size: 14px; color: var(--cream-2); }
 
 @media (min-width: 760px) {
-  .pass { grid-template-columns: minmax(0, 1fr) 340px; -webkit-mask: radial-gradient(circle var(--notch) at calc(100% - 340px) 0, transparent 98%, #000) top / 100% 51% no-repeat, radial-gradient(circle var(--notch) at calc(100% - 340px) 100%, transparent 98%, #000) bottom / 100% 51% no-repeat; mask: radial-gradient(circle var(--notch) at calc(100% - 340px) 0, transparent 98%, #000) top / 100% 51% no-repeat, radial-gradient(circle var(--notch) at calc(100% - 340px) 100%, transparent 98%, #000) bottom / 100% 51% no-repeat; }
-  .stub { border-top: 0; border-left: 2px dashed rgba(247, 242, 231, 0.4); }
+  .pass { grid-template-columns: minmax(0, 1fr) 340px; mask: radial-gradient(circle 11px at calc(100% - 339px) 0, var(--hole)) top / 100% 51% no-repeat, radial-gradient(circle 11px at calc(100% - 339px) 100%, var(--hole)) bottom / 100% 51% no-repeat; }
+  .stub { border-top: 0; border-left: 2px dashed rgb(247 242 231 / 0.4); }
 }
 
 /* On your own page the name fills the pass. */
-.page .pass { margin: 26px 0 0; }
+.page .pass { margin: 16px 0 0; }
 
-@media (min-width: 760px) { .page .holder { min-height: 300px; } }
 
-.page .holder h2 { font-size: clamp(40px, 6vw, 84px); line-height: 1; text-wrap: balance; }
+.page .holder h2 { font-size: clamp(26px, 3vw, 36px); line-height: 1.15; text-wrap: balance; }
 
-.page .holder p { margin-top: 14px; }
+.page .holder p { margin-top: 4px; }
 
-/* ---------- One part of a settings page: what it is on the left, the controls on the right ---------- */
+/* ---------- One part of a settings page: a card with what it is, then the controls ---------- */
 
-.part { container-type: inline-size; display: grid; gap: 24px; padding: 38px 0; border-bottom: 1px solid var(--surface-line); }
+.part { container-type: inline-size; display: grid; gap: 16px; margin-top: 16px; padding: clamp(16px, 2vw, 24px); border: 1px solid var(--surface-line); background: var(--card); --surface: var(--card); }
 
-.part:last-of-type { border-bottom: 0; }
 
 .part > * { min-width: 0; }
 
-.part > header h2 { font-size: 26px; line-height: 1.15; }
+.part > header h2 { font-size: 20px; line-height: 1.25; }
 
-.part > header p { max-width: 52ch; margin-top: 10px; font-size: 14px; line-height: 1.55; color: var(--on-surface-muted); }
+.part > header p { max-width: 120ch; margin-top: 4px; font-size: 14px; line-height: 1.55; color: var(--on-surface-muted); }
 
-@media (min-width: 1200px) { .part { gap: 56px; grid-template-columns: 270px minmax(0, 1fr); } }
 
 .part > div { container-type: inline-size; }
 
@@ -82,7 +79,7 @@
 
 /* ---------- Appearance ---------- */
 
-.looks { display: grid; gap: 22px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.looks { display: grid; gap: 22px; min-width: 0; max-width: 780px; margin: 0; padding: 0; border: 0; }
 
 @container (min-width: 600px) { .looks { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
@@ -98,15 +95,15 @@
 
 .look:has(:focus-visible) { outline: 2px solid var(--gold); outline-offset: 8px; }
 
-.screen { position: absolute; inset: 0; background: linear-gradient(90deg, #eee6d6 20%, #f7f2e7 0); color: #14110d; }
+.screen { position: absolute; inset: 0; background: linear-gradient(90deg, var(--paper-2) 20%, var(--cream) 0); color: #14110d; }
 
-.screen[data-dark] { background: linear-gradient(90deg, #1b1916 20%, #0a0908 0); color: #f7f2e7; }
+.screen[data-dark] { background: linear-gradient(90deg, #1b1916 20%, var(--black) 0); color: var(--cream); }
 
 .screen + .screen { clip-path: polygon(62% 0, 100% 0, 100% 100%, 38% 100%); }
 
 .screen i { position: absolute; left: 28%; height: 5%; width: 46%; top: 66%; background: currentColor; opacity: 0.55; }
 
-.screen i:first-child { top: 14%; width: 64%; height: 38%; background: #671c33; opacity: 1; }
+.screen i:first-child { top: 14%; width: 64%; height: 38%; background: var(--brand-maroon); opacity: 1; }
 
 .screen i:last-child { top: 79%; width: 30%; opacity: 0.3; }
 

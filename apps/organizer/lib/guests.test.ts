@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { Draft } from "../components/EventBuilder.tsx";
+import type { Draft } from "./draft.ts";
 import { EMPTY } from "./draft.ts";
 import * as G from "./guests.ts";
 import { EMPTY_OFFLINE } from "./tax.ts";

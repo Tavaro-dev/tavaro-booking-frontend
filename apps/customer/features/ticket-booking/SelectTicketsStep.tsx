@@ -1,20 +1,38 @@
-import { useState, type FormEvent } from "react";
+import { Fragment, useState } from "react";
 import { priceCart, saleState } from "@tavaro/core/offer";
-import { ticketsLeft, type EventInfo, type Slot, type TicketType } from "@tavaro/core/rules";
-import { formatDate, formatInr, formatTime, formatWhen } from "@tavaro/ui/format";
-import { QtyStepper } from "./shared";
+import { canWait, MAX_TICKETS, ticketsLeft, type EventInfo, type Slot, type TicketType } from "@tavaro/core/rules";
+import { formatDate, formatDays, formatInr, formatTime, formatWhen } from "@tavaro/ui/format";
+import { useReady } from "@tavaro/ui/ready";
+import { JoinWaitlist } from "./JoinWaitlist";
+import { atVenue, QtyStepper } from "./shared";
 import styles from "./ticket-booking.module.css";
 
-function ChoiceTabs({ options, active, onChange }: { options: { id: string; label: string; soldOut: boolean }[]; active: string; onChange: (id: string) => void }) {
+// The buttons on this page send a form, because React keeps those for a click before the page is ready. An onClick would be lost.
+
+/** More choices than this fill a phone's screen as buttons, so they become a list. */
+const MANY = 8;
+
+/** `open`: a sold-out one can still be chosen, to join its waitlist. */
+function ChoiceTabs({ label, options, active, open, onChange }: { label: string; options: { id: string; label: string; soldOut: boolean }[]; active: string; open: boolean; onChange: (id: string) => void }) {
+  const ready = useReady(); // a choice made before the page is ready would show, but not count
+  if (options.length > MANY) {
+    return (
+      <div className={`field ${styles.dates}`}>
+        <select aria-label={label} value={active} disabled={!ready} onChange={(e) => onChange(e.target.value)}>
+          {options.map((o) => <option key={o.id} value={o.id} disabled={o.soldOut && !open}>{o.label}{o.soldOut && ", sold out"}</option>)}
+        </select>
+      </div>
+    );
+  }
   return (
-    <div className={styles.tabs}>
+    <form className={styles.tabs}>
       {options.map((o) => (
-        <button key={o.id} type="button" aria-pressed={o.id === active} disabled={o.soldOut} onClick={() => onChange(o.id)}>
+        <button key={o.id} type="submit" aria-pressed={o.id === active} disabled={o.soldOut && !open} formAction={() => onChange(o.id)}>
           {o.label}
           {o.soldOut && ", sold out"}
         </button>
       ))}
-    </div>
+    </form>
   );
 }
 
@@ -27,6 +45,7 @@ export function SelectTicketsStep({
   slot,
   onSlot,
   counts,
+  codeNote,
   max,
   setCount,
   total,
@@ -40,6 +59,7 @@ export function SelectTicketsStep({
   slot: Slot;
   onSlot: (id: string) => void;
   counts: Record<string, number>;
+  codeNote: string; // when the code doesn't cover every ticket
   max: (id: string) => number;
   setCount: (id: string, count: number) => void;
   total: number;
@@ -50,7 +70,8 @@ export function SelectTicketsStep({
   const day = formatDate(slot.startsAt);
   const soldOut = (s: Slot) => s.left === 0;
   const { settings } = event;
-  const picked = Object.values(counts).some((n) => n > 0);
+  const chosen = Object.values(counts).reduce((n, count) => n + count, 0);
+  const picked = chosen > 0;
   const allEnded = types.length > 0 && types.every((t) => saleState(t.rules, now) === "ended");
   const moment = (at: string) => formatWhen(`${at}:00+05:30`);
 
@@ -59,17 +80,19 @@ export function SelectTicketsStep({
       <h1 className={`display-2 ${styles.title}`}>Choose your tickets</h1>
 
       {event.slots.length === 1 ? (
-        <p className={styles.when}>{day}, {formatTime(slot.startsAt)}, at {event.venue}</p> // nothing to choose
+        <p className={styles.when}>{formatDays(slot.startsAt, event.duration)}, {formatTime(slot.startsAt)}{atVenue(event.venue)}</p> // nothing to choose
       ) : (
         <>
           <p className="order-summary-label">Date</p>
           <ChoiceTabs
+            label="Date"
             options={[...days].map(([label, slots]) => ({ id: label, label, soldOut: slots.every(soldOut) }))}
             active={day}
+            open={settings.waitlist.open}
             onChange={(d) => onSlot((days.get(d)!.find((s) => !soldOut(s)) ?? days.get(d)![0]).id)}
           />
           <p className="order-summary-label">Time</p>
-          <ChoiceTabs options={days.get(day)!.map((s) => ({ id: s.id, label: formatTime(s.startsAt), soldOut: soldOut(s) }))} active={slot.id} onChange={onSlot} />
+          <ChoiceTabs label="Time" options={days.get(day)!.map((s) => ({ id: s.id, label: formatTime(s.startsAt), soldOut: soldOut(s) }))} active={slot.id} open={settings.waitlist.open} onChange={onSlot} />
         </>
       )}
 
@@ -88,7 +111,8 @@ export function SelectTicketsStep({
           settings.showLeft && state === "live" && free > 0 && `${free} left`,
         ].filter(Boolean).join(". ");
         return (
-          <div className={styles.row} data-picked={count > 0 || undefined} key={type.id}>
+          <Fragment key={type.id}>
+          <div className={styles.row} data-picked={count > 0 || undefined}>
             <div className={styles.what}>
               <h2>{type.name}</h2>
               {type.description && <p>{type.description}</p>}
@@ -102,17 +126,23 @@ export function SelectTicketsStep({
             {count > 0 ? (
               <QtyStepper name={type.name} count={count} max={most} onChange={(n) => setCount(type.id, n < type.rules.min ? 0 : n)} />
             ) : (
-              <button type="button" className="btn sm" disabled={most === 0 || state !== "live"} onClick={() => setCount(type.id, type.rules.min)}>
-                {state === "later" ? "Not yet" : state === "ended" ? "Ended" : most === 0 ? "Unavailable" : "Add"}
-              </button>
+              <form action={() => setCount(type.id, type.rules.min)}>
+                <button type="submit" className="btn sm" aria-label={most > 0 && state === "live" ? `Add ${type.name}` : undefined} disabled={most === 0 || state !== "live"}>
+                  {state === "later" ? "Not yet" : state === "ended" ? "Ended" : most > 0 ? "Add" : ticketsLeft(type, types, slot, counts) >= type.rules.min ? "Limit reached" : "Unavailable"}
+                </button>
+              </form>
             )}
             </div>
           </div>
+          {state === "live" && canWait(type, types, slot, settings.waitlist) && <JoinWaitlist key={slot.id} eventId={event.id} slot={slot} type={type} rules={settings.waitlist} />}
+          </Fragment>
         );
       })}
 
+      {chosen > 0 && types.some((t) => !counts[t.id] && saleState(t.rules, now) === "live" && chosen + t.rules.min > MAX_TICKETS) && <p className="order-summary-muted" role="status">You can book {MAX_TICKETS} tickets at a time. For more, make another booking after this one.</p>}
+
       <div className={styles.more}>
-        {event.codes && <CodeBox code={code} onCode={onCode} />}
+        {event.codes && <CodeBox code={code} note={codeNote} onCode={onCode} />}
         <details>
           <summary>About this event</summary>
           {event.about.split(/\n{2,}/).map((p, i) => <p key={i}>{p}</p>)}
@@ -129,21 +159,24 @@ export function SelectTicketsStep({
   );
 }
 
-function CodeBox({ code, onCode }: { code: string; onCode: (code: string) => Promise<string> }) {
+function CodeBox({ code, note, onCode }: { code: string; note: string; onCode: (code: string) => Promise<string> }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const use = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const typed = String(new FormData(e.currentTarget).get("code")).trim();
+  const use = async (form: FormData) => {
+    const typed = String(form.get("code")).trim();
     setBusy(true);
     setError(await onCode(typed));
     setBusy(false);
   };
-  if (code) return <p className={styles.code} role="status">Code <strong>{code}</strong> is on. <button type="button" className="cart-remove" onClick={() => onCode("")}>Remove</button></p>;
+  if (code) return <p className={styles.code} role="status">Code <strong>{code}</strong> is on. {note} <button type="button" className="cart-remove" onClick={() => onCode("")}>Remove</button></p>;
   return (
     <details>
     <summary>Have a code?</summary>
-    <form className={styles.code} onSubmit={use}>
+    <form
+      className={styles.code}
+      action={use} // for a click before the page is ready: without it the browser puts what was typed in the address
+      onSubmit={(e) => { e.preventDefault(); void use(new FormData(e.currentTarget)); }}
+    >
       <div className="field"><input aria-label="Your code" id="promo-code" name="code" required maxLength={30} autoComplete="off" autoCapitalize="characters" aria-describedby="code-error" /></div>
       <button type="submit" className="btn sm" disabled={busy}>{busy ? "Checking..." : "Use code"}</button>
       <p id="code-error" role="alert">{error}</p>

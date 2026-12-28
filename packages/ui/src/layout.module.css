@@ -31,6 +31,8 @@
   border-color: var(--surface-line);
 }
 
+/* Gold is too pale to read on the light page. */
+:where(html):not([data-theme="dark"]) .nav > :global(.text-link) { color: var(--brand-maroon); }
 .nav { display: flex; align-items: center; gap: clamp(16px, 3vw, 36px); }
 
 .site-footer {

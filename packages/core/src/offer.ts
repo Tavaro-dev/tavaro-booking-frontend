@@ -35,6 +35,13 @@ export type Promo = z.output<typeof PromoSchema>;
 const AddonSchema = z.object({ id: key, name: z.string().trim().min(1).max(60), description: z.string().max(300), note: z.string().max(300), price: paise, quantity: z.number().int().min(0), min: each, max: each, needs: z.string().max(40), ...window });
 const DonationSchema = z.object({ id: key, name: z.string().trim().min(1).max(60), description: z.string().max(300), amount: paise.min(100), fixed: z.boolean(), ...window });
 
+/** When people can wait for a sold-out ticket. `on`: the keys of the tickets with their own list, or null for one list once the date is full. */
+const WaitSchema = z.object({
+  open: z.boolean().default(false), on: z.array(z.string()).nullable().default(null), /** The next in line gets a freed place by itself. */ auto: z.boolean().default(true),
+  minutes: z.number().int().min(15).max(10_080).default(180), most: z.number().int().min(1).nullable().default(null), each: z.number().int().min(1).max(MAX_TICKETS).default(1),
+  phone: z.boolean().default(false), joined: z.string().max(500).default(""), offered: z.string().max(500).default(""),
+});
+
 export const SettingsSchema = z.object({
   access: z.enum(["public", "link", "password"]).default("public"),
   password: z.string().max(300).default(""), // hashed before it is stored
@@ -50,14 +57,12 @@ export const SettingsSchema = z.object({
   formNote: z.string().max(1000).default(""), each: z.boolean().default(false), questions: z.array(QuestionSchema).max(50).default([]), canEdit: z.boolean().default(false),
   done: z.string().max(2000).default(""), // shown once booked
   addons: z.array(AddonSchema).max(50).default([]), donations: z.array(DonationSchema).max(20).default([]), promos: z.array(PromoSchema).max(50).default([]),
+  waitlist: WaitSchema.default(WaitSchema.parse({})),
 });
 export type Settings = z.output<typeof SettingsSchema>;
 /** What guests are asked. The only settings that can change without sending the whole event again. */
 export const FormSchema = SettingsSchema.pick({ questions: true, each: true, canEdit: true, minutes: true, formNote: true });
 export type FormSettings = z.output<typeof FormSchema>;
-
-/** What anyone may read: no password, join link or codes. */
-export const publicSettings = (s: Settings): Settings => ({ ...s, password: "", link: "", done: "", addons: s.addons.map((a) => ({ ...a, note: "" })), promos: s.promos.filter((p) => p.kind !== "code").map((p) => ({ ...p, name: "", limit: null })) });
 
 export const indiaNow = () => new Date(Date.now() + 5.5 * 3_600_000).toISOString().slice(0, 16);
 export const saleState = (x: { from: string; to: string }, now: string) => (x.from && x.from > now ? "later" : x.to && x.to <= now ? "ended" : "live");
@@ -65,14 +70,21 @@ export const saleState = (x: { from: string; to: string }, now: string) => (x.fr
 type Priced = { id: string; price: number; count: number; amount?: number; admits?: number; rules: TicketRules };
 export type Chosen = { id: string; count: number; amount?: number };
 export type Sums = {
-  lines: { id: string; price: number; discount: number; promo: string }[];
+  lines: { id: string; price: number; discount: number; promo: string; /** How many of the tickets it is taken off. */ covers: number }[];
   extras: { id: string; name: string; price: number; count: number }[];
   discount: number; fee: number; gst: number; total: number;
 };
+/** booking-backend sends each limited discount with what is left of it as its limit. */
+const leftOf = (promos: Promo[]): Record<string, number> => Object.fromEntries(promos.flatMap((p) => (p.limit === null ? [] : [[p.id, p.limit]])));
 type TaxBits = Partial<Pick<Settings, "gstRate" | "gstMode" | "gstExempt">>;
 
-/** Razorpay's usual 2%, and the 18% GST on it. */
-const feeOn = (amount: number) => Math.round(amount * 0.02 * 1.18);
+/** In percent: what is added for the payment, and the GST on that. booking-backend sends its own with each event. */
+export type FeeRate = { percent: number; gst: number };
+/** Razorpay's usual one. */
+export const FEE: FeeRate = { percent: 2, gst: 18 };
+/** Money the team takes themselves never passes through Razorpay, so it has no fee. */
+export const NO_FEE: FeeRate = { percent: 0, gst: 0 };
+const feeOn = (amount: number, rate: FeeRate) => Math.round((amount * rate.percent * (100 + rate.gst)) / 10_000);
 
 function off(p: Promo, price: number, count: number): number {
   if (p.kind === "bxgy") return price * Math.floor(count / p.get) * Math.max(0, p.get - p.pay);
@@ -90,15 +102,17 @@ function gstOn(net: number, count: number, admits: number, on: boolean, s: TaxBi
 }
 
 /** Each kind of ticket gets its best single discount: they never add up. `left` is what remains of a discount with a limit. */
-export function priceCart(tickets: Priced[], chosen: Chosen[], s: Pick<Settings, "addons" | "donations" | "promos"> & TaxBits, code: string, now: string, left: Record<string, number> = {}): Sums {
+export function priceCart(tickets: Priced[], chosen: Chosen[], s: Pick<Settings, "addons" | "donations" | "promos"> & TaxBits & { fee?: FeeRate }, code: string, now: string, left = leftOf(s.promos)): Sums {
   const room = { ...left };
   const usable = s.promos.filter((p) => saleState(p, now) === "live" && (p.kind !== "code" || (!!code && p.name.toUpperCase() === code.trim().toUpperCase())));
   const lines = tickets.map((t) => {
-    if (t.rules.donation) return { id: t.id, price: Math.max(t.price, t.amount ?? t.price), discount: 0, promo: "" };
-    const best = usable.filter((p) => (!p.on || p.on.includes(t.rules.key)) && t.count <= (room[p.id] ?? Infinity))
-      .map((p) => ({ id: p.id, off: off(p, t.price, t.count) })).filter((x) => x.off > 0).sort((a, b) => b.off - a.off)[0];
-    if (best && best.id in room) room[best.id] -= t.count;
-    return { id: t.id, price: t.price, discount: best?.off ?? 0, promo: best?.id ?? "" };
+    if (t.rules.donation) return { id: t.id, price: Math.max(t.price, t.amount ?? t.price), discount: 0, promo: "", covers: 0 };
+    const best = usable.filter((p) => (!p.on || p.on.includes(t.rules.key)) && (room[p.id] ?? Infinity) > 0)
+      
+      // An offer with fewer uses left than tickets is taken off as many as it still covers.
+      .map((p) => { const covers = Math.min(t.count, room[p.id] ?? Infinity); return { id: p.id, covers, off: off(p, t.price, covers) }; }).filter((x) => x.off > 0).sort((a, b) => b.off - a.off)[0];
+    if (best && best.id in room) room[best.id] -= best.covers;
+    return { id: t.id, price: t.price, discount: best?.off ?? 0, promo: best?.id ?? "", covers: best?.covers ?? 0 };
   });
   const extras = chosen.filter((c) => c.count > 0).flatMap((c) => {
     const a = s.addons.find((x) => x.id === c.id);
@@ -114,7 +128,7 @@ export function priceCart(tickets: Priced[], chosen: Chosen[], s: Pick<Settings,
   const gstAdded = (s.gstMode ?? "add") === "add" ? gst : 0;
   // The guest pays it on the tickets set that way, and on the extras once any ticket is.
   const base = sum(net.map((n, i) => tickets[i].rules.fee ? n + ((s.gstMode ?? "add") === "add" ? gstEach[i] : 0) : 0));
-  const fee = feeOn(base + (tickets.some((t) => t.rules.fee) ? added : 0));
+  const fee = feeOn(base + (tickets.some((t) => t.rules.fee) ? added : 0), s.fee ?? FEE);
   return { lines, extras, fee, gst, discount: sum(lines.map((l) => l.discount)), total: sum(net) + gstAdded + added + fee };
 }
 
@@ -130,25 +144,10 @@ export function asked(s: Pick<Settings, "questions" | "each">, tickets: { key: s
 export type Answer = { id: string; n: number; question: string; value: string };
 export const AnswersSchema = z.array(z.object({ id: key, n: z.number().int().min(0).max(MAX_TICKETS), value: z.string().trim().max(1000) })).max(500);
 
-/** Keeps the answers to what was asked. Returns what is wrong as text. Several choices arrive one on each line. */
-export function readAnswers(list: ReturnType<typeof asked>, given: z.output<typeof AnswersSchema>): Answer[] | string {
-  const out: Answer[] = [];
-  for (const { q, n } of list) {
-    const value = given.find((a) => a.id === q.id && a.n === n)?.value ?? "";
-    if (!value) { if (q.required) return `Please answer: ${q.text}`; continue; }
-    const picked = q.kind === "many" ? value.split("\n") : [value];
-    const from = q.kind === "yesno" ? ["Yes", "No"] : q.kind === "agree" ? ["Yes"] : q.kind === "one" || q.kind === "many" ? q.choices : null;
-    if (from && picked.some((p) => !from.includes(p))) return `Please choose from the list: ${q.text}`;
-    if (q.kind === "number" && !Number.isFinite(Number(value))) return `Please enter a number: ${q.text}`;
-    if (q.kind === "date" && !/^\d{4}-\d{2}-\d{2}$/.test(value)) return `Please choose a date: ${q.text}`;
-    out.push({ id: q.id, n, question: q.text, value: picked.join(", ") });
-  }
-  return out;
-}
-
 /** A whole event as the builder sends it. `id` on the event or a ticket: the one here it was saved as before. */
 export const BuiltEventSchema = z.object({
   id: z.string().max(80).nullable(),
+  version: z.string().max(60).optional(), // the event as it was when this was made from it, so nobody's change is written over
   event: EventInputSchema,
   capacity: z.string(), // for each date; checked with the date
   startsAt: z.array(z.string()).max(400),

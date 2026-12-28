@@ -1,9 +1,9 @@
 import { MAX_TICKETS } from "@tavaro/core/rules";
-import type { Draft } from "../components/EventBuilder.tsx";
+import type { Draft } from "./draft.ts";
 import { EMPTY_OFFLINE, EMPTY_TAX, type Offline, type Tax } from "./tax.ts";
-import { hoursBefore, type Setup } from "./tickets.ts";
+import type { Setup } from "./tickets.ts";
 
-// FRONT END ONLY: what guests are asked and told around a booking. Numbers stay as typed until the backend is connected.
+// What guests are asked and told around a booking. Numbers stay as typed until they are sent.
 export type QKind = "short" | "long" | "one" | "many" | "yesno" | "number" | "date" | "agree";
 export type Question = { id: string; text: string; kind: QKind; choices: string[]; required: boolean; when: "before" | "after"; all: boolean; to: string[] };
 export type Options = {
@@ -13,7 +13,7 @@ export type Options = {
   offline: Offline;
   changes: { type: boolean; date: boolean; hours: string; cheaper: "refund" | "keep"; blocked: string[] };
   /** `event` is one list for the whole event. Lists for single tickets are the tickets' own `waitlist` switch. */
-  waitlist: { event: boolean; release: "auto" | "manual"; max: string; each: string; phone: boolean; hours: string; minutes: string; joined: string; released: string; offers: Record<string, string>; gone: string[] };
+  waitlist: { event: boolean; release: "auto" | "manual"; max: string; each: string; phone: boolean; hours: string; minutes: string; joined: string; released: string };
 };
 export const EMPTY_OPTIONS: Options = {
   form: { who: "buyer", questions: [], canEdit: true, minutes: "10", note: "" },
@@ -23,7 +23,7 @@ export const EMPTY_OPTIONS: Options = {
   changes: { type: false, date: false, hours: "24", cheaper: "refund", blocked: [] },
   waitlist: {
     event: false, release: "auto", max: "", each: "1", phone: false, hours: "3", minutes: "0",
-    joined: "You're on the waitlist. If a spot opens up, we'll email you a link to claim it.", released: "Good news, a spot just opened up. Use the link below to claim your ticket.", offers: {}, gone: [],
+    joined: "You're on the waitlist. If a spot opens up, we'll email you a link to claim it.", released: "Good news, a spot just opened up. Use the link below to claim your ticket.",
   },
 };
 
@@ -130,10 +130,3 @@ export function tally(q: Question, values: (string | null)[]): [string, number][
   const picked = values.map((v) => (v ? (q.kind === "many" ? v.split(", ") : [v]) : []));
   return keys.map((k): [string, number] => [k, picked.filter((p) => p.includes(k)).length]).sort((a, b) => b[1] - a[1]);
 }
-
-export type Waiting = { id: string; name: string; email: string; phone: string; ticket: string; count: number };
-export function sampleWaiting(_d: Draft): Waiting[] {
-  return [];
-}
-/** When an offer runs out. */
-export const offerEnds = (at: string, w: Options["waitlist"]) => hoursBefore(at, -(respondMinutes(w) || 0) / 60);

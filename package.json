@@ -9,6 +9,8 @@
     "dev": "npm run dev -w @tavaro/customer",
     "build": "npm run build --workspaces --if-present",
     "test": "npm test --workspaces --if-present",
+    "test:e2e": "playwright test",
+    "test:real": "playwright test -c playwright.real.config.ts",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "npm run lint --workspaces --if-present",
     "dev:organizer": "npm run dev -w @tavaro/organizer",
@@ -16,5 +18,8 @@
   },
   "overrides": {
     "braces": "^3.0.3"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.63.0"
   }
 }

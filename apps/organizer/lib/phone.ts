@@ -1,13 +1,13 @@
-import { indiaNow, priceCart } from "@tavaro/core/offer";
+import { indiaNow, NO_FEE, priceCart, type FeeRate } from "@tavaro/core/offer";
 import type { EventAdmin } from "@tavaro/core/organizer";
 import { PAID_BY } from "@tavaro/core/rules";
 
 export type Gst = Pick<EventAdmin["settings"], "gstRate" | "gstMode" | "gstExempt">;
 export type Line = { type: EventAdmin["ticketTypes"][number]; count: number; price: number };
 
-/** What the caller pays, worked out as the booking system does: GST may come on top of the agreed price. */
-export const phoneSums = (lines: Line[], gst: Gst) =>
-  priceCart(lines.map(({ type, count, price }) => ({ ...type, price, amount: price, count })), [], { ...gst, addons: [], donations: [], promos: [] }, "", indiaNow());
+/** What the caller pays, worked out as the booking system does: GST may come on top of the agreed price, and `fee` only when they pay online. */
+export const phoneSums = (lines: Line[], gst: Gst, fee: FeeRate = NO_FEE) =>
+  priceCart(lines.map(({ type, count, price }) => ({ ...type, price, amount: price, count })), [], { ...gst, fee, addons: [], donations: [], promos: [] }, "", indiaNow());
 
 /** "12.50" as 1250 paise, or null when it isn't a price. */
 export function paise(text: string): number | null {
@@ -18,7 +18,7 @@ export function paise(text: string): number | null {
 
 export const phoneOk = (v: string) => {
   const digits = v.replace(/\D/g, "").length;
-  return /^\+?[\d\s().-]+$/.test(v.trim()) && digits >= 7 && digits <= 15;
+  return /^\+?[\d\s().-]+$/.test(v.trim()) && digits >= 7 && digits <= 15 && !/^(\d)\1*$/.test(v.replace(/\D/g, ""));
 };
 
 /** Opens WhatsApp on a chat with them, the message typed but not sent. A number without a country is Indian. */
@@ -38,5 +38,8 @@ export function timeLeft(payBy: string, now = Date.now()): { text: string; soon:
   return { text: `${n} ${unit}${n === 1 ? "" : "s"} left`, soon: minutes < 30 };
 }
 
-/** The dates someone can still be booked on. */
-export const datesToCome = (event: EventAdmin) => event.slots.filter((s) => s.startsAt.getTime() > Date.now());
+/** What someone can still be booked on. Undefined when there is nothing. */
+export function shopOf(event: EventAdmin) {
+  const slots = event.slots.filter((s) => s.startsAt.getTime() > Date.now());
+  return event.status !== "cancelled" && slots.length && event.ticketTypes.length ? { id: event.id, event: event.title, slots, tickets: event.ticketTypes, gst: event.settings as Gst } : undefined;
+}

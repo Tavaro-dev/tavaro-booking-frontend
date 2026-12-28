@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import type { NextConfig } from "next";
 
 const dev = process.env.NODE_ENV !== "production";
@@ -18,7 +19,7 @@ const CSP = [
 
 const nextConfig: NextConfig = {
   output: "standalone",
-  outputFileTracingRoot: new URL("../..", import.meta.url).pathname.replaceAll("%20", " "),
+  outputFileTracingRoot: fileURLToPath(new URL("../..", import.meta.url)),
   transpilePackages: ["@tavaro/core", "@tavaro/ui"],
   serverExternalPackages: [],
   allowedDevOrigins: ["127.0.0.1"],

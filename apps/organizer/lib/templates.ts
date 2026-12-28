@@ -1,4 +1,4 @@
-import type { Draft } from "@/components/EventBuilder";
+import type { Draft } from "./draft.ts";
 
 // Starting points for the event builder (front end only).
 export const TEMPLATES: Record<string, Partial<Draft>> = {

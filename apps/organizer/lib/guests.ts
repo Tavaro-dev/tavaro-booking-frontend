@@ -1,5 +1,5 @@
 import type { ListChange } from "@tavaro/core/rules";
-import type { Draft } from "../components/EventBuilder.tsx";
+import type { Draft } from "./draft.ts";
 import { comingDates, datesOf, dayName, endAt, repeats, startAt } from "./dates.ts";
 import { CASH_LIMIT } from "./offline.ts";
 import { okEmail } from "./options.ts";

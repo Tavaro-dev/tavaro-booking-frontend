@@ -13,7 +13,7 @@
 .flow {
   --go: var(--brand-maroon);
   --go-hover: #822a45;
-  --go-ink: #f7f2e7;
+  --go-ink: var(--cream);
   --hair: color-mix(in srgb, var(--surface-line) 48%, transparent);
   --edge: color-mix(in srgb, var(--on-surface) 48%, transparent);
   --box: color-mix(in srgb, #fff 60%, var(--surface));
@@ -63,7 +63,7 @@
 }
 
 /* The pop-ups that ask about a payment sit outside the page. */
-body:has(.flow) > :global(dialog) button[value="yes"] { border-color: var(--brand-maroon); background: var(--brand-maroon); color: #f7f2e7; }
+body:has(.flow) > :global(dialog) button[value="yes"] { border-color: var(--brand-maroon); background: var(--brand-maroon); color: var(--cream); }
 
 /* The steps: a path that fills in behind you, dotted like a ticket's tear line ahead. */
 .steps { display: flex; align-items: center; margin: 0 0 30px; padding: 0; list-style: none; }

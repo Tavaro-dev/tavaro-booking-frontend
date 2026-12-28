@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { getCustomerNote, listAllBookings } from "@tavaro/core/organizer";
+import { getAbout, getCustomer, getCustomerNote } from "@tavaro/core/organizer";
 import { CustomerPage } from "@/components/CustomerPage";
 import { guestBook } from "@/lib/customers";
 import { guestsOf } from "@/lib/events";
@@ -12,7 +12,9 @@ export default async function Page(props: PageProps<"/customers/[id]">) {
   await requireStaff();
   const { id } = await props.params;
   const now = indiaNow();
-  const person = guestBook(guestsOf(await listAllBookings()), now).find((p) => p.list.some((x) => x.id === id));
-  if (!person) notFound();
-  return <CustomerPage p={person} note={await getCustomerNote(person.id)} now={now} />;
+  const bookings = await getCustomer(id);
+  if (!bookings?.length) notFound();
+  const [person] = guestBook(guestsOf(bookings), now);
+  const [note, about] = await Promise.all([getCustomerNote(person.id), getAbout(person.id)]);
+  return <CustomerPage p={person} note={note} about={about} now={now} />;
 }

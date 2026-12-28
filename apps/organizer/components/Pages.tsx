@@ -1,13 +1,14 @@
 "use client";
 
 import { Children, useRef, useState, type ReactNode } from "react";
-import { CHOICES, MAX, MIN, USUAL, pageOf, rowsOf } from "@/lib/rows";
-import { useStored } from "./useKept";
+import { CHOICES, MAX, MIN, ROWS, USUAL, pageOf, rowsOf } from "@/lib/rows";
+import admin from "@tavaro/ui/admin.module.css";
+import { useAsk } from "./useAsk";
+import { useStored } from "./useStored";
 import styles from "./pages.module.css";
 
-const KEY = "tavaro-rows";
-const load = () => rowsOf(localStorage.getItem(KEY));
-const save = (n: number) => { try { localStorage.setItem(KEY, String(n)); } catch { /* full: the choice still holds until the page is left */ } };
+const load = () => rowsOf(document.cookie.match(new RegExp(`(?:^|; )${ROWS}=(\\d+)`))?.[1] ?? null);
+const save = (n: number) => { document.cookie = `${ROWS}=${n}; path=/; max-age=31536000; samesite=lax`; };
 
 /** Splits a long list into pages. The number of rows is one choice for every list, kept in this browser. `data-rows` marks where turning a page scrolls to, when that is not the list itself. */
 export function usePages() {
@@ -15,7 +16,7 @@ export function usePages() {
   const [at, setAt] = useState(0);
   const cut = (total: number, always = false) => {
     const p = pageOf(total, per, at);
-    return { ...p, pager: (always ? total > 0 : total > MIN) && <Pager {...p} total={total} per={per} go={setAt} setPer={(n) => { setPer(n); setAt(Math.floor(p.from / n)); }} /> };
+    return { ...p, pager: (always ? total > 0 : total > Math.min(per, USUAL)) && <Pager {...p} total={total} per={per} go={setAt} setPer={(n) => { setPer(n); setAt(Math.floor(p.from / n)); }} /> };
   };
   return { cut, first: () => setAt(0) };
 }
@@ -25,6 +26,21 @@ export function Paged({ className, children }: { className?: string; children: R
   const items = Children.toArray(children);
   const { from, to, pager } = usePages().cut(items.length);
   return <><ul className={className}>{items.slice(from, to)}</ul>{pager}</>;
+}
+
+/** The same for a table. */
+export function PagedTable({ className, head, children }: { className: string; head: ReactNode; children: ReactNode }) {
+  const rows = Children.toArray(children);
+  const { from, to, pager } = usePages().cut(rows.length);
+  return <div data-rows=""><div className={admin.scroll}><table className={className}><thead>{head}</thead><tbody>{rows.slice(from, to)}</tbody></table></div>{pager}</div>;
+}
+
+/** The pager of a list whose pages come from the server. */
+export function ServerPager({ total, per, page }: { total: number; per: number; page: number }) {
+  const { ask } = useAsk();
+  const p = pageOf(total, per, page);
+  const go = (n: number, more = {}) => ask({ page: n ? String(n + 1) : "", ...more });
+  return total > 0 && <Pager {...p} total={total} per={per} go={(n) => go(n)} setPer={(n) => { save(n); go(Math.floor(p.from / n), { rows: String(n) }); }} />;
 }
 
 function Pager({ page, pages, from, to, total, per, go, setPer }: ReturnType<typeof pageOf> & { total: number; per: number; go: (n: number) => void; setPer: (n: number) => void }) {

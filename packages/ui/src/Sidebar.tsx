@@ -7,21 +7,23 @@ import { isOn } from "./PhoneMenu";
 import { ThemeToggle } from "./ThemeToggle";
 import styles from "./sidebar.module.css";
 
+/* One set, drawn the same size and weight (Lucide, ISC licence). */
 const I = {
-  dashboard: <path d="M4 4h6v7H4zM14 4h6v4h-6zM14 12h6v8h-6zM4 15h6v5H4z" />,
-  events: <path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M8 14h2M12 14h2M8 17h2" />,
-  bookings: <path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6" />,
-  customers: <path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c0-3.5 2.9-6 6.5-6s6.5 2.5 6.5 6M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14.4c2 .7 3.5 2.4 3.5 5.6" />,
-  organizers: <path d="M5 8h14v13H5zM12 8V3M9 3h6M12 14.8a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM8.5 18.6c.6-1.5 1.9-2.2 3.5-2.2s2.9.7 3.5 2.2" />,
-  finance: <path d="M3 9l9-5 9 5zM5 9v8M10 9v8M14 9v8M19 9v8M3 20h18M4 17h16" />,
-  reports: <path d="M4 20h16M6 20v-7h3v7M11 20V5h3v15M16 20v-10h3v10" />,
-  settings: <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />,
-  out: <path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9" />,
-  collapse: <path d="M14 6l-6 6 6 6" />,
+  dashboard: <path d="M4 3h5a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM15 3h5a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM15 12h5a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1zM4 16h5a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1z" />,
+  events: <path d="M8 2v4M16 2v4M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM3 10h18" />,
+  bookings: <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2zM13 5v2M13 11v2M13 17v2" />,
+  customers: <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />,
+  organizers: <path d="M4 6h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zM16 6V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2M22 13a18.15 18.15 0 0 1-20 0M12 12h.01" />,
+  finance: <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" />,
+  reports: <path d="M3 3v16a2 2 0 0 0 2 2h16M8 17v-3M13 17V5M18 17V9" />,
+  settings: <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" />,
+  out: <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />,
+  collapse: <path d="M15 18l-6-6 6-6" />,
 };
 
 export type Item = { href: string; label: string; icon: keyof typeof I; also?: string[] };
-export type Menu = { app: string; staff: { name: string; role: string }; groups: Item[][]; signOut: () => Promise<void> };
+export type Group = { title?: string; items: Item[] };
+export type Menu = { app: string; staff: { name: string; role: string }; groups: Group[]; signOut: () => Promise<void> };
 
 const initials = (name: string) => name.split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase();
 
@@ -44,8 +46,9 @@ export function Sidebar({ app, staff: { name, role }, groups, signOut }: Menu) {
       </div>
       <nav aria-label="Main">
         {groups.map((g, n) => (
-          <div key={n} className={styles.group}>
-            {g.map((i) => (
+          <div key={n} className={styles.group} role="group" aria-label={g.title}>
+            {g.title && <p className={styles.title} aria-hidden="true"><span>{g.title}</span></p>}
+            {g.items.map((i) => (
               <Link key={i.href} href={i.href} className={styles.item} aria-current={isOn(path, i.href, i.also) ? "page" : undefined} aria-label={i.label} title={collapsed ? i.label : undefined}>
                 <svg viewBox="0 0 24 24" aria-hidden="true">{I[i.icon]}</svg>
                 <span className={styles.text}>{i.label}</span>
@@ -55,18 +58,16 @@ export function Sidebar({ app, staff: { name, role }, groups, signOut }: Menu) {
         ))}
       </nav>
       <div className={styles.foot}>
+        <ThemeToggle className={styles.item} textClass={styles.text} />
         <Link href="/account" className={styles.pass} aria-current={isOn(path, "/account") ? "page" : undefined} aria-label={`Your account, ${name}`} title={collapsed ? "Your account" : undefined}>
           <span className={styles.stub} aria-hidden="true">{initials(name)}</span>
           <span className={styles.who}><strong>{name}</strong><span>{role}</span></span>
         </Link>
-        <div className={styles.tools}>
-          <form action={signOut}>
-            <button type="submit" className={styles.item} aria-label="Sign out" title={collapsed ? "Sign out" : undefined}>
-              <svg viewBox="0 0 24 24" aria-hidden="true">{I.out}</svg><span className={styles.text}>Sign out</span>
-            </button>
-          </form>
-          <ThemeToggle className={styles.theme} />
-        </div>
+        <form action={signOut}>
+          <button type="submit" className={styles.item} aria-label="Sign out" title={collapsed ? "Sign out" : undefined}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">{I.out}</svg><span className={styles.text}>Sign out</span>
+          </button>
+        </form>
       </div>
     </div>
   );

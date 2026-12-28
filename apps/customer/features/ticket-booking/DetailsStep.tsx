@@ -7,7 +7,7 @@ import styles from "./ticket-booking.module.css";
 export type Given = ReturnType<typeof readQuestions>;
 
 type Field = {
-  name: keyof Buyer;
+  name: Exclude<keyof Buyer, "news">;
   label: string;
   type: string;
   autoComplete: string;
@@ -60,8 +60,8 @@ export function DetailsStep({
 
   const readForm = (el: HTMLFormElement): [Buyer, Given] => {
     const form = new FormData(el);
-    const read = (k: keyof Buyer) => String(form.get(k) ?? "");
-    return [{ name: read("name"), email: read("email"), phone: read("phone"), address: read("address"), city: read("city"), state: read("state"), postal: read("postal") }, readQuestions(questions, form)];
+    const read = (k: Field["name"]) => String(form.get(k) ?? "");
+    return [{ name: read("name"), email: read("email"), phone: read("phone"), address: read("address"), city: read("city"), state: read("state"), postal: read("postal"), news: form.has("news") }, readQuestions(questions, form)];
   };
   const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -77,7 +77,7 @@ export function DetailsStep({
         {FIELDS.map(({ name, label, size, hint, ...input }) => (
           <div className="field" data-size={size} key={name}>
             <label htmlFor={`${uid}-${name}`}>{label}</label>
-            <input id={`${uid}-${name}`} name={name} {...input} defaultValue={details[name]} required aria-describedby={`${uid}-${name}-help`} />
+            <input id={`${uid}-${name}`} name={name} {...input} defaultValue={details[name]} required onInvalid={(e) => e.currentTarget.setCustomValidity(input.title)} onInput={(e) => e.currentTarget.setCustomValidity("")} aria-describedby={`${uid}-${name}-help`} />
             <span id={`${uid}-${name}-help`} className={styles.help}>
               {hint && <span>{hint}</span>}
               <span className={styles.fix}>{input.title}</span>
@@ -93,6 +93,8 @@ export function DetailsStep({
           <Questions list={questions} given={given} />
         </>
       )}
+
+      <label className={`field ${styles.pick} ${styles.news}`}><input type="checkbox" name="news" defaultChecked={!!details.news} />Send me news and offers about other events (optional)</label>
 
       {error && (
         <div className="checkout-error" role="alert">

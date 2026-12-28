@@ -58,6 +58,7 @@ async function renew(refreshToken: string, ip: string) {
       headers: { "Content-Type": "application/json", ...(key ? { "x-bff-key": key } : {}), ...(ip ? { "x-guest-ip": ip } : {}) },
       body: JSON.stringify({ refreshToken }),
       cache: "no-store",
+      signal: AbortSignal.timeout(20_000),
     });
     const text = await res.text();
     const body = text ? (JSON.parse(text) as Envelope<{ accessToken: string; refreshToken: string }>) : {};
