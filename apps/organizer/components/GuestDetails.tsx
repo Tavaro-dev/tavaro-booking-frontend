@@ -9,7 +9,7 @@ import { showTime } from "@/lib/tickets";
 import one from "./bookings.module.css";
 import tix from "./tickets.module.css";
 
-const STATUS = { paid: "Paid", refund_due: "Refund due", refunded: "Refunded" };
+const STATUS = { paid: "Paid", refund_due: "Refund due", refunded: "Refunded", cancelled: "Cancelled" };
 
 /** Everything one guest told us, and what they booked. */
 export function GuestDetails({ x, event, onClose }: { x: Guest; event: string; onClose: () => void }) {

@@ -21,6 +21,16 @@ export const phoneOk = (v: string) => {
   return /^\+?[\d\s().-]+$/.test(v.trim()) && digits >= 7 && digits <= 15;
 };
 
+/** A booking someone already has for the event. `paid` false: they still have to pay. */
+export type Booked = { key: string; name: string; tickets: string; phone: string; email: string; paid: boolean; startsAt: string };
+
+/** Bookings made with the same phone number or email. The country code may be left out. */
+export function sameGuest<B extends Pick<Booked, "phone" | "email">>(list: B[], phone: string, email: string): B[] {
+  const digits = (v: string) => v.replace(/\D/g, "").slice(-10);
+  const [p, e] = [phoneOk(phone) ? digits(phone) : "", email.trim().toLowerCase()];
+  return list.filter((x) => (p && digits(x.phone) === p) || (e && x.email.trim().toLowerCase() === e));
+}
+
 /** Opens WhatsApp on a chat with them, the message typed but not sent. A number without a country is Indian. */
 export function whatsapp(phone: string, text: string): string {
   const digits = phone.replace(/\D/g, "").replace(/^0+/, "");

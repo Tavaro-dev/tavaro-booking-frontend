@@ -108,8 +108,9 @@ export async function deleteTicketType(_staffId: string, id: string) {
   await staffApi(`/store/manage/tickets/${id}`, { method: "DELETE" });
 }
 
-export async function cancelBooking(_staffId: string, orderId: string) {
-  await staffApi(`/store/manage/bookings/${orderId}/cancel`, { method: "POST" });
+/** `mistake`: the team added it and no money came in, so there is nothing to refund. */
+export async function cancelBooking(_staffId: string, orderId: string, mistake = false, reason = "") {
+  await staffApi(`/store/manage/bookings/${orderId}/cancel`, { method: "POST", body: JSON.stringify({ mistake, reason }) });
 }
 
 export async function sendTickets(_staffId: string, orderId: string) {
@@ -178,7 +179,9 @@ export async function getEventAdmin(id: string): Promise<EventAdmin | undefined>
 export type Booking = {
   id: string;
   code: string;
-  status: "paid" | "refund_due" | "refunded";
+  status: "paid" | "refund_due" | "refunded" | "cancelled";
+  /** Who cancelled it, and why if they said. */
+  stopped?: { by: string; why: string };
   name: string;
   email: string;
   phone: string;
@@ -218,9 +221,10 @@ const booking = <B extends Booking>(row: B): B => ({
   paidAt: asDate(row.paidAt) ?? new Date(0),
 });
 
-export async function listBookings(eventId: string, search = "", _limit = 100_000): Promise<Booking[]> {
+/** `cancelled` adds those the team cancelled with nothing to refund. */
+export async function listBookings(eventId: string, cancelled = false): Promise<Booking[]> {
   return (await staffApi<Booking[]>(
-    `/store/manage/events/${encodeURIComponent(eventId)}/bookings${search ? `?q=${encodeURIComponent(search)}` : ""}`,
+    `/store/manage/events/${encodeURIComponent(eventId)}/bookings${cancelled ? "?cancelled=1" : ""}`,
   )).map(booking);
 }
 

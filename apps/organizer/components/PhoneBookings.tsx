@@ -8,7 +8,7 @@ import { formatDate, formatInr, formatTime } from "@tavaro/ui/format";
 import { sure } from "@tavaro/ui/sure";
 import { guestListsAction } from "@/app/actions";
 import { ticketsText } from "@/lib/events";
-import { paise, phoneOk, phoneSums, whatsapp, type Gst } from "@/lib/phone";
+import { paise, phoneOk, phoneSums, sameGuest, whatsapp, type Booked, type Gst } from "@/lib/phone";
 import { Box } from "./PublishStep";
 import { Field, Select } from "./TicketsStep";
 import b from "./builder.module.css";
@@ -19,7 +19,7 @@ import styles from "./phone.module.css";
 /** Someone who still has to pay. `at` is their date, `left` null without a time to pay by. */
 export type Hold = NonNullable<GuestList["holds"]>[number] & { at: string; left: { text: string; soon: boolean } | null };
 type Act = (x: ListChange) => Promise<{ error?: string; ok?: string }>;
-type Shop = { event: string; slots: EventAdmin["slots"]; tickets: EventAdmin["ticketTypes"]; gst: Gst };
+type Shop = { event: string; slots: EventAdmin["slots"]; tickets: EventAdmin["ticketTypes"]; gst: Gst; /** Everyone who has a booking, to notice one added twice. */ booked: Booked[] };
 
 /** Sends one change to the booking system, then loads the page again. */
 export function useLists(event: string): Act {
@@ -43,10 +43,11 @@ const Ways = ({ value, set }: { value: string; set: (v: string) => void }) => (
 /** The top of an event's bookings: add someone who called, then the totals (`children`). */
 export function PhoneBookings({ id, open, children, ...shop }: Shop & { id: string; open: boolean; children: ReactNode }) {
   const act = useLists(id);
+  const router = useRouter();
   const [adding, setAdding] = useState(false);
   return (
     <>
-      <div className={b.topbar}><h1 className="display-3">Bookings and attendees</h1>{open && <div><button type="button" className="btn solid sm" onClick={() => setAdding(true)}>Add booking</button></div>}</div>
+      <div className={b.topbar}><h1 className="display-3">Bookings and attendees</h1>{open && <div><button type="button" className="btn solid sm" onClick={() => { router.refresh(); setAdding(true); }}>Add booking</button></div>}</div>
       {children}
       {adding && <AddBooking {...shop} act={act} onClose={() => setAdding(false)} />}
     </>
@@ -120,7 +121,7 @@ const PAID_TEXT: Record<PaidBy, string> = { cash: "Paid in cash", upi: "Paid by 
 const EMPTY = { name: "", phone: "", email: "", minutes: "60", pay: "" };
 
 /** Everything to book for a caller, in the order you would ask them. The stub fills in as you go: an outline while they still have to pay, maroon once you have the money, like the bookings behind it. */
-function AddBooking({ event, slots, tickets, gst, act, onClose }: Shop & { act: Act; onClose: () => void }) {
+function AddBooking({ event, slots, tickets, gst, booked, act, onClose }: Shop & { act: Act; onClose: () => void }) {
   const fresh = () => Object.fromEntries(tickets.map((t) => [t.id, { count: tickets.length === 1 ? "1" : "", price: String(t.price / 100) }]));
   const [f, setF] = useState(EMPTY);
   const [slot, setSlot] = useState(slots[0]?.id ?? "");
@@ -141,6 +142,9 @@ function AddBooking({ event, slots, tickets, gst, act, onClose }: Shop & { act: 
   const free = lines.length > 0 && total === 0;
   const link = !free && f.pay === "link";
 
+  const twice = sameGuest(booked, phone, email);
+  const has = twice.map((x) => `${x.name}: ${ticketsText(x.tickets)}${slots.length > 1 ? ` on ${formatDate(x.startsAt)}` : ""}, ${x.paid ? "booked" : "waiting to pay"}.`);
+
   const problem = (): [text: string, at: string] | null => {
     if (!name) return ["Enter their name.", "name"];
     if (!phoneOk(phone)) return ["Enter a full phone number.", "phone"];
@@ -160,6 +164,7 @@ function AddBooking({ event, slots, tickets, gst, act, onClose }: Shop & { act: 
       setBad(bad);
       return form.current?.querySelector<HTMLInputElement>(`[name="${bad[1]}"]`)?.focus();
     }
+    if (twice.length && !(await sure(`This guest already has a booking\n${has.join(" ")} Add another only if they want more tickets.`, "Add another booking"))) return;
     setBusy(true);
     const { error, ok } = await act({
       do: "paid", id: "", contactName: name, contactPhone: phone, contactEmail: email, slotId: slot, payMinutes: Number(f.minutes),
@@ -230,6 +235,7 @@ function AddBooking({ event, slots, tickets, gst, act, onClose }: Shop & { act: 
             <Field label="Phone" name="phone" type="tel" aria-invalid={at === "phone"} value={f.phone} set={(v) => put({ phone: v })} />
             <Field label="Email" name="email" type="email" aria-invalid={at === "email"} value={f.email} set={(v) => put({ email: v })} />
           </div>
+          <div role="status">{twice.length > 0 && <div className={styles.twice}><strong>This guest already has a booking</strong><ul>{twice.map((x, i) => <li key={x.key}>{has[i]}</li>)}</ul><p>Add another only if they want more tickets.</p></div>}</div>
           {slots.length > 1 && <Select label="Date" value={slot} set={setSlot} options={slots.map((s) => [s.id, formatDate(s.startsAt.toISOString())])} />}
           <fieldset className={styles.group}>
             <legend>Tickets</legend>

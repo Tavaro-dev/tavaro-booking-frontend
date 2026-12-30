@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ActionForm } from "@tavaro/ui/ActionForm";
+import { ActionForm, type Result } from "@tavaro/ui/ActionForm";
 import { formatInr } from "@tavaro/ui/format";
 import { cancelBookingAction, markRefundedAction, sendTicketsAction } from "@/app/actions";
 import { dateParts, type Guest } from "@/lib/events";
@@ -10,13 +10,15 @@ import { showTime } from "@/lib/tickets";
 import { GuestDetails } from "./GuestDetails";
 import { Said } from "./GuestPages";
 import { usePages } from "./Pages";
+import { Box } from "./PublishStep";
 import { HoldRow, Ticket, useLists, type Hold } from "./PhoneBookings";
+import b from "./builder.module.css";
 import styles from "./phone.module.css";
 import tix from "./tickets.module.css";
 import site from "./site.module.css";
 
 type Filter = "all" | "waiting" | Guest["status"];
-const FILTERS: [Filter, string][] = [["all", "All"], ["paid", "Paid"], ["waiting", "Waiting for payment"], ["refund_due", "Refund due"], ["refunded", "Refunded"]];
+const FILTERS: [Filter, string][] = [["all", "All"], ["paid", "Paid"], ["waiting", "Waiting for payment"], ["refund_due", "Refund due"], ["refunded", "Refunded"], ["cancelled", "Cancelled"]];
 
 const people = (list: Guest[]) => list.filter((x) => x.status === "paid").reduce((n, x) => n + x.people, 0);
 const arrived = (list: Guest[]) => list.filter((x) => x.status === "paid").reduce((n, x) => n + x.arrived, 0);
@@ -32,7 +34,7 @@ export function EventBookings({ id, event, list, holds }: { id: string; event: s
   const { cut, first } = usePages();
   const rows = [
     ...holds.map((h) => ({ at: h.at, state: "waiting" as Filter, find: [h.contactName, h.contactEmail, h.contactPhone], ticket: <HoldRow key={h.id} h={h} event={event} act={act} onSaid={setSaid} /> })),
-    ...list.map((x) => ({ at: x.at, state: x.status as Filter, find: [x.code, x.name, x.email, x.phone], ticket: <Row key={x.id} x={x} onOpen={() => setOpen(x)} /> })),
+    ...list.map((x) => ({ at: x.at, state: x.status as Filter, find: [x.code, x.name, x.email, x.phone], ticket: <Row key={x.id} x={x} onSaid={setSaid} onOpen={() => setOpen(x)} /> })),
   ];
   if (!rows.length) return <><Said text={said} /><section className={tix.blank}><h2>No bookings yet</h2><p>Each guest shows up here as soon as they book. When someone calls instead, use Add booking.</p></section></>;
 
@@ -79,16 +81,17 @@ export function EventBookings({ id, event, list, holds }: { id: string; event: s
   );
 }
 
-const NAMES: Record<Guest["status"], string> = { paid: "Paid", refund_due: "Refund due", refunded: "Refunded" };
+const NAMES: Record<Guest["status"], string> = { paid: "Paid", refund_due: "Refund due", refunded: "Refunded", cancelled: "Cancelled" };
 
-function Row({ x, onOpen }: { x: Guest; onOpen: () => void }) {
+function Row({ x, onOpen, onSaid }: { x: Guest; onOpen: () => void; onSaid: (text: string) => void }) {
+  const [stopping, setStopping] = useState(false);
   const on = x.status === "paid";
   const direct = paidDirect(x.paidBy);
   return (
     <Ticket
       state={x.status} amount={x.total} name={x.name} tickets={x.tickets} phone={x.phone} email={x.email}
       note={<><p>{NAMES[x.status]}</p>{x.total > 0 && paidByText(x.paidBy) && <small>{paidByText(x.paidBy)}</small>}{x.discount > 0 && <small>{formatInr(x.discount)} off</small>}{x.fee > 0 && <small>With {formatInr(x.fee)} fee</small>}</>}
-      more={<>{x.ticketsUnsent && <p className={styles.unsent}>The email with their tickets didn&apos;t go out. Use Send tickets to try again.</p>}{x.extras.length > 0 && <p>{x.extras.map((e) => `${e.count} ${e.name}`).join(", ")}</p>}{x.status === "refund_due" && !direct && <p>Payment {x.paymentId}</p>}</>}
+      more={<>{x.stopped && <p>{x.stopped.by ? `Cancelled by ${x.stopped.by}` : "Cancelled"}{x.stopped.why && `: ${x.stopped.why}`}</p>}{x.ticketsUnsent && <p className={styles.unsent}>The email with their tickets didn&apos;t go out. Use Send tickets to try again.</p>}{x.extras.length > 0 && <p>{x.extras.map((e) => `${e.count} ${e.name}`).join(", ")}</p>}{x.status === "refund_due" && !direct && <p>Payment {x.paymentId}</p>}</>}
       side={x.status === "refund_due"
         ? <ActionForm key="refund" action={markRefundedAction} id={x.id} submit="Mark refunded" small confirm={`Mark ${x.name}'s booking as refunded?\nOnly do this after sending ${formatInr(x.total)} back ${direct ? "to them yourself" : "in Razorpay"}. We'll email them that it's sent.`} />
         : <div className={styles.came}>
@@ -99,7 +102,38 @@ function Row({ x, onOpen }: { x: Guest; onOpen: () => void }) {
       <span>{x.code}</span>
       <button type="button" className={tix.link} aria-label={`Details of ${x.name}, ${x.code}`} onClick={onOpen}>Details</button>
       {on && <ActionForm key="tickets" action={sendTicketsAction} id={x.id} submit="Send tickets" plain confirm={`Send ${x.name} their tickets again?\nThey go to ${x.email}.`} />}
-      {on && <ActionForm key="cancel" action={cancelBookingAction} id={x.id} submit="Cancel booking" plain danger className={styles.stop} confirm={`Cancel ${x.name}'s booking?\nTheir tickets stop working${x.total ? ` and ${formatInr(x.total)} becomes due as a refund` : ""}. We'll email them that it's cancelled. This can't be undone.`} />}
+      {on && <button type="button" className={`${tix.link} ${styles.stop}`} onClick={() => setStopping(true)}>Cancel booking</button>}
+      {stopping && <CancelBooking x={x} onClose={() => setStopping(false)} onSaid={onSaid} />}
     </Ticket>
+  );
+}
+
+/** Asks what happens to the money, and why. When the team took it themselves, only they know if any came in. */
+function CancelBooking({ x, onClose, onSaid }: { x: Guest; onClose: () => void; onSaid: (text: string) => void }) {
+  const ask = paidDirect(x.paidBy);
+  const [money, setMoney] = useState(ask ? "" : "due");
+  const cancel = async (before: Result, form: FormData) => {
+    const result = await cancelBookingAction(before, form);
+    if (result.ok) {
+      onSaid(`${x.name}'s booking was cancelled. ${x.total && money === "due" ? `${formatInr(x.total)} is due back to them.` : "There is nothing to refund."}`);
+      onClose();
+    }
+    return result;
+  };
+  const choice = (value: string, title: string, note: string) => (
+    <div className={styles.link}><label><input type="radio" name="money" value={value} required checked={money === value} onChange={() => setMoney(value)} /><strong>{title}</strong><small>{note}</small></label></div>
+  );
+  return (
+    <Box title={`Cancel ${x.name}'s booking?`} onClose={onClose}>
+      <p>Their tickets stop working{!ask && x.total > 0 && ` and ${formatInr(x.total)} becomes due as a refund`}. We&apos;ll email them that it&apos;s cancelled. This can&apos;t be undone.</p>
+      <ActionForm action={cancel} id={x.id} submit="Cancel booking" small className={styles.money}>
+        {ask && <fieldset className={styles.group}>
+          <legend>Do you need to return any money?</legend>
+          {choice("due", `Yes, return ${formatInr(x.total)}`, "It waits under Refund due until you send the money and mark it refunded.")}
+          {choice("none", "No, it was added by mistake", "For a double entry, or money that never came. No refund email is sent.")}
+        </fieldset>}
+        <label className={b.field}><span>Reason (optional)</span><textarea name="reason" rows={2} maxLength={300} /><small className={b.note}>Only your team sees this.</small></label>
+      </ActionForm>
+    </Box>
   );
 }

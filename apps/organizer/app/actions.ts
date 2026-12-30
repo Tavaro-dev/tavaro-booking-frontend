@@ -144,7 +144,7 @@ export async function guestListsAction(eventId: string, change: ListChange) {
 }
 
 export async function cancelBookingAction(_: Result, form: FormData) {
-  return run(async (me) => (await org.cancelBooking(me.id, id(form)), "Cancelled."));
+  return run(async (me) => (await org.cancelBooking(me.id, id(form), form.get("money") === "none", String(form.get("reason") ?? "")), "Cancelled."));
 }
 export async function sendTicketsAction(_: Result, form: FormData) {
   return run(async (me) => (await org.sendTickets(me.id, id(form)), "Tickets sent."));
