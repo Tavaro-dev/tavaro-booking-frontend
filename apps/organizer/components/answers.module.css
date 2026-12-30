@@ -1,0 +1,73 @@
+@layer theme, base, components, utilities;
+
+/* What guests answered. Each choice is a row that opens to the names behind it. */
+@layer components {
+
+.intro { max-width: 60ch; font-size: 15px; line-height: 1.5; color: var(--on-surface-muted); }
+
+.answers { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); align-items: start; }
+
+.answers .ask { padding-right: 0; overflow-wrap: anywhere; }
+
+.tally, .quiet, .names, .said { list-style: none; margin: 0; padding: 0; }
+
+.tally { margin-top: 14px; }
+
+.tally > li + li, .quiet { border-top: 1px solid color-mix(in srgb, var(--surface-line) 45%, transparent); }
+
+.quiet { color: var(--on-surface-muted); }
+
+/* The number first, all in one column, so the counts read down like a tally. */
+.row { display: grid; grid-template-columns: 46px minmax(0, 1fr) 12px; align-items: center; gap: 0 14px; min-height: 64px; padding: 12px 0; list-style: none; }
+
+.row::-webkit-details-marker { display: none; }
+
+.row > b { font-family: var(--font-display); font-size: 32px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; color: var(--accent-ink); }
+
+.row > span { font-size: 16px; line-height: 1.35; overflow-wrap: anywhere; }
+
+.row > span > i { display: block; height: 6px; margin-top: 8px; background: color-mix(in srgb, var(--surface-line) 22%, transparent); }
+
+.row > span > i > i { display: block; height: 100%; background: var(--gold); }
+
+.none .row > b, .none .row > span { color: var(--on-surface-muted); }
+
+.quiet .row > b { color: inherit; }
+
+summary.row { cursor: pointer; }
+
+summary.row::after { content: ""; width: 8px; height: 8px; margin-top: -5px; border: solid var(--accent-ink); border-width: 0 2px 2px 0; rotate: 45deg; }
+
+details[open] > summary.row::after { margin-top: 5px; rotate: 225deg; }
+
+summary.row:hover > span { color: var(--accent-ink); }
+
+.row:focus-visible, .name:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+/* Under the choice, in line with its words. */
+.names { display: grid; gap: 0 20px; margin-left: 60px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); padding-bottom: 14px; }
+
+/* The shared button style forces one line on phones, so the text inside wraps itself. */
+.name { display: block; width: 100%; padding: 12px 0; border: 0; background: none; text-align: left; font-size: 15px; line-height: 1.4; color: var(--accent-ink); }
+
+.name span { white-space: normal; overflow-wrap: anywhere; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); }
+
+.name:hover span { text-decoration-color: currentColor; }
+
+.name small { display: block; font-size: 13px; color: var(--on-surface-muted); }
+
+/* Written answers: what they said, then who said it. */
+.said { margin-top: 18px; }
+
+.said li { padding: 14px 0 4px; border-top: 1px solid color-mix(in srgb, var(--surface-line) 45%, transparent); }
+
+.said li > p { font-size: 17px; line-height: 1.45; white-space: pre-line; overflow-wrap: anywhere; }
+
+.said + div { margin-bottom: 18px; }
+
+@media (max-width: 599px) {
+  .row { grid-template-columns: 38px minmax(0, 1fr) 12px; }
+
+  .names { margin-left: 52px; }
+}
+}
