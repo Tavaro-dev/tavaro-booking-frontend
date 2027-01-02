@@ -201,7 +201,9 @@ dialog:has(.slip[data-paid]) > button:first-child svg { color: #f7f2e7; }
 
 .totals dd { margin: 0; font-size: 13px; line-height: 1.45; }
 
-.totals dt + dd { margin: 6px 0; font-family: var(--font-display); font-size: clamp(26px, 2.6vw, 34px); line-height: 1.1; color: #f7f2e7; overflow-wrap: anywhere; }
+.totals dt + dd { margin: 6px 0; font-family: var(--font-display); font-size: clamp(22px, 2.2vw, 34px); line-height: 1.1; color: #f7f2e7; overflow-wrap: anywhere; }
+
+.totals dd + dd + dd { margin-top: 4px; }
 
 .totals div:first-child dt + dd { color: #e3c98f; }
 
@@ -212,7 +214,7 @@ dialog:has(.slip[data-paid]) > button:first-child svg { color: #f7f2e7; }
 .totals div:nth-child(-n + 2) { border-bottom: 2px dashed rgb(247 242 231 / 0.3); }
 
 @media (min-width: 760px) {
-  .totals { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .totals { grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) repeat(2, minmax(0, 1fr)); }
 
   .totals div:nth-child(n) { border: 0; }
 

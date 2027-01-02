@@ -46,6 +46,7 @@ async function Overview({ event, open }: Props) {
   const week = hoursBefore(now, 7 * 24);
   const people = sum((s) => s.sold);
   const fresh = Math.min(people, bookings.filter((x) => x.status === "paid" && indiaAt(x.paidAt.getTime()) >= week).reduce((x, y) => x + y.people, 0));
+  const fee = bookings.reduce((x, y) => x + (y.status === "paid" ? y.fee : 0), 0);
   const due = bookings.filter((x) => x.status === "refund_due");
   const heading = status === "cancelled" ? "This event is cancelled" : status === "draft" ? "Get it ready to sell" : next ? toGo(next, now).join(" ") : all.length ? "Every date is over" : "No dates yet";
   const todo = status === "draft" ? [!event.imageId && ["Add a photo", "details"], !next && ["Add a date still to come", "dates"], !ticketTypes.length && ["Add a ticket", "tickets"]].filter((x) => x !== false) : [];
@@ -79,7 +80,7 @@ async function Overview({ event, open }: Props) {
             })}</ul> : <p className={b.note}>No tickets yet.</p>}
           </div>
           <dl className={ev.sums}>
-            <div><dt>Ticket sales</dt><dd>{formatInr(sum((s) => s.revenue))}</dd><dd>Before Razorpay fees</dd></div>
+            <div><dt>Ticket sales</dt><dd>{formatInr(sum((s) => s.revenue))}</dd><dd>{fee > 0 ? `Plus ${formatInr(fee)} payment fee` : "Before Razorpay fees"}</dd></div>
             <div><dt>Arrived</dt><dd>{n(sum((s) => s.arrived))}</dd><dd>of {n(people)} people booked</dd></div>
             <div><dt>Refunds to send</dt><dd>{due.length ? formatInr(due.reduce((x, y) => x + y.total, 0)) : "None"}</dd><dd>{due.length ? <Link className={tix.link} href={`${page}/bookings`}>See who is waiting</Link> : "Nobody is waiting for money"}</dd></div>
           </dl>
